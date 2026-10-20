@@ -31,10 +31,10 @@ bdr_ML(
 \code{sim$tes} from \code{\link{bdr_sim}}; see \code{\link{bdr_loglik}}.}
 
 \item{initparsopt}{Numeric vector of initial values for the parameters to be
-optimised.  Length must equal \code{length(idparsopt)}.}
+optimized. Length must equal \code{length(idparsopt)}.}
 
 \item{idparsopt}{Integer vector identifying which of the 7 parameters to
-optimise.  Parameters are indexed as:
+optimize. Parameters are indexed as:
 \cr 1 = lambda0   (intrinsic speciation rate)
 \cr 2 = lambda_s0 (intrinsic subdivision rate)
 \cr 3 = mu0       (full-species extinction rate)
@@ -42,7 +42,7 @@ optimise.  Parameters are indexed as:
 \cr 5 = eta_h0    (hybridization rate per pair of 1-species)
 \cr 6 = eta_i0    (introgression rate per pair of 1-species)
 \cr 7 = K         (carrying capacity)
-Default: optimise all 7.}
+Default: optimize all 7.}
 
 \item{idparsfix}{Integer vector of parameter indices to hold fixed.
 Default: all parameters not in \code{idparsopt}.}
@@ -55,7 +55,7 @@ Default: \code{2 * (S + missnumspec)} where S is the tip count.}
 
 \item{nmax_cond}{Maximum number of unobserved species in the process used for the conditioning
 (\code{cond} = 1, 2); the largest number of species of that process is \code{nmax_cond + S + missnumspec}
-(or the carrying capacity, if that is smaller).  Default: the same as \code{nmax}.  If the truncation
+(or the carrying capacity, if that is smaller). Default: the same as \code{nmax}. If the truncation
 loses probability mass a warning is given, once at the end; the cost of the conditioning grows quickly
 with \code{nmax_cond}; see \code{\link{bdr_loglik}}.}
 
@@ -68,23 +68,23 @@ Default: 0.}
 \cr 2 = also on the total number of extant species, \code{S + missnumspec}
 \cr 3 is not implemented; see \code{\link{bdr_loglik}}.}
 
-\item{tol}{Optimisation tolerances: c(reltolx, reltolf, abstolx).
+\item{tol}{Optimization tolerances: c(reltolx, reltolf, abstolx).
 Default: c(1e-3, 1e-4, 1e-6).}
 
 \item{tolint}{Tolerances of the ODE solver: c(abstolint, reltolint).
 Default: c(1e-10, 1e-8).
 Default: c(1e-10, 1e-8).}
 
-\item{maxiter}{Maximum number of optimisation iterations.
+\item{maxiter}{Maximum number of optimization iterations.
 Default: \code{1000 * round(1.25^length(idparsopt))}.}
 
 \item{changeloglikifnoconv}{If TRUE, set loglik to \code{-Inf} when
-optimisation does not converge.  Default: FALSE.}
+optimization does not converge. Default: FALSE.}
 
-\item{optimmethod}{Optimisation method passed to \code{DDD::optimizer}.
-Default: \code{"simplex"}.  See \code{\link[DDD]{optimizer}}.}
+\item{optimmethod}{Optimization method passed to \code{DDD::optimizer}.
+Default: \code{"simplex"}. See \code{\link[DDD]{optimizer}}.}
 
-\item{num_cycles}{Number of optimisation cycles.  Default: 1.}
+\item{num_cycles}{Number of optimization cycles. Default: 1.}
 
 \item{methode}{The method to solve the ODE: an odeint stepper (default
 \code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"} or \code{"analytical"};
@@ -100,7 +100,7 @@ Default: FALSE.}
 A data.frame with columns:
   \code{lambda0}, \code{lambda_s0}, \code{mu0}, \code{mu_s0},
   \code{eta_h0}, \code{eta_i0}, \code{K}, \code{loglik}, \code{df}
-  (degrees of freedom = number of optimised parameters), \code{conv}
+  (degrees of freedom = number of optimized parameters), \code{conv}
   (convergence code; 0 = converged).
 }
 \description{

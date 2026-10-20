@@ -54,7 +54,15 @@
 
 #include <memory>
 #include <exception>
-#include <boost/numeric/odeint.hpp>
+// Only the parts of Boost.odeint that are used (BDR change; DDD includes <boost/numeric/odeint.hpp>, which also
+// pulls in Boost.uBLAS, Boost.Serialization and Boost.MPL: a much heavier compilation and, with GCC 14 and
+// -Wall -pedantic, warnings from those headers).
+#include <boost/numeric/odeint/stepper/runge_kutta_cash_karp54.hpp>
+#include <boost/numeric/odeint/stepper/runge_kutta_fehlberg78.hpp>
+#include <boost/numeric/odeint/stepper/runge_kutta_dopri5.hpp>
+#include <boost/numeric/odeint/stepper/bulirsch_stoer.hpp>
+#include <boost/numeric/odeint/stepper/generation.hpp>
+#include <boost/numeric/odeint/integrate/integrate_adaptive.hpp>
 
 
 namespace odeint_helper {

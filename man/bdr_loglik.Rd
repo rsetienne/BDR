@@ -30,37 +30,37 @@ bdr_loglik(
   1 = also on non-extinction of the phylogeny (for a crown: both crown lineages have extant
   descendants; for a stem: the clade survives);
   2 = also on the total number of extant species, \code{S + missnumspec} (and, for a crown, on both crown
-  lineages having extant descendants).  The likelihood is divided by the probability of the
+  lineages having extant descendants). The likelihood is divided by the probability of the
   conditioning event, computed for the unconditioned process of species numbers (a hybrid
-  descends from both of its parents).  The cost grows quickly with the maximum number of species
-  (\code{nmax + S}, or the carrying capacity \code{K} if that is smaller).  \code{cond = 3} of DDD
+  descends from both of its parents). The cost grows quickly with the maximum number of species
+  (\code{nmax + S}, or the carrying capacity \code{K} if that is smaller). \code{cond = 3} of DDD
   (conditioning on the number of species without the age) is not implemented.
 \cr \code{pars2[3]} = verbose, print parameters and loglik (1) or not (0)
 \cr \code{pars2[4]} = abstolint, absolute tolerance of the ODE solver (default 1e-14)
 \cr \code{pars2[5]} = reltolint, relative tolerance of the ODE solver (default 1e-10)
 \cr \code{pars2[6]} = nmax_cond, maximum number of unobserved species in the process used for the
-  conditioning (default: \code{nmax = pars2[1]}).  The largest number of species of that process is
+  conditioning (default: \code{nmax = pars2[1]}). The largest number of species of that process is
   \code{nmax_cond + S + missnumspec}, or the carrying capacity \code{K} if that is smaller; it grows
-  adaptively until the probability mass that leaves the truncation is below 1e-6.  If that limit is
+  adaptively until the probability mass that leaves the truncation is below 1e-6. If that limit is
   reached first, a warning of class \code{bdr_cond_truncation} is given: the probability of the
   conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
-  the order of twice the lost mass).  The cost of the conditioning grows steeply with \code{nmax_cond}
+  the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
   (the number of states is of the order of the fourth power of the largest number of species).}
 
 \item{net}{A phylogenetic network of class \code{bdrnet} with the extant species
-only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}.  A hybridization is a node with
+only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
 two parents and one child; an introgression is a node with two parents and no child.}
 
 \item{missnumspec}{Integer, total number of missing species (unsampled but
-extant), assumed to be all 0-species.  Default is 0.}
+extant), assumed to be all 0-species. Default is 0.}
 
-\item{methode}{How the dynamics between two nodes are computed.  The right-hand side of the ODE is
+\item{methode}{How the dynamics between two nodes are computed. The right-hand side of the ODE is
 written in the style of \code{DDD::dd_loglik_rhs} (shifted copies of the state vector, no matrix) and
 solved with C++ code (Rcpp) and a stepper of Boost.odeint, as in DDD:
 \code{"odeint::runge_kutta_fehlberg78"} (default), \code{"odeint::runge_kutta_cash_karp54"},
-\code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}.  \code{"lsoda"} solves the same
+\code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}. \code{"lsoda"} solves the same
 equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the generator matrix and uses a
-matrix exponential.  All methods give the same likelihood (differences of about 1e-10); the odeint
+matrix exponential. All methods give the same likelihood (differences of about 1e-10); the odeint
 methods are the fastest (about 6 to 10 times faster than \code{"lsoda"}, and \code{"analytical"} is
 much slower still for larger problems), and \code{"analytical"} serves as a reference.}
 
@@ -70,9 +70,9 @@ on every number of 0-species among the root lineages.}
 }
 \value{
 The log-likelihood (a single numeric value; \code{-Inf} if the
-  parameters are invalid or the network has zero likelihood).  The likelihood is the
-  density of one labelled configuration of the network (as in DDD, where the
-  phylogeny likelihood treats the crown lineages as labelled).
+  parameters are invalid or the network has zero likelihood). The likelihood is the
+  density of one labeled configuration of the network (as in DDD, where the
+  phylogeny likelihood treats the crown lineages as labeled).
 }
 \description{
 Computes the log-likelihood of a phylogenetic network under the extended
@@ -81,7 +81,7 @@ The extended model (Section 3 of Etienne & Haegeman, in prep.) tracks
 species with and without subpopulations (0-species and 1-species).
 A hybridization of the subpopulations of two 1-species creates a new species;
 an introgression of the subpopulations of two 1-species creates no species and
-has no direction.  The type of a node of the network is not observed: the
+has no direction. The type of a node of the network is not observed: the
 likelihood sums over all interpretations of the nodes (speciation or
 subdivision at branching nodes; the kinds of parents of a reticulation).
 }

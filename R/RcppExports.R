@@ -2,14 +2,14 @@
 # Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 bdr_rhs_create <- function(dg, S, C) {
-    .Call('_BDR_bdr_rhs_create', PACKAGE = 'BDR', dg, S, C)
+    .Call(`_BDR_bdr_rhs_create`, dg, S, C)
 }
 
 bdr_rhs_eval <- function(ptr, x) {
-    .Call('_BDR_bdr_rhs_eval', PACKAGE = 'BDR', ptr, x)
+    .Call(`_BDR_bdr_rhs_eval`, ptr, x)
 }
 
 bdr_integrate_odeint <- function(ptr, ry, t0, t1, atol, rtol, stepper) {
-    .Call('_BDR_bdr_integrate_odeint', PACKAGE = 'BDR', ptr, ry, t0, t1, atol, rtol, stepper)
+    .Call(`_BDR_bdr_integrate_odeint`, ptr, ry, t0, t1, atol, rtol, stepper)
 }
 

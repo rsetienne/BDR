@@ -19,21 +19,21 @@
 #' @param x A network of class \code{bdrnet} (e.g. \code{sim$tes} or
 #'   \code{sim$tas}).
 #' @param show.tip.label Show tip labels.
-#' @param col.tree Colour of ordinary branches.
-#' @param col.retic Colour of branches entering a reticulation node.
-#' @param col.extinct Colour of extinct tips and their labels.
+#' @param col.tree Color of ordinary branches.
+#' @param col.retic Color of branches entering a reticulation node.
+#' @param col.extinct Color of extinct tips and their labels.
 #' @param cex Text size of the tip labels.
 #' @param main Plot title.
 #' @param ... Not used.
 #' @details A hybridization (a node with two parents and one child, the hybrid species) is
-#'   drawn with solid red branches and a round marker.  An introgression (two parents, no
+#'   drawn with solid red branches and a round marker. An introgression (two parents, no
 #'   child, no new species) is drawn with dashed red branches and a square marker halfway
-#'   between its parents.  Reticulations have no direction.
+#'   between its parents. Reticulations have no direction.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export
 plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
-                        col.retic = "red3", col.extinct = "grey45",
+                        col.retic = "red3", col.extinct = "gray45",
                         cex = 0.8, main = "", ...) {
   nodes <- x$nodes; ed <- x$edges; nn <- nrow(nodes)
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)

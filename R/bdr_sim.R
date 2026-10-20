@@ -35,7 +35,7 @@
 # NETWORK BOOKKEEPING
 #   Every event that changes a lineage creates a node.  A subdivision creates
 #   a node on the parent lineage at the time of subdivision.  The subpopulation
-#   edge is only materialised if the subpopulation is later used (speciation,
+#   edge is only materialized if the subpopulation is later used (speciation,
 #   hybridization or introgression).  Unused subdivision nodes have one parent
 #   and one child and are removed (suppressed) from the returned networks.
 #   The branch of a subpopulation that is used in a hybridization or an
@@ -264,7 +264,7 @@ bdr_retic_table <- function(net) {
 #'
 #' Forward-in-time (Gillespie) simulation of the extended
 #' birth-death-reticulation model with diversity-dependent rates, in the style
-#' of \code{DDD::dd_sim}.  The model, rates and diversity-dependence are the same
+#' of \code{DDD::dd_sim}. The model, rates and diversity-dependence are the same
 #' as in \code{\link{bdr_loglik}}.
 #'
 #' @param pars Vector of 7 parameters, as in \code{\link{bdr_loglik}}:
@@ -287,7 +287,7 @@ bdr_retic_table <- function(net) {
 #'   \item{reticulations}{all hybridizations and introgressions, in terms of species:
 #'     \code{age}, \code{type}, the two species involved (\code{parent_1}, \code{parent_2};
 #'     the order has no meaning) and, for a hybridization, the new \code{hybrid} species; and
-#'     whether the event is visible in \code{tes} and in \code{tas}.  An introgression with a
+#'     whether the event is visible in \code{tes} and in \code{tas}. An introgression with a
 #'     partner that has no extant descendants is not visible in \code{tes}.}
 #'   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
 #'   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}

@@ -25,6 +25,6 @@ A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 }
 \description{
 Two crown lineages each subdivide; the subpopulations introgress (exchange genes in
-both directions) without creating a new species.  The introgression node has two
+both directions) without creating a new species. The introgression node has two
 parents and no child.
 }

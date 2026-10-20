@@ -10,7 +10,7 @@ bdr_network_check(net)
 \item{net}{A network of class \code{bdrnet} (e.g. \code{sim$tes}).}
 }
 \value{
-Invisibly TRUE if valid; stops with an error message otherwise.  The
+Invisibly TRUE if valid; stops with an error message otherwise. The
   likelihood requires a network of extant species only (all tips at the present).
 }
 \description{

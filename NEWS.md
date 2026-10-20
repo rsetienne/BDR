@@ -1,3 +1,21 @@
+# BDR 0.2.7
+
+* Documentation: American spelling throughout the package (for example "optimize", "optimization",
+  "color", "labeled", "behavior"), including the messages printed by `bdr_ML()`, and one space between
+  sentences in the roxygen documentation, the help pages and `DESCRIPTION`. No change in functionality.
+
+# BDR 0.2.6
+
+* `src/odeint_helper.h` includes only the parts of Boost.odeint that are used (four steppers,
+  `make_controlled`, `integrate_adaptive`) instead of `<boost/numeric/odeint.hpp>`: about 30% faster
+  compilation. Boost.uBLAS and Boost.Serialization are still included by odeint itself
+  (`algebra_dispatcher.hpp`), so their compiler warnings with `-Wall -pedantic` (as used by
+  `devtools::load_all`) remain; they come from the Boost headers, are harmless, and also occur for DDD.
+* Checked builds: GCC 13 and GCC 14 (Linux, `-O2` and the debug flags of `devtools::load_all`:
+  `-UNDEBUG -Wall -pedantic -g -O0 -gdwarf-2`), and a Windows object built with the MinGW-w64 cross-compiler
+  with the same debug flags against Boost 1.87 (6,313 sections, far below the limit of 32,767 of the Windows
+  object format).
+
 # BDR 0.2.5
 
 * The likelihood sums over the interpretations of the nodes of the network (speciation or subdivision at a
@@ -34,7 +52,7 @@
   class `bdr_cond_truncation` is given whenever the limit is reached with a lost mass above 1e-6; it states the lost
   mass and a bound for the error of the probability of the conditioning event.
 * The conditioning has its own limit: `nmax_cond` (`pars2[6]` of `bdr_loglik()`, argument of `bdr_ML()`).
-  The default is the same as `nmax`, so the default behaviour is unchanged apart from the warning.
+  The default is the same as `nmax`, so the default behavior is unchanged apart from the warning.
   The cost of the conditioning grows steeply with `nmax_cond` (the number of states is of the order of the
   fourth power of the largest number of species; for example 1 s for 27 species, 6 s for 34 and 24 s for 42).
 * `bdr_ML()` collects the warnings of its many likelihood evaluations and reports them once at the end

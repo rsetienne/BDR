@@ -9,7 +9,7 @@
   show.tip.label = TRUE,
   col.tree = "black",
   col.retic = "red3",
-  col.extinct = "grey45",
+  col.extinct = "gray45",
   cex = 0.8,
   main = "",
   ...
@@ -21,11 +21,11 @@
 
 \item{show.tip.label}{Show tip labels.}
 
-\item{col.tree}{Colour of ordinary branches.}
+\item{col.tree}{Color of ordinary branches.}
 
-\item{col.retic}{Colour of branches entering a reticulation node.}
+\item{col.retic}{Color of branches entering a reticulation node.}
 
-\item{col.extinct}{Colour of extinct tips and their labels.}
+\item{col.extinct}{Color of extinct tips and their labels.}
 
 \item{cex}{Text size of the tip labels.}
 
@@ -41,9 +41,9 @@ Plot a phylogenetic network
 }
 \details{
 A hybridization (a node with two parents and one child, the hybrid species) is
-  drawn with solid red branches and a round marker.  An introgression (two parents, no
+  drawn with solid red branches and a round marker. An introgression (two parents, no
   child, no new species) is drawn with dashed red branches and a square marker halfway
-  between its parents.  Reticulations have no direction.
+  between its parents. Reticulations have no direction.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

@@ -2,10 +2,10 @@
 # node times, the integral of the likelihood over the node times must equal the frequency
 # of the class among unconditioned simulations.
 #
-# Labelling convention (as in DDD): the likelihood is the density of ONE labelled
+# Labeling convention (as in DDD): the likelihood is the density of ONE labeled
 # configuration.  A class whose two crown lineages are indistinguishable (symmetric
 # class) has multiplicity 1; a class in which they are distinguishable arises from two
-# labelled configurations, so its frequency is 2 x the likelihood integral.  This factor
+# labeled configurations, so its frequency is 2 x the likelihood integral.  This factor
 # depends on the shape of the network only and does not affect maximum likelihood.
 
 test_that("two ghost parents: both crown lineages hybridize into one species and then die", {
@@ -21,7 +21,7 @@ test_that("introgression between two crown lineages: both subpopulations visible
   skip_on_cran()
   # The class: both crown lineages have a (visible) subdivision node and the two subpopulation branches
   # end in one introgression node.  Node times: the two subdivisions (ages t1, t2) and the introgression
-  # (age tr < min(t1, t2)).  The simulated outcomes are labelled (species 1 and 2), so the frequency of
+  # (age tr < min(t1, t2)).  The simulated outcomes are labeled (species 1 and 2), so the frequency of
   # the class is the integral of the likelihood over the full square of (t1, t2).
   pars <- c(0.2, 2, 0.4, 0.1, 0, 1.5, 8); age <- 2; nq <- 6; h <- age / nq
   lik <- 0

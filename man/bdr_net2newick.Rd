@@ -13,11 +13,11 @@ bdr_net2newick(net, digits = 8)
 \item{digits}{Number of significant digits of the branch lengths.}
 }
 \value{
-A character string in Extended Newick format.  Tips are named
-  \code{t<species number>}.  A hybridization node (which has a child) is labelled
-  \code{#H1}, \code{#H2}, ...  An introgression node (which has no child) is
-  labelled \code{#LGT1}, \code{#LGT2}, ... and written as \code{(i1:0)#LGT1}: the
-  zero-length leaf \code{i1} only marks the event and is not a species.  The node
+A character string in Extended Newick format. Tips are named
+  \code{t<species number>}. A hybridization node (which has a child) is labeled
+  \code{#H1}, \code{#H2}, ... An introgression node (which has no child) is
+  labeled \code{#LGT1}, \code{#LGT2}, ... and written as \code{(i1:0)#LGT1}: the
+  zero-length leaf \code{i1} only marks the event and is not a species. The node
   is written in full below its first parent and as the leaf \code{#Hi} /
   \code{#LGTi} below the other.
 }

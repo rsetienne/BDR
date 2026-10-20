@@ -84,7 +84,7 @@ bdr_state_table <- function(kf, nmax) {
   tb
 }
 
-# vectorised version of bdr_idx (consistent with it); NA if out of range
+# vectorized version of bdr_idx (consistent with it); NA if out of range
 bdr_idx_vec <- function(n0, n1, a0, kf, nmax) {
   np <- (nmax + 1) * (nmax + 2) / 2
   ok <- n0 >= 0 & n1 >= 0 & n0 + n1 <= nmax & a0 >= 0 & a0 <= kf

@@ -12,7 +12,7 @@
 #' Check validity of a BDR network object
 #'
 #' @param net A network of class \code{bdrnet} (e.g. \code{sim$tes}).
-#' @return Invisibly TRUE if valid; stops with an error message otherwise.  The
+#' @return Invisibly TRUE if valid; stops with an error message otherwise. The
 #'   likelihood requires a network of extant species only (all tips at the present).
 #' @export bdr_network_check
 bdr_network_check <- function(net) {

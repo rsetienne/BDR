@@ -25,7 +25,7 @@ bdr_example_network_fig1_left <- function(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_
 #' Example network with an introgression
 #'
 #' Two crown lineages each subdivide; the subpopulations introgress (exchange genes in
-#' both directions) without creating a new species.  The introgression node has two
+#' both directions) without creating a new species. The introgression node has two
 #' parents and no child.
 #'
 #' @param t_root Age of the crown.
@@ -46,7 +46,7 @@ bdr_example_network_introgression <- function(t_root = 5, t_sub1 = 4, t_sub2 = 3
 #' Simple self-test for the BDR package
 #'
 #' Runs a few sanity checks: the state indexing, finite likelihoods of the example
-#' networks, and \code{-Inf} for invalid parameters.  (The statistical validation of
+#' networks, and \code{-Inf} for invalid parameters. (The statistical validation of
 #' the likelihood and the simulator is in the tests of the package.)
 #'
 #' @return Invisibly TRUE if all tests pass; stops with an error otherwise.

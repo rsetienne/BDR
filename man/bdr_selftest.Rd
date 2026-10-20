@@ -11,6 +11,6 @@ Invisibly TRUE if all tests pass; stops with an error otherwise.
 }
 \description{
 Runs a few sanity checks: the state indexing, finite likelihoods of the example
-networks, and \code{-Inf} for invalid parameters.  (The statistical validation of
+networks, and \code{-Inf} for invalid parameters. (The statistical validation of
 the likelihood and the simulator is in the tests of the package.)
 }

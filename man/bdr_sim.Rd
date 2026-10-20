@@ -32,7 +32,7 @@ A list of class \code{bdrsim} with elements:
   \item{reticulations}{all hybridizations and introgressions, in terms of species:
     \code{age}, \code{type}, the two species involved (\code{parent_1}, \code{parent_2};
     the order has no meaning) and, for a hybridization, the new \code{hybrid} species; and
-    whether the event is visible in \code{tes} and in \code{tas}.  An introgression with a
+    whether the event is visible in \code{tes} and in \code{tas}. An introgression with a
     partner that has no extant descendants is not visible in \code{tes}.}
   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
@@ -40,7 +40,7 @@ A list of class \code{bdrsim} with elements:
 \description{
 Forward-in-time (Gillespie) simulation of the extended
 birth-death-reticulation model with diversity-dependent rates, in the style
-of \code{DDD::dd_sim}.  The model, rates and diversity-dependence are the same
+of \code{DDD::dd_sim}. The model, rates and diversity-dependence are the same
 as in \code{\link{bdr_loglik}}.
 }
 \examples{

@@ -16,9 +16,9 @@
 #' @param net A phylogenetic network of class \code{bdrnet} with the extant species only, e.g.
 #'   \code{sim$tes} from \code{\link{bdr_sim}}; see \code{\link{bdr_loglik}}.
 #' @param initparsopt Numeric vector of initial values for the parameters to be
-#'   optimised.  Length must equal \code{length(idparsopt)}.
+#'   optimized. Length must equal \code{length(idparsopt)}.
 #' @param idparsopt Integer vector identifying which of the 7 parameters to
-#'   optimise.  Parameters are indexed as:
+#'   optimize. Parameters are indexed as:
 #'   \cr 1 = lambda0   (intrinsic speciation rate)
 #'   \cr 2 = lambda_s0 (intrinsic subdivision rate)
 #'   \cr 3 = mu0       (full-species extinction rate)
@@ -26,7 +26,7 @@
 #'   \cr 5 = eta_h0    (hybridization rate per pair of 1-species)
 #'   \cr 6 = eta_i0    (introgression rate per pair of 1-species)
 #'   \cr 7 = K         (carrying capacity)
-#'   Default: optimise all 7.
+#'   Default: optimize all 7.
 #' @param idparsfix Integer vector of parameter indices to hold fixed.
 #'   Default: all parameters not in \code{idparsopt}.
 #' @param parsfix Numeric vector of fixed parameter values corresponding to
@@ -35,7 +35,7 @@
 #'   Default: \code{2 * (S + missnumspec)} where S is the tip count.
 #' @param nmax_cond Maximum number of unobserved species in the process used for the conditioning
 #'   (\code{cond} = 1, 2); the largest number of species of that process is \code{nmax_cond + S + missnumspec}
-#'   (or the carrying capacity, if that is smaller).  Default: the same as \code{nmax}.  If the truncation
+#'   (or the carrying capacity, if that is smaller). Default: the same as \code{nmax}. If the truncation
 #'   loses probability mass a warning is given, once at the end; the cost of the conditioning grows quickly
 #'   with \code{nmax_cond}; see \code{\link{bdr_loglik}}.
 #' @param missnumspec Number of extant species missing from the network.
@@ -45,18 +45,18 @@
 #'   \cr 1 = also on non-extinction (for a crown: both crown lineages have extant descendants)
 #'   \cr 2 = also on the total number of extant species, \code{S + missnumspec}
 #'   \cr 3 is not implemented; see \code{\link{bdr_loglik}}.
-#' @param tol Optimisation tolerances: c(reltolx, reltolf, abstolx).
+#' @param tol Optimization tolerances: c(reltolx, reltolf, abstolx).
 #'   Default: c(1e-3, 1e-4, 1e-6).
 #' @param tolint Tolerances of the ODE solver: c(abstolint, reltolint).
 #'   Default: c(1e-10, 1e-8).
 #'   Default: c(1e-10, 1e-8).
-#' @param maxiter Maximum number of optimisation iterations.
+#' @param maxiter Maximum number of optimization iterations.
 #'   Default: \code{1000 * round(1.25^length(idparsopt))}.
 #' @param changeloglikifnoconv If TRUE, set loglik to \code{-Inf} when
-#'   optimisation does not converge.  Default: FALSE.
-#' @param optimmethod Optimisation method passed to \code{DDD::optimizer}.
-#'   Default: \code{"simplex"}.  See \code{\link[DDD]{optimizer}}.
-#' @param num_cycles Number of optimisation cycles.  Default: 1.
+#'   optimization does not converge. Default: FALSE.
+#' @param optimmethod Optimization method passed to \code{DDD::optimizer}.
+#'   Default: \code{"simplex"}. See \code{\link[DDD]{optimizer}}.
+#' @param num_cycles Number of optimization cycles. Default: 1.
 #' @param methode The method to solve the ODE: an odeint stepper (default
 #'   \code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"} or \code{"analytical"};
 #'   see \code{\link{bdr_loglik}}.
@@ -67,7 +67,7 @@
 #' @return A data.frame with columns:
 #'   \code{lambda0}, \code{lambda_s0}, \code{mu0}, \code{mu_s0},
 #'   \code{eta_h0}, \code{eta_i0}, \code{K}, \code{loglik}, \code{df}
-#'   (degrees of freedom = number of optimised parameters), \code{conv}
+#'   (degrees of freedom = number of optimized parameters), \code{conv}
 #'   (convergence code; 0 = converged).
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @seealso \code{\link{bdr_loglik}}, \code{\link{bdr_network_check}},
@@ -105,7 +105,7 @@ bdr_ML <- function(
   if (length(idpars) != 7 || !all(idpars == 1:7) ||
       length(initparsopt) != length(idparsopt) ||
       length(parsfix)     != length(idparsfix)) {
-    cat("The parameters to be optimised and/or fixed are incoherent.\n")
+    cat("The parameters to be optimized and/or fixed are incoherent.\n")
     return(bdr_empty_result())
   }
 
@@ -115,16 +115,16 @@ bdr_ML <- function(
               paste(namepars[idparsopt], collapse = ", ")
   fixstr <- if (length(idparsfix) == 0) "nothing" else
               paste(namepars[idparsfix], collapse = ", ")
-  cat("You are optimising", optstr, "\n")
+  cat("You are optimizing", optstr, "\n")
   cat("You are fixing",     fixstr, "\n")
-  cat("Optimising the likelihood - this may take a while.\n")
+  cat("Optimizing the likelihood - this may take a while.\n")
   utils::flush.console()
 
   # ---- Assemble pars2 -------------------------------------------------------
   pars2 <- c(nmax = nmax, cond = cond, verbose = as.integer(verbose),
              abstolint = tolint[1], reltolint = tolint[2], nmax_cond = nmax_cond)
 
-  # The conditioning (cond = 1, 2) warns when its truncation loses probability mass.  During an optimisation
+  # The conditioning (cond = 1, 2) warns when its truncation loses probability mass.  During an optimization
   # this would happen at every evaluation: the warnings are collected and reported once at the end.
   trunc_env <- new.env(); trunc_env$n <- 0L; trunc_env$lost <- 0
   catch_trunc <- function(expr) withCallingHandlers(expr, bdr_cond_truncation = function(w) {
@@ -135,8 +135,8 @@ bdr_ML <- function(
     "The truncation of the conditioning process (nmax_cond = %d) lost probability mass in %d likelihood evaluation(s), up to %.2g. The probability of the conditioning event is then only approximate (error up to about %.2g); increase nmax_cond.",
     as.integer(nmax_cond), trunc_env$n, trunc_env$lost, 2 * trunc_env$lost), call. = FALSE), add = TRUE)
 
-  # ---- Transform parameters for unconstrained optimisation -----------------
-  # (same reparametrisation as DDD: trpar = par / (1 + par))
+  # ---- Transform parameters for unconstrained optimization -----------------
+  # (same reparametrization as DDD: trpar = par / (1 + par))
   trparsopt <- bdr_transform_pars(initparsopt)
   trparsfix <- bdr_transform_pars(parsfix)
 
@@ -161,7 +161,7 @@ bdr_ML <- function(
     return(bdr_empty_result())
   }
 
-  # ---- Optimise ------------------------------------------------------------
+  # ---- Optimize ------------------------------------------------------------
   optimpars <- c(tol, maxiter)
   out <- catch_trunc(DDD::optimizer(
     optimmethod = optimmethod,
@@ -181,7 +181,7 @@ bdr_ML <- function(
 
   # ---- Package results -----------------------------------------------------
   if (out$conv != 0) {
-    cat("Optimisation has not converged. Try different initial values.\n")
+    cat("Optimization has not converged. Try different initial values.\n")
     res <- bdr_empty_result()
     res$conv <- unlist(out$conv)
     return(res)
