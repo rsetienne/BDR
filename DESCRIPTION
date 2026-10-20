@@ -1,0 +1,30 @@
+Package: BDR
+Type: Package
+Title: Birth-Death-Reticulation Model for Phylogenetic Networks
+Version: 0.2.5
+Authors@R: c(
+    person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
+    person("Bart", "Haegeman", role = "aut"))
+Description: Computes the likelihood and the maximum likelihood estimates of the
+    extended birth-death-reticulation model for a given phylogenetic network, and
+    simulates networks under the model.  The model tracks species with and without a
+    subpopulation (0-species and 1-species) and has diversity-dependent rates for
+    speciation (lambda), subdivision (lambda_s), extinction (mu), subpopulation
+    extinction (mu_s), hybridization (eta_h; the subpopulations of two 1-species
+    form a new species) and introgression (eta_i; the subpopulations of two
+    1-species exchange genes without creating a species).  The likelihood sums
+    over the interpretations of the nodes of the network.  It uses the Q-approach
+    of Etienne & Haegeman (2012) and the optimizer of the DDD package.
+License: GPL (>= 3)
+Encoding: UTF-8
+Depends: R (>= 3.5.0)
+Imports: Rcpp (>= 1.0.10), deSolve, graphics, Matrix, stats, DDD
+LinkingTo: Rcpp (>= 1.0.10), BH (>= 1.81.0-1)
+Suggests: ape, testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: yes
+Packaged: 2026-10-15 09:56:31 UTC; root
+Author: Rampal S. Etienne [aut, cre],
+  Bart Haegeman [aut]
+Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>
+Config/roxygen2/version: 8.1.0
