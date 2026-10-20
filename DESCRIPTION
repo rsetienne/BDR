@@ -7,13 +7,13 @@ Authors@R: c(
     person("Bart", "Haegeman", role = "aut"))
 Description: Computes the likelihood and the maximum likelihood estimates of the
     extended birth-death-reticulation model for a given phylogenetic network, and
-    simulates networks under the model.  The model tracks species with and without a
+    simulates networks under the model. The model tracks species with and without a
     subpopulation (0-species and 1-species) and has diversity-dependent rates for
     speciation (lambda), subdivision (lambda_s), extinction (mu), subpopulation
     extinction (mu_s), hybridization (eta_h; the subpopulations of two 1-species
     form a new species) and introgression (eta_i; the subpopulations of two
-    1-species exchange genes without creating a species).  The likelihood sums
-    over the interpretations of the nodes of the network.  It uses the Q-approach
+    1-species exchange genes without creating a species). The likelihood sums
+    over the interpretations of the nodes of the network. It uses the Q-approach
     of Etienne & Haegeman (2012) and the optimizer of the DDD package.
 License: GPL (>= 3)
 Encoding: UTF-8
