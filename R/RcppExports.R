@@ -12,4 +12,3 @@ bdr_rhs_eval <- function(ptr, x) {
 bdr_integrate_odeint <- function(ptr, ry, t0, t1, atol, rtol, stepper) {
     .Call(`_BDR_bdr_integrate_odeint`, ptr, ry, t0, t1, atol, rtol, stepper)
 }
-

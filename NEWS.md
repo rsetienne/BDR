@@ -1,3 +1,24 @@
+# BDR 0.2.8
+
+* Fix: `NAMESPACE` now loads the compiled code with `useDynLib(BDR, .registration = TRUE)` and imports
+  `Rcpp::sourceCpp()` (the two roxygen tags are in the new file `R/BDR-package.R`). The functions in
+  `R/RcppExports.R` call the compiled routines by their registered names, for example
+  ``.Call(`_BDR_bdr_integrate_odeint`, ...)``, and without the registration these names do not exist in the
+  package namespace. The default method `"odeint::runge_kutta_fehlberg78"` of `bdr_loglik()` and `bdr_ML()`
+  (and the other odeint methods) then stopped with the error "object '_BDR_bdr_integrate_odeint' not found",
+  and 39 tests failed in the GitHub Actions check. The methods `"lsoda"` and `"analytical"` were not affected.
+* `.Rbuildignore` excludes the directory `.github`, which `R CMD check` reported as a hidden directory.
+* New function `bdr_newick2net()` reads a network in Extended Newick format, the format written by
+  `bdr_net2newick()`, into a `bdrnet` object that `bdr_loglik()` and `bdr_ML()` take. Branch lengths are
+  times; `#H<k>` marks a hybridization and `#LGT<k>` an introgression (with the zero-length dummy leaf
+  that `bdr_net2newick()` writes, which is removed). The two paths from the root to a reticulation node must
+  have the same length, otherwise the network is not time-scaled and an error is given. A network that is
+  written and read back has the same likelihood, which is tested.
+* Six published time-scaled networks with reticulations (three hybridization networks of plants, one
+  introgression network of yeast and two of the genus *Panthera*) are installed as Extended Newick files in
+  `inst/extdata/networks/`, together with the table `networks_summary.csv` that gives the reference, the time
+  unit and the caveats of each. The tests read them and compute their likelihoods.
+
 # BDR 0.2.7
 
 * Documentation: American spelling throughout the package (for example "optimize", "optimization",

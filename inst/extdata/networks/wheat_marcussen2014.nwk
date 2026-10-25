@@ -1,0 +1,8 @@
+# Extended Newick, extant species only (tes), BDR convention. #H = hybridization (creates a species),
+# #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
+# Network: Bread wheat lineage, model of the phylogenetic history (Fig. 3).
+# Source: Marcussen T, Sandve SR, Heier L, Spannagl M, Pfeifer M, The International Wheat Genome Sequencing Consortium, Jakobsen KS, Wulff BBH, Steuernagel B, Mayer KFX, Olsen O-A, et al. (2014) Ancient hybridizations among the ancestral genomes of bread wheat. Science 345(6194):1250092. https://doi.org/10.1126/science.1250092
+# Time unit: Ma. Root age: 6.5.
+# Time source: figure 3 (dates in white circles, described as approximate): A/B split about 6.5, D genome by homoploid hybrid speciation about 5.5, emmer (AABB) less than 0.8, bread wheat (AABBDD) less than 0.4; the two upper bounds are used as point values.
+# Lead: each parent subdivision precedes its reticulation by 0.0065 (0.1 percent of the root age). Published reticulation ages are unchanged.
+(((AA:0.8065,((AABB:0.4065,(AABBDD:0.4)#H3:0.0065):0.3935)#H2:0.0065):4.7,((DD:0.4065,#H3:0.0065):5.0935)#H1:0.0065):0.9935,((BB:0.8065,#H2:0.0065):4.7,#H1:0.0065):0.9935);
