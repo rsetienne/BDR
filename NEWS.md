@@ -1,3 +1,58 @@
+# BDR 0.2.9
+
+* **Model: subdivisions are not seen in a reconstructed network, and the likelihood integrates over the unobserved
+  waiting time between a subdivision and a reticulation.** Before, a hybridization or an introgression had to
+  find its two parents as visible subdivisions (or as ghost parents), so the network claimed to know that the
+  subpopulation was formed at the moment of the reticulation. A zero waiting time gave a likelihood that kept
+  rising with the reticulation rate (the "lead" that the networks of version 0.2.8 needed was a workaround for
+  this). Now a reticulation sits at its own age on the lineages of the species that take part in it. The
+  likelihood only requires that these species are 1-species (have a subpopulation) at that age, whatever
+  the time since they were subdivided. That time is integrated out by following the types (0-species or
+  1-species) of the lineages through the master equation. Long waiting times are therefore possible, they
+  need a small subdivision rate or a small reticulation rate, and they also carry information on the
+  subdivision rate through the hybridizations that did happen. When only introgressions are visible,
+  the subdivision rates and the introgression rate enter largely as a product, so they are hard to estimate
+  separately (hybridizations, which create species, are expected to be more informative).
+* **Convention for networks.** A species that continues after a reticulation has a node of the new type
+  `"attachment"` on its lineage at the age of the reticulation, with a branch of **length zero** to the
+  reticulation node; an attachment node is not an event. A species that has no extant descendants after a
+  hybridization (a ghost parent) has a branch of positive length into the hybridization node. An introgression
+  has two attachments and leaves no trace if one of its partners has no extant descendants, so both branches
+  into an introgression node must have length zero (a positive length gives an error that says so). The node
+  type `"subdivision"` no longer exists. In Extended Newick: `((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);` is a
+  hybridization of two lineages that continue, `((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);` an introgression.
+  `bdr_newick2net()` and `bdr_net2newick()` use this convention. **Breaking change:** networks with positive
+  branch lengths into an introgression node (for example the `inst/extdata` networks of version 0.2.8, which
+  had a lead) are no longer valid. The simulator `bdr_sim()` writes attachment nodes and does not record
+  subdivisions in `tes` and `tas`.
+* **Exact treatment of the types of the lineages (new argument `lineage_types`).** The default `"exact"` keeps track of
+  the type of every lineage that is later involved in a node of the network (a speciation or a reticulation),
+  and treats the lineages that end in a tip, which are exchangeable, as a pool. The cost grows as 2^m
+  with the number m of tracked lineages that are alive at the same time; the argument `max_tracked` of
+  `bdr_ML()` (the 7th element of `pars2` in `bdr_loglik()`, default 10) stops the computation with an
+  error message beyond that. `lineage_types = "pooled"` treats all lineages as exchangeable (only the numbers of
+  0-species and 1-species are followed): it is exact when at most two lineages are alive at the nodes
+  of the network and an approximation otherwise. **The likelihood of version 0.2.8 and earlier is this pooled
+  one; it was not exact for networks with three or more lineages** (log-likelihood differences of 0.1 to 1.9 in
+  test networks), because lineages with different histories are not exchangeable. The exact likelihood
+  agrees to 1e-9 with a brute-force computation that follows the type of every lineage, and the
+  integrals of the likelihood over the node times agree with the frequencies of the network classes in
+  simulations (hybridizations and introgressions, with and without ghost parents, two and three lineages).
+* The ODE system gets states (types of the tracked lineages, number of 0-species among the pooled lineages,
+  unobserved 0- and 1-species); the interface to the C++ solver is unchanged. The internal functions
+  `bdr_state_table()`, `bdr_idx()`, `bdr_terms()`, `bdr_generator()` and `bdr_rhs_setup()` take the numbers of
+  tracked and pooled lineages `(m, p)`. Removed: the hypotheses about visible subdivisions, their merging and
+  the lookahead pruning of 0.2.5, which are no longer needed.
+* `bdr_example_network_fig1_left(t_root, t_hyb)` and `bdr_example_network_introgression(t_root, t_intro)`: the
+  arguments `t_sub1` and `t_sub2` are removed (there are no visible subdivisions). `plot()` draws an attachment
+  node on its lineage, so the lineage stays straight and the branch of length zero is a vertical line.
+* The tests are rewritten for the new model: exact densities of two-lineage networks, the likelihood with the
+  types of all lineages (brute force), the types of the lineages (exact versus pooled), network classes versus
+  simulations, structure of simulated networks, and reading and writing of the new convention.
+* Fix in `bdr_newick2net()`: branch lengths written with a limited number of digits could leave a tiny positive
+  length where a branch of length zero was written, which changed the interpretation of the network; the
+  ages of the two ends of such a branch are now made equal.
+
 # BDR 0.2.8
 
 * Fix: `NAMESPACE` now loads the compiled code with `useDynLib(BDR, .registration = TRUE)` and imports

@@ -33,24 +33,23 @@
 #                               (net effect n0 + 2, n1 - 2).
 #
 # NETWORK BOOKKEEPING
-#   Every event that changes a lineage creates a node.  A subdivision creates
-#   a node on the parent lineage at the time of subdivision.  The subpopulation
-#   edge is only materialized if the subpopulation is later used (speciation,
-#   hybridization or introgression).  Unused subdivision nodes have one parent
-#   and one child and are removed (suppressed) from the returned networks.
-#   The branch of a subpopulation that is used in a hybridization or an
-#   introgression starts at the time of subdivision.
-#   A hybridization is a reticulation node with two parents and one child (the
-#   hybrid species).  An introgression is a reticulation node with two parents
-#   and NO child.
+#   Subdivisions are not recorded in the network: nobody sees a subpopulation until it is used.
+#   A speciation creates a node.  A hybridization or an introgression creates, for each of the two
+#   species that take part (the hosts), a node of type "attachment" on the lineage of the host AT THE
+#   AGE OF THE EVENT, with a branch of length zero to the reticulation node.  The lineage of the host
+#   goes on through the attachment node.  A hybridization is a reticulation node with two parents and
+#   one child (the hybrid species).  An introgression is a reticulation node with two parents and
+#   NO child.
 #
 # OBSERVED NETWORK (tes)
-#   Lineages without extant descendants are pruned.  An introgression leaves no
-#   descendants; it is kept only if BOTH parent lineages are observed (have
-#   extant descendants of their own).  An introgression with a partner that has
-#   no extant descendants leaves no trace.  Branches into a hybridization node
-#   are descent branches and are kept when the hybrid has extant descendants.
-
+#   Lineages without extant descendants are pruned.  The attachment node of a host is kept when the
+#   lineage of the host continues with extant descendants of its own.  If the host has no such
+#   descendants (it is a "ghost" parent of a hybrid), the attachment node is suppressed, and the
+#   branch into the hybridization node starts at the last node of the host lineage before the event and
+#   has a positive length.  An introgression leaves no descendants; it is kept only if BOTH hosts have
+#   extant descendants of their own, so both of its branches have length zero.  An introgression with
+#   a partner that has no extant descendants leaves no trace.  Branches into a hybridization node are
+#   descent branches and are kept when the hybrid has extant descendants.
 
 # -----------------------------------------------------------------------
 # One forward simulation; returns the complete (unpruned) graph
@@ -72,13 +71,12 @@ bdr_sim_once <- function(pars, age, soc) {
   # species bookkeeping (vectors indexed by species id)
   sp_type <- integer(0)      # 0 or 1
   sp_cur  <- integer(0)      # node at which the current main edge starts
-  sp_sub  <- integer(0)      # node at which the subpopulation edge starts (NA if none)
   sp_alive <- logical(0)
   Lp1 <- integer(0); Lp2 <- integer(0); Lorigin <- character(0)
   Lbirth <- numeric(0); Ldeath <- numeric(0)
   new_species <- function(cur, parent1, parent2, origin, t) {
     sp_type  <<- c(sp_type, 0L);  sp_cur <<- c(sp_cur, cur)
-    sp_sub   <<- c(sp_sub, NA_integer_); sp_alive <<- c(sp_alive, TRUE)
+    sp_alive <<- c(sp_alive, TRUE)
     Lp1 <<- c(Lp1, parent1); Lp2 <<- c(Lp2, parent2)
     Lorigin <<- c(Lorigin, origin); Lbirth <<- c(Lbirth, age - t)
     Ldeath <<- c(Ldeath, -1)
@@ -92,6 +90,12 @@ bdr_sim_once <- function(pars, age, soc) {
     ev_sp1 <<- c(ev_sp1, s1);      ev_sp2  <<- c(ev_sp2, s2)
   }
   pick <- function(v) v[sample.int(length(v), 1)]   # safe also when length(v) == 1
+  # a node of type "attachment" on the lineage of species s at age a: the lineage goes on through it
+  attach <- function(s, a) {
+    u <- new_node(a, "attachment")
+    add_edge(sp_cur[s], u); sp_cur[s] <<- u
+    u
+  }
 
   root <- new_node(age, "root")
   new_species(root, NA_integer_, NA_integer_, "crown", 0)
@@ -119,23 +123,15 @@ bdr_sim_once <- function(pars, age, soc) {
 
     if (ev == 1) {                                   # ---- speciation
       s <- pick(alive)
-      if (sp_type[s] == 0L) {
-        u <- new_node(a, "speciation")
-        add_edge(sp_cur[s], u); sp_cur[s] <- u
-        d <- new_species(u, s, NA_integer_, "speciation", t)
-      } else {
-        u <- new_node(a, "speciation")
-        add_edge(sp_cur[s], u); sp_cur[s] <- u
-        d <- new_species(u, s, NA_integer_, "speciation", t)
-        sp_type[s] <- 0L; sp_sub[s] <- NA_integer_      # the subpopulation became the daughter
-      }
+      u <- new_node(a, "speciation")
+      add_edge(sp_cur[s], u); sp_cur[s] <- u
+      d <- new_species(u, s, NA_integer_, "speciation", t)
+      sp_type[s] <- 0L                               # (a 1-species: its subpopulation became the daughter)
       log_event(t, "speciation", s, d)
 
-    } else if (ev == 2) {                            # ---- subdivision
+    } else if (ev == 2) {                            # ---- subdivision (not recorded in the network)
       s <- pick(alive[sp_type[alive] == 0L])
-      u <- new_node(a, "subdivision")
-      add_edge(sp_cur[s], u); sp_cur[s] <- u
-      sp_sub[s] <- u; sp_type[s] <- 1L
+      sp_type[s] <- 1L
       log_event(t, "subdivision", s)
 
     } else if (ev == 3) {                            # ---- extinction
@@ -145,26 +141,28 @@ bdr_sim_once <- function(pars, age, soc) {
       sp_alive[s] <- FALSE; Ldeath[s] <- a
       log_event(t, "extinction", s)
 
-    } else if (ev == 4) {                            # ---- subpopulation extinction
+    } else if (ev == 4) {                            # ---- subpopulation extinction (not recorded)
       s <- pick(alive[sp_type[alive] == 1L])
-      sp_type[s] <- 0L; sp_sub[s] <- NA_integer_
+      sp_type[s] <- 0L
       log_event(t, "subpop_extinction", s)
 
     } else if (ev == 5) {                            # ---- hybridization
       ab <- sample(alive[sp_type[alive] == 1L], 2)
       A <- ab[1]; B <- ab[2]
+      uA <- attach(A, a); uB <- attach(B, a)         # attachment nodes on the lineages of the hosts
       h <- new_node(a, "hybridization")
-      add_edge(sp_sub[A], h); add_edge(sp_sub[B], h)
+      add_edge(uA, h); add_edge(uB, h)               # branches of length zero
       H <- new_species(h, A, B, "hybridization", t)
-      sp_type[c(A, B)] <- 0L; sp_sub[c(A, B)] <- NA_integer_
+      sp_type[c(A, B)] <- 0L
       log_event(t, "hybridization", A, B)
 
     } else {                                         # ---- introgression (no new species)
       ab <- sample(alive[sp_type[alive] == 1L], 2)
       A <- ab[1]; B <- ab[2]
+      uA <- attach(A, a); uB <- attach(B, a)
       u <- new_node(a, "introgression")
-      add_edge(sp_sub[A], u); add_edge(sp_sub[B], u)
-      sp_type[c(A, B)] <- 0L; sp_sub[c(A, B)] <- NA_integer_
+      add_edge(uA, u); add_edge(uB, u)
+      sp_type[c(A, B)] <- 0L
       log_event(t, "introgression", A, B)
     }
   }
@@ -193,6 +191,10 @@ bdr_sim_once <- function(pars, age, soc) {
 # Graph -> network: optional pruning of extinct lineages, suppression of
 # nodes with one parent and one child, computation of branch lengths.
 # Node ids are topologically ordered (from < to) by construction.
+# In the pruned network an attachment node whose host has no extant descendants of its own
+# (its lineage does not continue) is suppressed together with its other branch: the branch into the
+# hybridization node then starts at the previous node of the host lineage and has a positive length.
+# An introgression is kept only if both attachment nodes are kept.
 # -----------------------------------------------------------------------
 bdr_make_net <- function(g, age, extant_only) {
   nodes <- g$nodes; ef <- g$edges$from; et <- g$edges$to
@@ -267,6 +269,16 @@ bdr_retic_table <- function(net) {
 #' of \code{DDD::dd_sim}. The model, rates and diversity-dependence are the same
 #' as in \code{\link{bdr_loglik}}.
 #'
+#' @details The subdivisions (and the losses of subpopulations) are simulated but are not recorded
+#'   in the networks: nobody sees a subpopulation until it takes part in a reticulation. A
+#'   hybridization or an introgression joins the lineages of the two species that take part to the
+#'   reticulation node at the age of the event, through \code{"attachment"} nodes with branches of
+#'   length zero. In \code{tes}, the observed network, a species that takes part in a hybridization
+#'   and has no extant descendants of its own after the event (a ghost parent) has a branch of
+#'   positive length into the hybridization node instead, and an introgression is only seen if both
+#'   species have extant descendants. This is the observation model of the likelihood
+#'   (\code{\link{bdr_loglik}}), which integrates over the unobserved time between a subdivision and
+#'   the reticulation.
 #' @param pars Vector of 7 parameters, as in \code{\link{bdr_loglik}}:
 #'   lambda0, lambda_s0, mu0, mu_s0, eta_h0, eta_i0, K.
 #' @param age Crown age (\code{soc = 2}) or stem age (\code{soc = 1}).
@@ -344,13 +356,14 @@ bdr_species_reticulations <- function(g, tes, tas) {
              stringsAsFactors = FALSE)
 }
 
-# ages of branching (out-degree >= 2) or reticulation (in-degree >= 2) nodes
+# ages of branching (out-degree >= 2, attachment nodes excluded: they are not speciations) or
+# reticulation (in-degree >= 2) nodes
 bdr_node_ages <- function(net, which = c("branching", "reticulation")) {
   which <- match.arg(which)
   nn <- nrow(net$nodes)
   outdeg <- tabulate(net$edges$from, nbins = nn)
   indeg  <- tabulate(net$edges$to,   nbins = nn)
-  sel <- if (which == "branching") outdeg >= 2 else indeg >= 2
+  sel <- if (which == "branching") outdeg >= 2 & net$nodes$type != "attachment" else indeg >= 2
   sort(net$nodes$age[sel], decreasing = TRUE)
 }
 

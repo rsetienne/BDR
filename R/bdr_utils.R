@@ -2,28 +2,29 @@
 #
 # Helpers shared by the likelihood and the simulator.
 #
-# State vector of the likelihood: the states (n0, n1, a0) with n0, n1 >= 0,
-# n0 + n1 <= nmax (unobserved 0- and 1-species) and a0 in 0..k (number of the
-# k free observed lineages that are 0-species) are packed into a flat vector.
+# State vector of the likelihood.  A state is (mask, a0, n0, n1):
+#   mask  the types of the m TRACKED lineages: bit i - 1 is 1 if the tracked lineage i is a 1-species
+#         (it has a subpopulation), 0 if it is a 0-species;
+#   a0    the number of 0-species among the p POOLED lineages (the other p - a0 are 1-species);
+#   n0, n1  the numbers of unobserved 0- and 1-species, n0 + n1 <= nmax.
+# The states are packed into a flat vector with the pair (n0, n1) varying fastest, then mask, then a0.
 
-# Total dimension of the state vector for k free lineages.
-bdr_state_dim <- function(k, nmax) {
-  n_pairs  <- (nmax + 1L) * (nmax + 2L) / 2L
-  # k0 runs from 0 to k, i.e. k + 1 values (k = 0 gives the single value k0 = 0)
-  as.integer(n_pairs * (as.integer(k) + 1L))
+# Number of pairs (n0, n1) with n0 + n1 <= nmax.
+bdr_npairs <- function(nmax) (nmax + 1L) * (nmax + 2L) / 2L
+
+# Total dimension of the state vector for m tracked lineages and p pooled lineages.
+bdr_state_dim <- function(m, p, nmax) {
+  as.integer(2^m * (as.integer(p) + 1) * bdr_npairs(nmax))
 }
 
-# Convert (n0, n1, a0) to a 1-based index.  Returns NA if out of range.
-# Pairs (n0,n1) are enumerated in row-major order with n0 as the row:
-#   row n0 starts at index  n0*(nmax+1) - n0*(n0-1)/2  (0-based within pairs)
-bdr_idx <- function(n0, n1, k0, k, nmax) {
-  if (n0 < 0 || n1 < 0 || n0 + n1 > nmax) return(NA_integer_)
-  if (k0 < 0 || k0 > k)                    return(NA_integer_)
-  n_pairs  <- as.integer((nmax + 1L) * (nmax + 2L) / 2L)
-  row_start <- if (n0 == 0L) 0L else
-                 as.integer(n0 * (nmax + 1L) - n0 * (n0 - 1L) / 2L)
-  pair_idx  <- row_start + n1              # 0-based
-  as.integer(k0 * n_pairs + pair_idx + 1L)  # 1-based (k0 in 0..k)
+# Convert (mask, a0, n0, n1) to a 1-based index (vectorized).  Returns NA if out of range.
+# Pairs (n0, n1) are enumerated with n0 as the row: row n0 starts at n0 (nmax + 1) - n0 (n0 - 1) / 2.
+bdr_idx <- function(mask, a0, n0, n1, m, p, nmax) {
+  ok <- n0 >= 0 & n1 >= 0 & n0 + n1 <= nmax & a0 >= 0 & a0 <= p & mask >= 0 & mask < 2^m
+  pair <- n0 * (nmax + 1) - n0 * (n0 - 1) / 2 + n1
+  idx <- (a0 * 2^m + mask) * bdr_npairs(nmax) + pair + 1
+  idx[!ok] <- NA
+  as.integer(idx)
 }
 
 # Diversity-dependent rates at total species number N (linear diversity-dependence, as in DDD model 1):

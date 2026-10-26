@@ -11,6 +11,9 @@
 #  * An introgression node (two parents, no child) has no tip below it; it is
 #    placed halfway between its two parents on the y-axis and both incoming
 #    branches are drawn as elbows towards it.
+#  * An attachment node (the point where a lineage that continues takes part in a reticulation) is
+#    drawn at the height of the lineage that continues, so that the lineage stays straight; its
+#    branch of length zero to the reticulation node is a vertical line at the age of the reticulation.
 # Branches into a hybridization node are solid red, branches into an introgression
 # node are dashed red.
 
@@ -28,7 +31,9 @@
 #' @details A hybridization (a node with two parents and one child, the hybrid species) is
 #'   drawn with solid red branches and a round marker. An introgression (two parents, no
 #'   child, no new species) is drawn with dashed red branches and a square marker halfway
-#'   between its parents. Reticulations have no direction.
+#'   between its parents. Reticulations have no direction. The branch of length zero from the
+#'   lineage of a species that continues (an attachment node) to the reticulation node is a
+#'   vertical line at the age of the reticulation; the lineage itself stays straight.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export
@@ -38,6 +43,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   nodes <- x$nodes; ed <- x$edges; nn <- nrow(nodes)
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)
   isintro <- indeg >= 2 & outdeg == 0
+  isatt <- nodes$type == "attachment"
   kids_e <- split(seq_len(nrow(ed)), factor(ed$from, levels = seq_len(nn)))
   tree_edge <- bdr_plot_tree_edge(net = x)
   tree_kids <- lapply(seq_len(nn), function(v) {
@@ -49,6 +55,10 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
     if (length(ch) == 0) { counter <<- counter + 1; ypos[v] <<- counter; return(invisible()) }
     for (u in ch) place(u)
     ypos[v] <<- mean(ypos[ch])
+    if (isatt[v]) {                       # an attachment stays at the height of the lineage that continues
+      cont <- ch[ed$length[tree_edge[ch]] > 0]
+      if (length(cont) == 1) ypos[v] <<- ypos[cont]
+    }
   }
   place(x$root)
   for (v in which(isintro)) ypos[v] <- mean(ypos[ed$from[ed$to == v]])

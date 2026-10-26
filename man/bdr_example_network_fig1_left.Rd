@@ -4,14 +4,10 @@
 \alias{bdr_example_network_fig1_left}
 \title{Example network of Figure 1 (left panel) of main.tex}
 \usage{
-bdr_example_network_fig1_left(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_hyb = 2)
+bdr_example_network_fig1_left(t_root = 5, t_hyb = 2)
 }
 \arguments{
 \item{t_root}{Age of the crown.}
-
-\item{t_sub1}{Age of the subdivision of the left crown lineage.}
-
-\item{t_sub2}{Age of the subdivision of the right crown lineage.}
 
 \item{t_hyb}{Age of the hybridization.}
 }
@@ -19,6 +15,8 @@ bdr_example_network_fig1_left(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_hyb = 2)
 A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 }
 \description{
-Two crown lineages each subdivide; the subpopulations hybridize into a new
-species S2, while the parents persist as S1 and S3.
+Two crown lineages hybridize into a new species S2, while both parents persist as
+S1 and S3. The subdivisions that precede the hybridization are not seen in a reconstructed network,
+so the hybridization is placed on the two lineages at its own age: each lineage has a node
+of type \code{"attachment"} with a branch of length zero to the hybridization node.
 }

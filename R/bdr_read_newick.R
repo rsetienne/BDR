@@ -3,7 +3,9 @@
 # Reading a network in Extended Newick format (the format written by bdr_net2newick) into a
 # bdrnet object.  This is the inverse of bdr_net2newick: branch lengths become node ages, a node
 # with the label #H<k> becomes a hybridization node and a node with the label #LGT<k> becomes an
-# introgression node (the zero-length dummy leaf that marks it is removed).
+# introgression node (the zero-length dummy leaf that marks it is removed).  A branch of length zero
+# into a reticulation node marks an attachment: the lineage at its start continues, and the
+# reticulation is placed on it at the age of the reticulation (see bdr_loglik_net.R).
 
 #' Read a network in Extended Newick format
 #'
@@ -20,15 +22,32 @@
 #' A reticulation node has the label \code{#H<k>} (hybridization: a new species, so the node has a
 #' child) or \code{#LGT<k>} (introgression: no new species). Each label occurs twice. The node is
 #' written in full below one of its parents and as a leaf that consists only of the label below
-#' the other, for example \code{((A:2,(B:1)#H1:1):1,(#H1:1,C:2):1);}. An introgression node is
-#' written with a zero-length dummy leaf, for example \code{(i1:0)#LGT1:1}; the dummy leaf only
-#' marks the event, is not a species and is removed.
+#' the other. An introgression node is written with a zero-length dummy leaf, for example
+#' \code{(i1:0)#LGT1:0}; the dummy leaf only marks the event, is not a species and is removed.
+#'
+#' The branches into a reticulation node say how the reticulation is attached to the lineages.
+#' The subdivision of a species that precedes a reticulation is never seen in a reconstructed
+#' network, and the time between the subdivision and the reticulation is unknown. The reticulation is
+#' therefore placed at its own age on the lineages of the species that take part in it. If a species
+#' continues after the reticulation (it has extant descendants of its own), the branch into the
+#' reticulation node starts on its lineage and has length \emph{zero}. If the species has no
+#' extant descendants after the reticulation (a parent of a hybrid that is a lineage of its own only up to
+#' the hybridization), the branch has a positive length and starts at the node where that lineage began.
+#' For example, a hybridization between two species that both continue is
+#' \code{((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);} (the hybrid species is H), and
+#' an introgression between two species that both continue is
+#' \code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}.
+#' An introgression needs two branches of length zero: an introgression with a partner that has no
+#' extant descendants leaves no trace in the network. A branch of length zero cannot end anywhere
+#' else. The likelihood integrates over the unknown times of the subdivisions; the lengths of the
+#' branches of positive length matter (they are lineages), and the zero lengths mark the
+#' attachment, not a waiting time of zero.
 #'
 #' The outermost pair of parentheses is the root. If the root has a branch length larger than zero,
 #' the network gets a stem: a root with one child. Lines that start with \code{#} are comments and
 #' are skipped. Names of tips cannot contain the characters \code{( ) , : ;} and \code{#}, and
 #' quoted names are not supported. A tip with the label of a hybrid (\code{A#H1:1}) is an error:
-#' in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:1}.
+#' in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:0}.
 #'
 #' Tips at age 0 are extant species. A tip with a positive age is given the node type
 #' \code{"extinct"}; such a network (like \code{sim$tas}) cannot be used in
@@ -44,8 +63,8 @@
 #'   nodes along their two paths, for the age of the root and for ages of tips that are set to 0.
 #' @return A network of class \code{bdrnet}, with the same elements as \code{sim$tes} from
 #'   \code{\link{bdr_sim}}. The type of a branching node is cosmetic (the likelihood sums over
-#'   the interpretations of the nodes): a branching node with a reticulation node among its children
-#'   gets the type \code{"subdivision"}, any other branching node the type \code{"speciation"}.
+#'   the attachments: a node with a branch of length zero to a reticulation node gets the type
+#'   \code{"attachment"}, any other branching node the type \code{"speciation"}.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @seealso \code{\link{bdr_net2newick}}, \code{\link{bdr_network_check}},
 #'   \code{\link{bdr_ML}}
@@ -53,10 +72,13 @@
 #'   standard representation of phylogenetic networks. IEEE/ACM Transactions on Computational
 #'   Biology and Bioinformatics 5: 454-463.
 #' @examples
-#' net <- bdr_newick2net("((A:2,(B:1)#H1:1):1,(#H1:1,C:2):1);")
+#' # a hybridization between two species that both continue (the hybrid is H)
+#' net <- bdr_newick2net("((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);")
 #' net
 #' net$reticulations
 #' bdr_net2newick(net)
+#' # an introgression between two species that both continue
+#' bdr_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
 #' @export bdr_newick2net
 bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
   if (!is.character(text) || length(text) < 1 || anyNA(text)) {
@@ -194,6 +216,12 @@ bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
   }
   nage <- rootage - dist
   nage[abs(nage) <= tol * rootage] <- 0
+  # A branch of length zero joins a lineage that continues to a reticulation node: both ends have the same
+  # age.  Branch lengths that are written with a limited number of digits can leave a tiny difference in the ages
+  # of the two ends (a tiny positive branch length would turn an attachment into a ghost parent), so the age of
+  # the attachment node is set equal to the age of the reticulation node.
+  zero_e <- which(el <= tol * rootage & tabulate(et, nbins = n)[et] >= 2)
+  nage[ef[zero_e]] <- nage[et[zero_e]]
 
   # ---- the network: nodes in topological order (root first), node types, and bdr_make_net ----
   newpos <- integer(n); newpos[ord] <- seq_len(n)
@@ -201,8 +229,8 @@ bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
   type <- rep("speciation", n)
   type[outdeg == 0] <- ifelse(nage[outdeg == 0] == 0, "tip", "extinct")
   type[indeg >= 2] <- ifelse(outdeg[indeg >= 2] == 0, "introgression", "hybridization")
-  parent_of_ret <- unique(ef[indeg[et] >= 2])
-  type[parent_of_ret[outdeg[parent_of_ret] == 2]] <- "subdivision"
+  zero_in <- ef[el <= tol * rootage & indeg[et] >= 2]            # nodes with a branch of length zero to a reticulation node
+  type[zero_in] <- "attachment"
   type[root] <- "root"
   nodes <- data.frame(id = seq_len(n), age = nage[ord], type = type[ord],
                       label = ifelse(outdeg[ord] == 0 & indeg[ord] == 1, lab[ord], ""),

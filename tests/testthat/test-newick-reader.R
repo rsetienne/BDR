@@ -15,12 +15,36 @@ test_that("a network with one hybridization is read into the expected nodes and 
 })
 
 test_that("an introgression is written with a dummy leaf, read without it, and has no child", {
-  net <- bdr_newick2net("((A:4,(i1:0)#LGT1:2):1,(B:3,#LGT1:1):2);")
+  net <- bdr_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
   expect_equal(net$reticulations$type, "introgression")
   expect_true(is.na(net$reticulations$child))
   expect_setequal(net$nodes$label[net$nodes$type == "tip"], c("A", "B"))   # the dummy leaf i1 is removed
+  expect_equal(sum(net$nodes$type == "attachment"), 2)                     # the two lineages that continue
   expect_true(isTRUE(bdr_network_check(net)))
-  expect_equal(bdr_net2newick(net), "((A:4,(i1:0)#LGT1:2):1,(B:3,#LGT1:1):2);")
+  expect_equal(bdr_net2newick(net), "((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
+})
+
+test_that("a branch of length zero into a reticulation marks a lineage that continues: an attachment node", {
+  net <- bdr_newick2net("((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);")
+  expect_equal(sum(net$nodes$type == "attachment"), 2)
+  expect_equal(sum(net$nodes$type == "speciation"), 0)
+  expect_equal(net$reticulations$age, 2)
+  expect_equal(net$reticulations$child_label, "H")
+  expect_true(isTRUE(bdr_network_check(net)))
+  expect_equal(bdr_net2newick(net), "((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);")
+  # it is the same network as the example of the package
+  expect_equal(bdr_loglik(c(0.4, 0.3, 0.1, 0.1, 0.3, 0.3, 30), bdr_test_pars2(6), net),
+               bdr_loglik(c(0.4, 0.3, 0.1, 0.1, 0.3, 0.3, 30), bdr_test_pars2(6), bdr_example_network_fig1_left(5, 2)))
+})
+
+test_that("a branch of positive length into a reticulation marks a ghost parent; an introgression has none", {
+  net <- bdr_newick2net("((A:2,(B:1)#H1:1):1,(#H1:1,C:2):1);")
+  expect_equal(sum(net$nodes$type == "attachment"), 0)
+  expect_true(isTRUE(bdr_network_check(net)))
+  # an introgression needs both branches of length zero: a ghost partner leaves no trace in the network
+  bad <- bdr_newick2net("((A:4,(i1:0)#LGT1:2):1,(B:3,#LGT1:1):2);")      # it can be read ...
+  expect_equal(bad$reticulations$type, "introgression")
+  expect_error(bdr_network_check(bad), "length zero")                     # ... but is not valid
 })
 
 test_that("a tree without reticulations, with a stem and with a given age, can be read", {

@@ -4,19 +4,19 @@
 
 #' Example network of Figure 1 (left panel) of main.tex
 #'
-#' Two crown lineages each subdivide; the subpopulations hybridize into a new
-#' species S2, while the parents persist as S1 and S3.
+#' Two crown lineages hybridize into a new species S2, while both parents persist as
+#' S1 and S3. The subdivisions that precede the hybridization are not seen in a reconstructed network,
+#' so the hybridization is placed on the two lineages at its own age: each lineage has a node
+#' of type \code{"attachment"} with a branch of length zero to the hybridization node.
 #'
 #' @param t_root Age of the crown.
-#' @param t_sub1 Age of the subdivision of the left crown lineage.
-#' @param t_sub2 Age of the subdivision of the right crown lineage.
 #' @param t_hyb  Age of the hybridization.
 #' @return A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 #' @export
-bdr_example_network_fig1_left <- function(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_hyb = 2) {
-  stopifnot(t_root > t_sub1, t_sub1 > t_sub2, t_sub2 > t_hyb, t_hyb > 0)
-  nodes <- data.frame(id = 1:7, age = c(t_root, t_sub1, t_sub2, t_hyb, 0, 0, 0),
-                      type = c("root", "subdivision", "subdivision", "hybridization", "tip", "tip", "tip"),
+bdr_example_network_fig1_left <- function(t_root = 5, t_hyb = 2) {
+  stopifnot(t_root > t_hyb, t_hyb > 0)
+  nodes <- data.frame(id = 1:7, age = c(t_root, t_hyb, t_hyb, t_hyb, 0, 0, 0),
+                      type = c("root", "attachment", "attachment", "hybridization", "tip", "tip", "tip"),
                       label = c("", "", "", "", "S1", "S3", "S2"), stringsAsFactors = FALSE)
   edges <- data.frame(from = c(1, 1, 2, 2, 3, 3, 4), to = c(2, 3, 5, 4, 6, 4, 7))
   bdr_make_net(list(nodes = nodes, edges = edges), t_root, extant_only = FALSE)
@@ -24,20 +24,20 @@ bdr_example_network_fig1_left <- function(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_
 
 #' Example network with an introgression
 #'
-#' Two crown lineages each subdivide; the subpopulations introgress (exchange genes in
-#' both directions) without creating a new species. The introgression node has two
-#' parents and no child.
+#' Two crown lineages exchange genes (in both directions) through the subpopulations of two species,
+#' without creating a new species. The subdivisions are not seen in a reconstructed network, so the
+#' introgression is placed on the two lineages at its own age: each lineage has a node of type
+#' \code{"attachment"} with a branch of length zero to the introgression node, which has two parents
+#' and no child.
 #'
 #' @param t_root Age of the crown.
-#' @param t_sub1 Age of the subdivision of the left crown lineage.
-#' @param t_sub2 Age of the subdivision of the right crown lineage.
 #' @param t_intro Age of the introgression.
 #' @return A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 #' @export
-bdr_example_network_introgression <- function(t_root = 5, t_sub1 = 4, t_sub2 = 3, t_intro = 2) {
-  stopifnot(t_root > t_sub1, t_sub1 > t_sub2, t_sub2 > t_intro, t_intro > 0)
-  nodes <- data.frame(id = 1:6, age = c(t_root, t_sub1, t_sub2, t_intro, 0, 0),
-                      type = c("root", "subdivision", "subdivision", "introgression", "tip", "tip"),
+bdr_example_network_introgression <- function(t_root = 5, t_intro = 2) {
+  stopifnot(t_root > t_intro, t_intro > 0)
+  nodes <- data.frame(id = 1:6, age = c(t_root, t_intro, t_intro, t_intro, 0, 0),
+                      type = c("root", "attachment", "attachment", "introgression", "tip", "tip"),
                       label = c("", "", "", "", "S1", "S2"), stringsAsFactors = FALSE)
   edges <- data.frame(from = c(1, 1, 2, 2, 3, 3), to = c(2, 3, 5, 4, 6, 4))
   bdr_make_net(list(nodes = nodes, edges = edges), t_root, extant_only = FALSE)
@@ -57,11 +57,10 @@ bdr_selftest <- function() {
   pars2 <- c(nmax = 5, cond = 0, verbose = 0)
 
   cat("  Test 1: state indexing... ")
-  nmax <- 4L; k <- 3L
-  tb <- bdr_state_table(k, nmax)
-  idx <- bdr_idx_vec(tb$n0, tb$n1, tb$a0, k, nmax)
-  if (!identical(idx, seq_len(nrow(tb))) || nrow(tb) != bdr_state_dim(k, nmax)) stop("index test FAILED")
-  for (i in c(1, 17, nrow(tb))) if (bdr_idx(tb$n0[i], tb$n1[i], tb$a0[i], k, nmax) != i) stop("index test FAILED")
+  nmax <- 4L; m <- 2L; p <- 3L
+  tb <- bdr_state_table(m, p, nmax)
+  idx <- bdr_idx(tb$mask, tb$a0, tb$n0, tb$n1, m, p, nmax)
+  if (!identical(idx, seq_len(tb$d)) || tb$d != bdr_state_dim(m, p, nmax)) stop("index test FAILED")
   cat("PASS\n")
 
   cat("  Test 2: hybridization example has a finite likelihood... ")

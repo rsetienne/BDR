@@ -1,8 +1,8 @@
-# Extended Newick, extant species only (tes), BDR convention. #H = hybridization (creates a species),
+# Extended Newick, extant species only (tes), BDR convention (version 0.2.9 and later). #H = hybridization (creates a species),
 # #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
 # Network: Melampodium sect. Melampodium, single allopolyploid origin scenario (Fig. 2a).
 # Source: McCann J, Jang T-S, Macas J, Schneeweiss GM, Matzke NJ, Novak P, Stuessy TF, Villasenor JL, Weiss-Schneeweiss H (2018) Dating the Species Network: Allopolyploidy and Repetitive DNA Evolution in American Daisies (Melampodium sect. Melampodium, Asteraceae). Systematic Biology 67(6):1010-1024. https://doi.org/10.1093/sysbio/syy024
 # Time unit: Ma. Root age: 5.1.
 # Time source: text: root 5.1 Ma, tetraploid origin about 0.9 Ma, hexaploid origin 0.584 Ma; figure 2a (read from the figure, about +/-0.05 Ma): AME/LIN split 0.98 Ma, SER/PRG split 0.47 Ma.
-# Lead: each parent subdivision precedes its reticulation by 0.0051 (0.1 percent of the root age). Published reticulation ages are unchanged.
-((GBB:0.9051,#H1:0.0051):4.1949,((LIN:0.5891,((SER:0.47,PRG:0.47):0.114)#H2:0.0051):0.3909,(AME:0.9051,((STR:0.5891,#H2:0.0051):0.3109)#H1:0.0051):0.0749):4.12);
+# Each parent of a reticulation is a node of its lineage at the age of the reticulation, joined to it by a branch of length zero (subdivisions are not seen).
+((GBB:0.9,#H1:0):4.2,((LIN:0.584,((SER:0.47,PRG:0.47):0.114)#H2:0):0.396,(AME:0.9,((STR:0.584,#H2:0):0.316)#H1:0):0.08):4.12);

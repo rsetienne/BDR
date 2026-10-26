@@ -17,16 +17,31 @@
 # labeled with the standard type label "#LGT" (gene flow / lateral transfer) and
 # written as a node with a single zero-length dummy leaf "i<k>" so that parsers
 # accept it, e.g.
-#    ((A:2,(i1:0)#LGT1:1):1,(B:2,#LGT1:1):1);
+#    ((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);
 # The leaf i<k> marks the event; it is not a species.  A reticulation has no
 # direction (introgression acts in both directions), so the two parents are
 # interchangeable and the node is written in full below the first of them.
+#
+# BRANCHES OF LENGTH ZERO
+# The subdivisions that precede a reticulation are never seen.  A species that
+# continues after the reticulation is joined to the reticulation node by a branch
+# of length ZERO (from an "attachment" node on its lineage), as in the two
+# examples above and in
+#    ((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);
+# A branch of positive length into a hybridization node starts at a parent that
+# has no extant descendants after the event (a "ghost" parent).  The writer needs
+# no special code for this: the lengths come from the node ages of the network.
 
 #' Convert a network to Extended Newick format
 #'
 #' @param net A network of class \code{bdrnet}, e.g. \code{sim$tes} or
 #'   \code{sim$tas} from \code{\link{bdr_sim}}.
 #' @param digits Number of significant digits of the branch lengths.
+#' @details A branch of length zero joins a species that continues after a reticulation to the
+#'   reticulation node (the species has an attachment node on its lineage at the age of the
+#'   reticulation), for example \code{((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);}. A branch of positive
+#'   length into a hybridization node starts at a parent that has no extant descendants after the
+#'   event. The reader \code{\link{bdr_newick2net}} gives the same interpretation to the lengths.
 #' @return A character string in Extended Newick format. Tips are named
 #'   \code{t<species number>}. A hybridization node (which has a child) is labeled
 #'   \code{#H1}, \code{#H2}, ... An introgression node (which has no child) is

@@ -1,7 +1,7 @@
 Package: BDR
 Type: Package
 Title: Birth-Death-Reticulation Model for Phylogenetic Networks
-Version: 0.2.8
+Version: 0.2.9
 Authors@R: c(
     person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
     person("Bart", "Haegeman", role = "aut"))
@@ -12,9 +12,11 @@ Description: Computes the likelihood and the maximum likelihood estimates of the
     speciation (lambda), subdivision (lambda_s), extinction (mu), subpopulation
     extinction (mu_s), hybridization (eta_h; the subpopulations of two 1-species
     form a new species) and introgression (eta_i; the subpopulations of two
-    1-species exchange genes without creating a species). The likelihood sums
-    over the interpretations of the nodes of the network. It uses the Q-approach
-    of Etienne & Haegeman (2012) and the optimizer of the DDD package.
+    1-species exchange genes without creating a species). Subdivisions are not
+    seen in a reconstructed network: the likelihood integrates over the unobserved
+    time between the subdivision of a species and a reticulation in which it
+    takes part, by following the types of the lineages in time. It uses the
+    Q-approach of Etienne & Haegeman (2012) and the optimizer of the DDD package.
 License: GPL (>= 3)
 Encoding: UTF-8
 Depends: R (>= 3.5.0)
@@ -23,7 +25,7 @@ LinkingTo: Rcpp (>= 1.0.10), BH (>= 1.81.0-1)
 Suggests: ape, testthat (>= 3.0.0)
 Config/testthat/edition: 3
 NeedsCompilation: yes
-Packaged: 2026-10-25 21:13:37 UTC; root
+Packaged: 2026-10-26 15:00:48 UTC; root
 Author: Rampal S. Etienne [aut, cre],
   Bart Haegeman [aut]
 Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>

@@ -4,19 +4,10 @@
 \alias{bdr_example_network_introgression}
 \title{Example network with an introgression}
 \usage{
-bdr_example_network_introgression(
-  t_root = 5,
-  t_sub1 = 4,
-  t_sub2 = 3,
-  t_intro = 2
-)
+bdr_example_network_introgression(t_root = 5, t_intro = 2)
 }
 \arguments{
 \item{t_root}{Age of the crown.}
-
-\item{t_sub1}{Age of the subdivision of the left crown lineage.}
-
-\item{t_sub2}{Age of the subdivision of the right crown lineage.}
 
 \item{t_intro}{Age of the introgression.}
 }
@@ -24,7 +15,9 @@ bdr_example_network_introgression(
 A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 }
 \description{
-Two crown lineages each subdivide; the subpopulations introgress (exchange genes in
-both directions) without creating a new species. The introgression node has two
-parents and no child.
+Two crown lineages exchange genes (in both directions) through the subpopulations of two species,
+without creating a new species. The subdivisions are not seen in a reconstructed network, so the
+introgression is placed on the two lineages at its own age: each lineage has a node of type
+\code{"attachment"} with a branch of length zero to the introgression node, which has two parents
+and no child.
 }

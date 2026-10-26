@@ -11,7 +11,11 @@ bdr_network_check(net)
 }
 \value{
 Invisibly TRUE if valid; stops with an error message otherwise. The
-  likelihood requires a network of extant species only (all tips at the present).
+  likelihood requires a network of extant species only (all tips at the present), in which
+  a reticulation is joined to its parents as described in \code{\link{bdr_newick2net}}: a
+  branch of length zero from a lineage that continues (an attachment), or a branch of positive
+  length from a parent without extant descendants after the event (hybridizations only; an
+  introgression needs two branches of length zero).
 }
 \description{
 Check validity of a BDR network object

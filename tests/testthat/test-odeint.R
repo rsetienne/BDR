@@ -6,12 +6,12 @@ odeint_steppers <- c("odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_cash
 test_that("the C++ right-hand side equals the right-hand side in R", {
   set.seed(1)
   for (pars in list(c(0.5, 1, 0.2, 0.3, 0.4, 0.6, 20), c(0.3, 2, 0.5, 0.05, 1.5, 2, 8), c(0.8, 3, 0.6, 0.05, 2.5, 2.5, Inf))) {
-    for (kf in c(0, 2, 5)) for (m in c(0, 2)) {
-      op <- bdr_rhs_setup(kf, m, pars, 6, cpp = TRUE)
+    for (mp in list(c(0, 0), c(0, 3), c(2, 0), c(2, 2), c(3, 1))) {     # (tracked, pooled) lineages
+      op <- bdr_rhs_setup(mp[1], mp[2], pars, 6, cpp = TRUE)
       x <- runif(op$d)
       expect_equal(bdr_rhs_eval(op$ptr, x), op$rhs(0, x, NULL)[[1]], tolerance = 1e-12)
       # and the generator matrix
-      expect_equal(bdr_rhs_eval(op$ptr, x), as.numeric(bdr_generator(kf, m, pars, 6) %*% x), tolerance = 1e-12)
+      expect_equal(bdr_rhs_eval(op$ptr, x), as.numeric(bdr_generator(mp[1], mp[2], pars, 6) %*% x), tolerance = 1e-12)
     }
   }
 })

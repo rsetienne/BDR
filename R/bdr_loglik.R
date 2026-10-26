@@ -13,9 +13,30 @@
 #' species with and without subpopulations (0-species and 1-species).
 #' A hybridization of the subpopulations of two 1-species creates a new species;
 #' an introgression of the subpopulations of two 1-species creates no species and
-#' has no direction. The type of a node of the network is not observed: the
-#' likelihood sums over all interpretations of the nodes (speciation or
-#' subdivision at branching nodes; the kinds of parents of a reticulation).
+#' has no direction.
+#'
+#' @details
+#' \strong{Subdivisions are not seen.} In a reconstructed network a subpopulation is not a lineage,
+#' and the time between the subdivision of a species and the reticulation that uses its subpopulation
+#' is unknown. The network therefore has the reticulation at its own age, joined to the lineages of the
+#' species that take part in it: by a branch of length zero if the species continues after the
+#' reticulation (an attachment), or by a branch of positive length if it has no extant descendants after the
+#' reticulation (only possible for a parent of a hybrid). An introgression needs two branches of length zero.
+#' See \code{\link{bdr_newick2net}}. The zero length is not a waiting time of zero: the likelihood
+#' integrates over all possible waiting times between the subdivision and the reticulation. The waiting
+#' time belongs to a lineage (it starts when the lineage begins, or at its last reticulation, after which it
+#' is a 0-species), so a young lineage has had little time to subdivide and an old one a long time. A long
+#' wait means a small reticulation rate: the subdivision took place early, without a reticulation.
+#' A hybridization shows that the new species exists, so a network with hybridizations also carries
+#' information on the subdivision rate; a network with only introgressions carries little, because
+#' the rates of subdivision, of loss of the subpopulation and of introgression are then hard to separate.
+#'
+#' \strong{Types of lineages.} With \code{lineage_types = "exact"} (default) the likelihood keeps the type
+#' (0- or 1-species) of every lineage that still has an event ahead, and counts the types of the lineages that
+#' go straight to a tip. This is exact. The cost grows as 2 to the power of the largest number of lineages that
+#' are tracked at the same time (\code{pars2[7]}, \code{max_tracked}, default 10). With \code{lineage_types = "pooled"} all
+#' lineages are treated as exchangeable, which is an approximation (it is exact when at most two lineages
+#' are alive at every reticulation) whose cost is polynomial in the number of lineages.
 #'
 #' @param pars1 Numeric vector of 7 model parameters:
 #'   \cr \code{pars1[1]} = lambda0, intrinsic speciation rate
@@ -48,9 +69,14 @@
 #'     conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
 #'     the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
 #'     (the number of states is of the order of the fourth power of the largest number of species).
+#'   \cr \code{pars2[7]} = max_tracked, the largest number of lineages whose types are tracked at the same
+#'     time with \code{lineage_types = "exact"} (default 10). A network that needs more is refused with an error
+#'     that says so.
 #' @param net A phylogenetic network of class \code{bdrnet} with the extant species
 #'   only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
-#'   two parents and one child; an introgression is a node with two parents and no child.
+#'   two parents and one child; an introgression is a node with two parents and no child. The branches
+#'   into a reticulation node have length zero (an attachment) or a positive length (a parent without extant
+#'   descendants after a hybridization); see Details.
 #' @param missnumspec Integer, total number of missing species (unsampled but
 #'   extant), assumed to be all 0-species. Default is 0.
 #' @param methode How the dynamics between two nodes are computed. The right-hand side of the ODE is
@@ -65,6 +91,8 @@
 #' @param root_state Initial state at the root: \code{"all0"} (default) means
 #'   all root lineages are 0-species; \code{"uniform"} puts equal probability
 #'   on every number of 0-species among the root lineages.
+#' @param lineage_types \code{"exact"} (default) tracks the types of the lineages that still have an event
+#'   ahead; \code{"pooled"} treats all lineages as exchangeable (an approximation); see Details.
 #' @return The log-likelihood (a single numeric value; \code{-Inf} if the
 #'   parameters are invalid or the network has zero likelihood). The likelihood is the
 #'   density of one labeled configuration of the network (as in DDD, where the
@@ -77,13 +105,15 @@
 bdr_loglik <- function(pars1, pars2, net,
                        missnumspec = 0L,
                        methode     = bdr_methods,
-                       root_state  = c("all0", "uniform")) {
+                       root_state  = c("all0", "uniform"),
+                       lineage_types = c("exact", "pooled")) {
   methode <- match.arg(methode)
   root_state <- match.arg(root_state)
+  lineage_types <- match.arg(lineage_types)
   if (!inherits(net, "bdrnet")) {
     stop("net must be a network of class 'bdrnet' (e.g. sim$tes from bdr_sim())")
   }
-  bdr_loglik_net(pars1, pars2, net, missnumspec, root_state, methode)
+  bdr_loglik_net(pars1, pars2, net, missnumspec, root_state, methode, lineage_types)
 }
 
 
@@ -115,7 +145,8 @@ bdr_loglik_choosepar <- function(trparsopt, trparsfix,
                                   pars2, net,
                                   missnumspec = 0L,
                                   methode     = bdr_methods[1],
-                                  root_state  = "all0") {
+                                  root_state  = "all0",
+                                  lineage_types = "exact") {
   # Assemble full parameter vector from optimized + fixed parts
   np      <- length(idparsopt) + length(idparsfix)
   allpars <- numeric(np)
@@ -129,5 +160,5 @@ bdr_loglik_choosepar <- function(trparsopt, trparsfix,
   if (K > 1e7) allpars[7] <- Inf
 
   bdr_loglik(pars1 = allpars, pars2 = pars2, net = net, missnumspec = missnumspec,
-             methode = methode, root_state = root_state)
+             methode = methode, root_state = root_state, lineage_types = lineage_types)
 }

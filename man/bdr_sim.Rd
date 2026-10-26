@@ -43,6 +43,18 @@ birth-death-reticulation model with diversity-dependent rates, in the style
 of \code{DDD::dd_sim}. The model, rates and diversity-dependence are the same
 as in \code{\link{bdr_loglik}}.
 }
+\details{
+The subdivisions (and the losses of subpopulations) are simulated but are not recorded
+  in the networks: nobody sees a subpopulation until it takes part in a reticulation. A
+  hybridization or an introgression joins the lineages of the two species that take part to the
+  reticulation node at the age of the event, through \code{"attachment"} nodes with branches of
+  length zero. In \code{tes}, the observed network, a species that takes part in a hybridization
+  and has no extant descendants of its own after the event (a ghost parent) has a branch of
+  positive length into the hybridization node instead, and an introgression is only seen if both
+  species have extant descendants. This is the observation model of the likelihood
+  (\code{\link{bdr_loglik}}), which integrates over the unobserved time between a subdivision and
+  the reticulation.
+}
 \examples{
 set.seed(1)
 sim <- bdr_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6)

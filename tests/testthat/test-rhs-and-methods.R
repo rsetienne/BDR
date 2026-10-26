@@ -5,9 +5,9 @@
 test_that("the shift-based right-hand side equals the generator matrix times the state", {
   set.seed(1)
   for (pars in list(c(0.5, 1, 0.2, 0.3, 0.4, 0.6, 20), c(0.3, 2, 0.5, 0.05, 1.5, 2, 8), c(0.8, 3, 0.6, 0.05, 2.5, 2.5, Inf))) {
-    for (kf in c(0, 2, 5)) for (m in c(0, 2)) {
-      A <- bdr_generator(kf, m, pars, 5)
-      op <- bdr_rhs_setup(kf, m, pars, 5)
+    for (mp in list(c(0, 0), c(0, 3), c(2, 0), c(2, 2), c(3, 1))) {     # (tracked, pooled) lineages
+      A <- bdr_generator(mp[1], mp[2], pars, 5)
+      op <- bdr_rhs_setup(mp[1], mp[2], pars, 5)
       x <- runif(nrow(A))
       expect_equal(op$rhs(0, x, NULL)[[1]], as.numeric(A %*% x), tolerance = 1e-12)
     }

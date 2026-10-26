@@ -23,6 +23,8 @@ bdr_ML(
   num_cycles = 1,
   methode = bdr_methods[1],
   root_state = "all0",
+  lineage_types = "exact",
+  max_tracked = 10,
   verbose = FALSE
 )
 }
@@ -72,7 +74,6 @@ Default: 0.}
 Default: c(1e-3, 1e-4, 1e-6).}
 
 \item{tolint}{Tolerances of the ODE solver: c(abstolint, reltolint).
-Default: c(1e-10, 1e-8).
 Default: c(1e-10, 1e-8).}
 
 \item{maxiter}{Maximum number of optimization iterations.
@@ -92,6 +93,11 @@ see \code{\link{bdr_loglik}}.}
 
 \item{root_state}{Initial state at the root, "all0" (default) or
 "uniform"; see \code{\link{bdr_loglik}}.}
+
+\item{lineage_types}{\code{"exact"} (default) or \code{"pooled"}; see \code{\link{bdr_loglik}}.}
+
+\item{max_tracked}{The largest number of lineages whose types are tracked at the same time with
+\code{lineage_types = "exact"} (default 10); see \code{\link{bdr_loglik}}.}
 
 \item{verbose}{Print parameters and loglikelihood at each evaluation.
 Default: FALSE.}

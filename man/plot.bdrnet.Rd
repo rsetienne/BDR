@@ -43,7 +43,9 @@ Plot a phylogenetic network
 A hybridization (a node with two parents and one child, the hybrid species) is
   drawn with solid red branches and a round marker. An introgression (two parents, no
   child, no new species) is drawn with dashed red branches and a square marker halfway
-  between its parents. Reticulations have no direction.
+  between its parents. Reticulations have no direction. The branch of length zero from the
+  lineage of a species that continues (an attachment node) to the reticulation node is a
+  vertical line at the age of the reticulation; the lineage itself stays straight.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

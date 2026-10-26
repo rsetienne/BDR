@@ -49,7 +49,6 @@
 #'   Default: c(1e-3, 1e-4, 1e-6).
 #' @param tolint Tolerances of the ODE solver: c(abstolint, reltolint).
 #'   Default: c(1e-10, 1e-8).
-#'   Default: c(1e-10, 1e-8).
 #' @param maxiter Maximum number of optimization iterations.
 #'   Default: \code{1000 * round(1.25^length(idparsopt))}.
 #' @param changeloglikifnoconv If TRUE, set loglik to \code{-Inf} when
@@ -62,6 +61,9 @@
 #'   see \code{\link{bdr_loglik}}.
 #' @param root_state Initial state at the root, "all0" (default) or
 #'   "uniform"; see \code{\link{bdr_loglik}}.
+#' @param lineage_types \code{"exact"} (default) or \code{"pooled"}; see \code{\link{bdr_loglik}}.
+#' @param max_tracked The largest number of lineages whose types are tracked at the same time with
+#'   \code{lineage_types = "exact"} (default 10); see \code{\link{bdr_loglik}}.
 #' @param verbose Print parameters and loglikelihood at each evaluation.
 #'   Default: FALSE.
 #' @return A data.frame with columns:
@@ -95,6 +97,8 @@ bdr_ML <- function(
     num_cycles   = 1,
     methode      = bdr_methods[1],
     root_state   = "all0",
+    lineage_types = "exact",
+    max_tracked  = 10,
     verbose      = FALSE
 ) {
   # ---- Validate ------------------------------------------------------------
@@ -122,7 +126,7 @@ bdr_ML <- function(
 
   # ---- Assemble pars2 -------------------------------------------------------
   pars2 <- c(nmax = nmax, cond = cond, verbose = as.integer(verbose),
-             abstolint = tolint[1], reltolint = tolint[2], nmax_cond = nmax_cond)
+             abstolint = tolint[1], reltolint = tolint[2], nmax_cond = nmax_cond, max_tracked = max_tracked)
 
   # The conditioning (cond = 1, 2) warns when its truncation loses probability mass.  During an optimization
   # this would happen at every evaluation: the warnings are collected and reported once at the end.
@@ -150,7 +154,8 @@ bdr_ML <- function(
     net         = net,
     missnumspec = missnumspec,
     methode     = methode,
-    root_state  = root_state
+    root_state  = root_state,
+    lineage_types = lineage_types
   ))
   cat("The loglikelihood for the initial parameter values is", initloglik, "\n")
   utils::flush.console()
@@ -176,6 +181,7 @@ bdr_ML <- function(
     missnumspec = missnumspec,
     methode     = methode,
     root_state  = root_state,
+    lineage_types = lineage_types,
     num_cycles  = num_cycles
   ))
 
@@ -192,7 +198,7 @@ bdr_ML <- function(
   if (cond > 0) {                      # check the truncation of the conditioning at the estimate itself
     catch_trunc(bdr_loglik_choosepar(trparsopt = MLtrpars, trparsfix = trparsfix, idparsopt = idparsopt,
                                      idparsfix = idparsfix, pars2 = pars2, net = net, missnumspec = missnumspec,
-                                     methode = methode, root_state = root_state))
+                                     methode = methode, root_state = root_state, lineage_types = lineage_types))
   }
 
   # Assemble full parameter vector

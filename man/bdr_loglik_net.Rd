@@ -2,7 +2,7 @@
 % Please edit documentation in R/bdr_loglik_net.R
 \name{bdr_loglik_net}
 \alias{bdr_loglik_net}
-\title{Log-likelihood of a network summed over node interpretations}
+\title{Log-likelihood of a network}
 \usage{
 bdr_loglik_net(
   pars1,
@@ -11,7 +11,7 @@ bdr_loglik_net(
   missnumspec = 0L,
   root_state = "all0",
   methode = bdr_methods[1],
-  prune = TRUE
+  lineage_types = "exact"
 )
 }
 \arguments{
@@ -46,11 +46,16 @@ bdr_loglik_net(
   reached first, a warning of class \code{bdr_cond_truncation} is given: the probability of the
   conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
   the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
-  (the number of states is of the order of the fourth power of the largest number of species).}
+  (the number of states is of the order of the fourth power of the largest number of species).
+\cr \code{pars2[7]} = max_tracked, the largest number of lineages whose types are tracked at the same
+  time with \code{lineage_types = "exact"} (default 10). A network that needs more is refused with an error
+  that says so.}
 
 \item{net}{A phylogenetic network of class \code{bdrnet} with the extant species
 only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
-two parents and one child; an introgression is a node with two parents and no child.}
+two parents and one child; an introgression is a node with two parents and no child. The branches
+into a reticulation node have length zero (an attachment) or a positive length (a parent without extant
+descendants after a hybridization); see Details.}
 
 \item{missnumspec}{Integer, total number of missing species (unsampled but
 extant), assumed to be all 0-species. Default is 0.}
@@ -68,6 +73,9 @@ equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the gener
 matrix exponential. All methods give the same likelihood (differences of about 1e-10); the odeint
 methods are the fastest (about 6 to 10 times faster than \code{"lsoda"}, and \code{"analytical"} is
 much slower still for larger problems), and \code{"analytical"} serves as a reference.}
+
+\item{lineage_types}{\code{"exact"} (default) tracks the types of the lineages that still have an event
+ahead; \code{"pooled"} treats all lineages as exchangeable (an approximation); see Details.}
 }
 \value{
 The log-likelihood.

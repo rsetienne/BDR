@@ -20,8 +20,8 @@ nodes along their two paths, for the age of the root and for ages of tips that a
 \value{
 A network of class \code{bdrnet}, with the same elements as \code{sim$tes} from
   \code{\link{bdr_sim}}. The type of a branching node is cosmetic (the likelihood sums over
-  the interpretations of the nodes): a branching node with a reticulation node among its children
-  gets the type \code{"subdivision"}, any other branching node the type \code{"speciation"}.
+  the attachments: a node with a branch of length zero to a reticulation node gets the type
+  \code{"attachment"}, any other branching node the type \code{"speciation"}.
 }
 \description{
 Converts a network written in Extended Newick format (Cardona, Rossello & Valiente 2008) to a
@@ -37,15 +37,32 @@ time-scaled and an error is given.
 A reticulation node has the label \code{#H<k>} (hybridization: a new species, so the node has a
 child) or \code{#LGT<k>} (introgression: no new species). Each label occurs twice. The node is
 written in full below one of its parents and as a leaf that consists only of the label below
-the other, for example \code{((A:2,(B:1)#H1:1):1,(#H1:1,C:2):1);}. An introgression node is
-written with a zero-length dummy leaf, for example \code{(i1:0)#LGT1:1}; the dummy leaf only
-marks the event, is not a species and is removed.
+the other. An introgression node is written with a zero-length dummy leaf, for example
+\code{(i1:0)#LGT1:0}; the dummy leaf only marks the event, is not a species and is removed.
+
+The branches into a reticulation node say how the reticulation is attached to the lineages.
+The subdivision of a species that precedes a reticulation is never seen in a reconstructed
+network, and the time between the subdivision and the reticulation is unknown. The reticulation is
+therefore placed at its own age on the lineages of the species that take part in it. If a species
+continues after the reticulation (it has extant descendants of its own), the branch into the
+reticulation node starts on its lineage and has length \emph{zero}. If the species has no
+extant descendants after the reticulation (a parent of a hybrid that is a lineage of its own only up to
+the hybridization), the branch has a positive length and starts at the node where that lineage began.
+For example, a hybridization between two species that both continue is
+\code{((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);} (the hybrid species is H), and
+an introgression between two species that both continue is
+\code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}.
+An introgression needs two branches of length zero: an introgression with a partner that has no
+extant descendants leaves no trace in the network. A branch of length zero cannot end anywhere
+else. The likelihood integrates over the unknown times of the subdivisions; the lengths of the
+branches of positive length matter (they are lineages), and the zero lengths mark the
+attachment, not a waiting time of zero.
 
 The outermost pair of parentheses is the root. If the root has a branch length larger than zero,
 the network gets a stem: a root with one child. Lines that start with \code{#} are comments and
 are skipped. Names of tips cannot contain the characters \code{( ) , : ;} and \code{#}, and
 quoted names are not supported. A tip with the label of a hybrid (\code{A#H1:1}) is an error:
-in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:1}.
+in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:0}.
 
 Tips at age 0 are extant species. A tip with a positive age is given the node type
 \code{"extinct"}; such a network (like \code{sim$tas}) cannot be used in
@@ -53,10 +70,13 @@ Tips at age 0 are extant species. A tip with a positive age is given the node ty
 other requirements of the likelihood (use \code{\link{bdr_network_check}}).
 }
 \examples{
-net <- bdr_newick2net("((A:2,(B:1)#H1:1):1,(#H1:1,C:2):1);")
+# a hybridization between two species that both continue (the hybrid is H)
+net <- bdr_newick2net("((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);")
 net
 net$reticulations
 bdr_net2newick(net)
+# an introgression between two species that both continue
+bdr_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
 }
 \references{
 Cardona, G., Rossello, F. & Valiente, G. (2008). Extended Newick: it is time for a
