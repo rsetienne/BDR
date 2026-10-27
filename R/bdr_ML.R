@@ -38,7 +38,8 @@
 #'   (or the carrying capacity, if that is smaller). Default: the same as \code{nmax}. If the truncation
 #'   loses probability mass a warning is given, once at the end; the cost of the conditioning grows quickly
 #'   with \code{nmax_cond}; see \code{\link{bdr_loglik}}.
-#' @param missnumspec Number of extant species missing from the network.
+#' @param missnumspec Number of extant species missing from the network. A missing species can have
+#'   a subpopulation or not at the present; see \code{\link{bdr_loglik}}.
 #'   Default: 0.
 #' @param cond Conditioning, as in \code{DDD::dd_ML}:
 #'   \cr 0 = conditioning on the crown (or stem) age only

@@ -1,2 +1,14 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^.*\.git$
+^.*\.github$
+^README\.md
+^CONTRIBUTING\.md$
+^\.covrignore$
+^\.zenodo\.json$
+^\.vscode$
+^dummy\.R
+^LICENSE\.md$
+^_pkgdown\.yml$
+^pkgdown$
+^cran-comments\.md$

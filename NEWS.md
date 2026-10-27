@@ -1,3 +1,20 @@
+# BDR 0.3.0
+
+* **Missing species can have a subpopulation (`missnumspec`).** With `missnumspec > 0` the likelihood
+  now counts every final state in which the number of unobserved species that are alive at the present
+  equals `missnumspec`, whether these species are 0-species or 1-species. Before (up to 0.2.9) only the states
+  in which all missing species were 0-species, and none had a subpopulation, were counted. The observed
+  species were already summed over both types, and the conditioning with `cond = 2` already counted the
+  total number of species of both types, so the old rule treated the missing species differently from
+  all other species without a reason that follows from the model: sampling a species does not depend on
+  whether it has a subpopulation. The old rule left out the probability of every history in which a missing
+  species has a subpopulation at the present. The likelihoods with `missnumspec > 0` therefore increase
+  (the more so with a large subdivision rate relative to the loss of subpopulations, `lambda_s / mu_s`);
+  likelihoods with `missnumspec = 0` do not change. Tests: without reticulations (`eta_h = eta_i = 0`) the
+  types cannot matter, so the likelihood with `missnumspec > 0` must not depend on `lambda_s` and
+  `mu_s` (it did before); and the new states add to the old ones.
+* Version 0.3.0 also contains everything of 0.2.9 (below), which was never released.
+
 # BDR 0.2.9
 
 * **Model: subdivisions are not seen in a reconstructed network, and the likelihood integrates over the unobserved

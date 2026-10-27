@@ -58,7 +58,10 @@ into a reticulation node have length zero (an attachment) or a positive length (
 descendants after a hybridization); see Details.}
 
 \item{missnumspec}{Integer, total number of missing species (unsampled but
-extant), assumed to be all 0-species. Default is 0.}
+extant). A missing species can be a 0-species or a 1-species (with a subpopulation) at the
+present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}, in the
+same way as it sums over the types of the observed species. (Up to version 0.2.9 only the case in
+which all missing species are 0-species was counted.) Default is 0.}
 
 \item{methode}{How the dynamics between two nodes are computed. The right-hand side of the ODE is
 written in the style of \code{DDD::dd_loglik_rhs} (shifted copies of the state vector, no matrix) and

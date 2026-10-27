@@ -61,7 +61,8 @@ Default: \code{2 * (S + missnumspec)} where S is the tip count.}
 loses probability mass a warning is given, once at the end; the cost of the conditioning grows quickly
 with \code{nmax_cond}; see \code{\link{bdr_loglik}}.}
 
-\item{missnumspec}{Number of extant species missing from the network.
+\item{missnumspec}{Number of extant species missing from the network. A missing species can have
+a subpopulation or not at the present; see \code{\link{bdr_loglik}}.
 Default: 0.}
 
 \item{cond}{Conditioning, as in \code{DDD::dd_ML}:

@@ -436,11 +436,14 @@ bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
     tprev <- ev$age
   }
 
-  # present: all states with mm unobserved 0-species and no unobserved 1-species
+  # present: all states with mm unobserved species, of any type.  The unobserved species that are still alive at
+  # the present are the missing species.  Whether such a species has a subpopulation (n1) or not (n0) does not
+  # matter for the observation, so every split mm = n0 + n1 counts, just as the types of the observed lineages
+  # are summed over (all values of a0 and all masks).  (Versions up to 0.2.9 counted only n0 = mm, n1 = 0.)
   m <- length(trk)
   Q <- bdr_propagate(Q, gen(m, p), tprev, atol, rtol, methode)
   tb <- bdr_state_table(m, p, nmax)
-  p_final <- sum(Q[tb$n0 == as.integer(missnumspec) & tb$n1 == 0L])
+  p_final <- sum(Q[tb$n0 + tb$n1 == as.integer(missnumspec)])
   if (!is.finite(p_final) || p_final <= 0) return(-Inf)
   S <- prep$S; mm <- as.integer(missnumspec)
   ll <- loglik + log(p_final) - lgamma(S + mm + 1) + lgamma(S + 1) + lgamma(mm + 1)
