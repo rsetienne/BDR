@@ -1,3 +1,11 @@
+# BDR 0.3.2
+
+* `R CMD check --as-cran` no longer gives the NOTE "Found the following calls to attach()" for `R/bdr_sim.R`.
+  The simulator `bdr_sim()` had an internal helper function called `attach()` that adds an attachment node to the
+  lineage of a host. It was not R's `attach()` (it does not change the search path), but the check cannot tell the
+  difference. The helper is now called `add_attachment()`. Nothing else changes: with the same seed `bdr_sim()`
+  gives the same networks, and the likelihood functions are not touched. The code is otherwise that of 0.3.1.
+
 # BDR 0.3.1
 
 * **Missing species can have a subpopulation (`missnumspec`).** With `missnumspec > 0` the likelihood

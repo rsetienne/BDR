@@ -91,7 +91,7 @@ bdr_sim_once <- function(pars, age, soc) {
   }
   pick <- function(v) v[sample.int(length(v), 1)]   # safe also when length(v) == 1
   # a node of type "attachment" on the lineage of species s at age a: the lineage goes on through it
-  attach <- function(s, a) {
+  add_attachment <- function(s, a) {
     u <- new_node(a, "attachment")
     add_edge(sp_cur[s], u); sp_cur[s] <<- u
     u
@@ -149,7 +149,7 @@ bdr_sim_once <- function(pars, age, soc) {
     } else if (ev == 5) {                            # ---- hybridization
       ab <- sample(alive[sp_type[alive] == 1L], 2)
       A <- ab[1]; B <- ab[2]
-      uA <- attach(A, a); uB <- attach(B, a)         # attachment nodes on the lineages of the hosts
+      uA <- add_attachment(A, a); uB <- add_attachment(B, a)   # attachment nodes on the lineages of the hosts
       h <- new_node(a, "hybridization")
       add_edge(uA, h); add_edge(uB, h)               # branches of length zero
       H <- new_species(h, A, B, "hybridization", t)
@@ -159,7 +159,7 @@ bdr_sim_once <- function(pars, age, soc) {
     } else {                                         # ---- introgression (no new species)
       ab <- sample(alive[sp_type[alive] == 1L], 2)
       A <- ab[1]; B <- ab[2]
-      uA <- attach(A, a); uB <- attach(B, a)
+      uA <- add_attachment(A, a); uB <- add_attachment(B, a)
       u <- new_node(a, "introgression")
       add_edge(uA, u); add_edge(uB, u)
       sp_type[c(A, B)] <- 0L
