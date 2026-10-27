@@ -1,4 +1,4 @@
-# BDR 0.3.0
+# BDR 0.3.1
 
 * **Missing species can have a subpopulation (`missnumspec`).** With `missnumspec > 0` the likelihood
   now counts every final state in which the number of unobserved species that are alive at the present
@@ -13,7 +13,7 @@
   likelihoods with `missnumspec = 0` do not change. Tests: without reticulations (`eta_h = eta_i = 0`) the
   types cannot matter, so the likelihood with `missnumspec > 0` must not depend on `lambda_s` and
   `mu_s` (it did before); and the new states add to the old ones.
-* Version 0.3.0 also contains everything of 0.2.9 (below), which was never released.
+* Version 0.3.1 also contains everything of 0.2.9 (below), which was never released. The working copy of this version carried the number 0.3.0 while the published networks were fitted; 0.3.1 is the same code with the version number raised (the third digit is raised for every new tarball).
 
 # BDR 0.2.9
 
