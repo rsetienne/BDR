@@ -1,3 +1,81 @@
+# BDR 1.0.0
+
+**A new model.** Version 1.0.0 implements the model of `main.tex` (Section 3): subdivision, completion of the speciation
+(the node of the network is the time of the subdivision), loss of a subpopulation, extinction, and hybridization and
+introgression whose rates depend on the types of the two species. It is not a modification of 0.3.3: the parameters, the
+events and the observed network are different, and results of earlier versions cannot be compared with it.
+From now on, updates change the third digit (1.0.1, 1.0.2, ...) until announced otherwise.
+
+* **The model.** A 0-species has one subpopulation, a 1-species two. A 0-species subdivides at rate `lambda_s0 max(0, 1 - N/K)`,
+  where `N` is the number of subpopulations of all species; this is the only rate that depends on diversity. A 1-species
+  completes its speciation at rate `lambda` (the two subpopulations become two 0-species that diverged at the time of the
+  subdivision), loses one subpopulation at rate `mu_s`, and every species goes extinct at rate `mu`. A hybridization of
+  two species leaves one 0-species when both are 0-species; when one is a 1-species, the 0-species disappears and the
+  1-species continues as a 0-species; when both are 1-species, both continue as 0-species. In every case a new 0-species
+  (the hybrid) is formed (for two 0-species, the hybrid is the one that remains). An introgression only connects two species. The rates
+  of hybridization and introgression are per pair of species (not per pair of subpopulations); a 1-species takes part with
+  one of its two subpopulations, chosen at random.
+* **Parameters.** `pars1` has 7 elements (`lambda, lambda_s0, mu, mu_s, eta_h, eta_i, K`: the three hybridization rates are equal and the
+  three introgression rates are equal; for observed networks) or 11 elements (the first seven, with `eta_h` and `eta_i` the rates of
+  two 1-species, followed by `eta_h_01, eta_h_00, eta_i_01, eta_i_00`). Removed: `lambda1_0` (parameter 8 of 0.3.3), the diversity dependence of
+  the rates other than subdivision, `mu_s0`, `eta_h0`, `eta_i0`. `bdr_ML()` takes ids 1:7 or 1:11 and returns the columns
+  `lambda, lambda_s0, mu, mu_s, eta_h, eta_i, K, eta_h_01, eta_h_00, eta_i_01, eta_i_00, loglik, df, conv`.
+* **The observed network.** The lineages of the network are lineages of subpopulations. At the present one subpopulation of every
+  extant species is sampled (random for a 1-species); a subdivision is a node if both new subpopulations have sampled descendants (node type
+  `"subdivision"`, formerly `"speciation"`); a hybridization is a node with two parents of **positive** branch length and one child; an
+  introgression is two attachment nodes joined by branches of length **zero** to a node without child. There are no ghost parents anymore:
+  **a branch of length zero into a hybridization node is refused** by `bdr_network_check()` (it was the way to write a parent that continues in
+  versions 0.2.9 to 0.3.3). In version 1.0.0 a parent that continues has a subdivision node.
+* **The likelihood** is exact and follows the types of the lineages that still have a node ahead (single lineages, and pairs of lineages that came from one
+  subdivision and may still be one 1-species), the other lineages as aggregates, and the numbers of unobserved 0- and 1-species (up to `nmax`) at
+  the same time. It is the density of one labeled configuration of the network (the crown lineages are labeled, as in DDD).
+  `max_tracked` (element 7 of `pars2`, default 10) is the base-2 logarithm of the largest number of configurations of tracked lineages.
+  **`lineage_types = "pooled"` is not available in 1.0.0** (it was an approximation of earlier versions).
+* **Conditioning** (`cond = 1, 2`) is computed for the process of numbers of species by class (0-species and 1-species with and without ancestry from a crown lineage); a hybrid descends from both
+  of its parents; an introgression gives no descendants. `cond = 3` is not implemented.
+* **Files.** New: `R/bdr_state.R`, `R/bdr_terms.R`, `R/bdr_events.R` (state space, master equation between nodes, node transitions). Rewritten: `R/bdr_utils.R`, `R/bdr_loglik_net.R`,
+  `R/bdr_sim.R`, `R/bdr_cond.R`, and the reader, writer, plot, example and ML files. The C++ code is unchanged.
+* **Published networks.** Of the six networks in `inst/extdata/networks`, four (spruce, yeast, two Panthera) are valid in 1.0.0. The Melampodium and
+  bread wheat networks use the old convention (zero-length branches into the hybrid nodes: both parents continue) and are refused until subdivision times are
+  supplied for the continuing parents; the files and `networks_summary.csv` say so.
+* **Tests** (all new, `tests/testthat`): parameters and rates; state indexing; the likelihood of a stem, a crown and a three-tip tree against an independent chain of the numbers of 0- and 1-species;
+  the DDD limit (`lambda -> Inf`, `mu_s = 0`, no reticulations; own reference and, if installed, `DDD::dd_loglik`); exact formulas for hybridization and introgression without subdivisions;
+  rates equal to zero; the odeint, lsoda and matrix-exponential solvers; class frequencies of simulated networks against integrals of the likelihood; the identity
+  `E_theta0[L_theta1 / L_theta0; class] = P_theta1(class)` for networks with several reticulations; conditioning probabilities against closed forms and simulations;
+  the simulator; the reader and writer; `bdr_ML()`.
+
+# BDR 0.3.3
+
+* **A 1-species can speciate at a different rate than a 0-species (new parameter 8, `lambda1_0`).** Before, every species
+  speciated at rate `lambda0 (1 - N / K)`, whether or not it had a subpopulation. Now a 0-species speciates at
+  `lambda0 (1 - N / K)` and a 1-species (a species with a subpopulation) at `lambda1_0 (1 - N / K)`; after a speciation
+  the parent is a 0-species and the daughter (the former subpopulation) is a 0-species, as before. The parameter is optional:
+  with 7 parameters, `lambda1_0 = lambda0`, and every result is the same as in 0.3.2 (checked: identical simulated
+  networks for the same seed, likelihoods equal to 1e-13). It works in `bdr_loglik()`, `bdr_loglik_net()`, the
+  conditioning (`cond = 1, 2`), `bdr_sim()` and `bdr_ML()` (parameter id 8; the result has a new column `lambda1_0`
+  after `K`; with the 7 original ids `lambda1_0` is set equal to `lambda0`).
+* **Reduced models.** (1) With `lambda1_0 = lambda0` and `eta_h0 = eta_i0 = 0` the types of the lineages do not matter and
+  the likelihood is the DDD likelihood (`ddmodel = 1.3`, `cond = 0`, `btorph = 1`, `soc = 2`, K = K'), for any
+  `lambda_s0` and `mu_s0`. (2) With `lambda0 = 0` only a 1-species can speciate: a species must first be
+  subdivided, and the node of the network is the moment at which the subpopulation becomes a species. **This is not
+  the protracted birth-death model of the PBD package** (there an incipient species is a lineage of its own, the node is
+  the initiation of speciation, several incipient lineages of one species can coexist, and they survive the extinction
+  of the parent); the two models share only the plain birth-death limit. (3) With `lambda0 = 0` and `lambda_s0`,
+  `mu_s0` very large the model becomes a birth-death model with speciation rate `lambda1_0 lambda_s0 / (lambda_s0 + mu_s0)`.
+* **Consequence for the cost.** When the speciation rates differ, the types of the lineages matter at every speciation
+  node, also without reticulations, so `lambda_s0` and `mu_s0` now enter the likelihood of a tree, and the exact
+  likelihood tracks the types of all lineages that still have a node ahead (cost 2^m, as with reticulations;
+  `max_tracked`, default 10, so about 20 tips at most). The smaller state space of the conditioning when
+  `eta_h0 = eta_i0 = 0` is used only when `lambda1_0 = lambda0`. **`lineage_types = "pooled"` is a poor approximation when the rates differ** (in test trees of
+  5 to 8 tips with `lambda0 = 0` it was off by 0.3 to 1.2 in the log-likelihood); use it only with equal rates, or with
+  at most two lineages alive at the nodes, where it is exact.
+* Tests (new file `tests/testthat/test-speciation-types.R`): equality of the 7- and 8-parameter calls; DDD (own reference
+  and, when `DDD::dd_loglik` is available, DDD itself); an independent state-dependent branching calculation (ClaSSE-type,
+  written without package code) for different speciation rates, `lambda0 = 0` included, with and without a carrying
+  capacity; the likelihood with the types of all lineages for networks with reticulations; simulations against the
+  conditioning probabilities and an end-to-end check for `lambda0 = 0`; the fast-switching limit; `bdr_ML()` with parameter 8.
+  The existing test of the column names of `bdr_ML()` was changed (new column `lambda1_0`).
+
 # BDR 0.3.2
 
 * `R CMD check --as-cran` no longer gives the NOTE "Found the following calls to attach()" for `R/bdr_sim.R`.

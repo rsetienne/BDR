@@ -25,7 +25,7 @@
 
 \item{col.retic}{Color of branches entering a reticulation node.}
 
-\item{col.extinct}{Color of extinct tips and their labels.}
+\item{col.extinct}{Color of extinct and unsampled tips and their labels.}
 
 \item{cex}{Text size of the tip labels.}
 
@@ -44,8 +44,8 @@ A hybridization (a node with two parents and one child, the hybrid species) is
   drawn with solid red branches and a round marker. An introgression (two parents, no
   child, no new species) is drawn with dashed red branches and a square marker halfway
   between its parents. Reticulations have no direction. The branch of length zero from the
-  lineage of a species that continues (an attachment node) to the reticulation node is a
-  vertical line at the age of the reticulation; the lineage itself stays straight.
+  lineage that takes part in an introgression (an attachment node) to the introgression node is a
+  vertical line at the age of the introgression; the lineage itself stays straight.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

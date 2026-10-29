@@ -1,8 +1,8 @@
-# Extended Newick, extant species only (tes), BDR convention (version 0.2.9 and later). #H = hybridization (creates a species),
+# Extended Newick, extant species only (tes), BDR convention (version 1.0.0). #H = hybridization (creates a species),
 # #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
 # Network: Picea wilsonii (W), P. purpurea (P) and P. likiangensis (L), species network (Fig. 7).
 # Source: Zhang C, Ogilvie HA, Drummond AJ, Stadler T (2018) Bayesian Inference of Species Networks from Multilocus Sequence Data. Molecular Biology and Evolution 35(2):504-517. https://doi.org/10.1093/molbev/msx307
 # Time unit: Ma. Root age: 7.
 # Time source: figure 7, medians of node heights for data set 1 with population sizes inferred (first dot of each node), read from the figure: about +/-0.1 Ma for the root and +/-0.05 Ma for the other nodes.
-# Each parent of a reticulation is a node of its lineage at the age of the reticulation, joined to it by a branch of length zero (subdivisions are not seen).
+# Version 1.0.0: the two parents of a hybridization are lineages of positive length into the hybridization node.
 ((W:0.8,(P:0.34)#H1:0.46):6.2,(L:1.95,#H1:1.61):5.05);

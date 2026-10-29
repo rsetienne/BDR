@@ -25,11 +25,11 @@ A character string in Extended Newick format. Tips are named
 Convert a network to Extended Newick format
 }
 \details{
-A branch of length zero joins a species that continues after a reticulation to the
-  reticulation node (the species has an attachment node on its lineage at the age of the
-  reticulation), for example \code{((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);}. A branch of positive
-  length into a hybridization node starts at a parent that has no extant descendants after the
-  event. The reader \code{\link{bdr_newick2net}} gives the same interpretation to the lengths.
+The two branches into an introgression node have length zero: each starts at an attachment node on the lineage of a
+  subpopulation that takes part, at the age of the introgression, for example
+  \code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}. The two branches into a hybridization node are lineages of
+  positive length, for example \code{((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);}. The reader \code{\link{bdr_newick2net}} gives
+  the same interpretation to the lengths.
 }
 \seealso{
 \code{\link{bdr_sim}}

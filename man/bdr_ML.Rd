@@ -2,15 +2,15 @@
 % Please edit documentation in R/bdr_ML.R
 \name{bdr_ML}
 \alias{bdr_ML}
-\title{Maximum likelihood estimation for the extended BDR model}
+\title{Maximum likelihood estimation for the birth-death-reticulation model}
 \usage{
 bdr_ML(
   net,
   initparsopt = c(0.2, 0.2, 0.1, 0.1, 0.05, 0.05, 2 * (bdr_tip_count(net) + missnumspec)),
   idparsopt = 1:7,
-  idparsfix = (1:7)[-idparsopt],
-  parsfix = c(0.2, 0.2, 0.1, 0.1, 0.05, 0.05, 2 * (bdr_tip_count(net) +
-    missnumspec))[-idparsopt],
+  idparsfix = setdiff(1:max(7, idparsopt), idparsopt),
+  parsfix = c(0.2, 0.2, 0.1, 0.1, 0.05, 0.05, 2 * (bdr_tip_count(net) + missnumspec),
+    0.05, 0.05, 0.05, 0.05)[idparsfix],
   nmax = 2 * (bdr_tip_count(net) + missnumspec + 1),
   nmax_cond = nmax,
   missnumspec = 0L,
@@ -35,16 +35,20 @@ bdr_ML(
 \item{initparsopt}{Numeric vector of initial values for the parameters to be
 optimized. Length must equal \code{length(idparsopt)}.}
 
-\item{idparsopt}{Integer vector identifying which of the 7 parameters to
+\item{idparsopt}{Integer vector identifying which of the 7 (or 11) parameters to
 optimize. Parameters are indexed as:
-\cr 1 = lambda0   (intrinsic speciation rate)
+\cr 1 = lambda    (completion rate of a speciation)
 \cr 2 = lambda_s0 (intrinsic subdivision rate)
-\cr 3 = mu0       (full-species extinction rate)
-\cr 4 = mu_s0     (subpopulation extinction rate)
-\cr 5 = eta_h0    (hybridization rate per pair of 1-species)
-\cr 6 = eta_i0    (introgression rate per pair of 1-species)
+\cr 3 = mu        (extinction rate)
+\cr 4 = mu_s      (rate of loss of a subpopulation)
+\cr 5 = eta_h     (hybridization rate per pair of species; of two 1-species if there are 11 parameters)
+\cr 6 = eta_i     (introgression rate per pair of species; of two 1-species if there are 11 parameters)
 \cr 7 = K         (carrying capacity)
-Default: optimize all 7.}
+\cr 8 = eta_h_01, 9 = eta_h_00, 10 = eta_i_01, 11 = eta_i_00 (hybridization and introgression rates of a
+0-species and a 1-species, and of two 0-species)
+The parameters 8 to 11 are optional: if the parameters are 1 to 7 only, all three hybridization rates are equal
+and all three introgression rates are equal (the option for observed networks).
+Default: optimize parameters 1 to 7.}
 
 \item{idparsfix}{Integer vector of parameter indices to hold fixed.
 Default: all parameters not in \code{idparsopt}.}
@@ -95,28 +99,27 @@ see \code{\link{bdr_loglik}}.}
 \item{root_state}{Initial state at the root, "all0" (default) or
 "uniform"; see \code{\link{bdr_loglik}}.}
 
-\item{lineage_types}{\code{"exact"} (default) or \code{"pooled"}; see \code{\link{bdr_loglik}}.}
+\item{lineage_types}{\code{"exact"} (the only option in version 1.0.0); see \code{\link{bdr_loglik}}.}
 
-\item{max_tracked}{The largest number of lineages whose types are tracked at the same time with
-\code{lineage_types = "exact"} (default 10); see \code{\link{bdr_loglik}}.}
+\item{max_tracked}{The base-2 logarithm of the largest number of configurations of the types of the tracked lineages
+(default 10); see \code{\link{bdr_loglik}}.}
 
 \item{verbose}{Print parameters and loglikelihood at each evaluation.
 Default: FALSE.}
 }
 \value{
 A data.frame with columns:
-  \code{lambda0}, \code{lambda_s0}, \code{mu0}, \code{mu_s0},
-  \code{eta_h0}, \code{eta_i0}, \code{K}, \code{loglik}, \code{df}
+  \code{lambda}, \code{lambda_s0}, \code{mu}, \code{mu_s},
+  \code{eta_h}, \code{eta_i}, \code{K}, \code{eta_h_01}, \code{eta_h_00}, \code{eta_i_01}, \code{eta_i_00},
+  \code{loglik}, \code{df}
   (degrees of freedom = number of optimized parameters), \code{conv}
   (convergence code; 0 = converged).
 }
 \description{
-Computes maximum likelihood estimates of the parameters of the extended
-birth-death-reticulation (BDR) model for a given phylogenetic network.
-The extended model (Section 3 of Etienne & Haegeman, in prep.) includes
-speciation (lambda), subdivision (lambda_s), extinction (mu), subpopulation
-extinction (mu_s), hybridization (eta_h), and introgression (eta_i) rates,
-all subject to linear diversity dependence through a carrying capacity K.
+Computes maximum likelihood estimates of the parameters of the birth-death-reticulation (BDR)
+model of version 1.0.0 for a given phylogenetic network (Section 3 of Etienne & Haegeman, in prep.): completion of
+a speciation (lambda), subdivision (lambda_s, with linear diversity dependence through a carrying capacity K),
+extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h) and introgression (eta_i).
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model

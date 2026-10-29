@@ -11,9 +11,9 @@
 #  * An introgression node (two parents, no child) has no tip below it; it is
 #    placed halfway between its two parents on the y-axis and both incoming
 #    branches are drawn as elbows towards it.
-#  * An attachment node (the point where a lineage that continues takes part in a reticulation) is
+#  * An attachment node (the point where a lineage takes part in an introgression) is
 #    drawn at the height of the lineage that continues, so that the lineage stays straight; its
-#    branch of length zero to the reticulation node is a vertical line at the age of the reticulation.
+#    branch of length zero to the introgression node is a vertical line at the age of the introgression.
 # Branches into a hybridization node are solid red, branches into an introgression
 # node are dashed red.
 
@@ -24,7 +24,7 @@
 #' @param show.tip.label Show tip labels.
 #' @param col.tree Color of ordinary branches.
 #' @param col.retic Color of branches entering a reticulation node.
-#' @param col.extinct Color of extinct tips and their labels.
+#' @param col.extinct Color of extinct and unsampled tips and their labels.
 #' @param cex Text size of the tip labels.
 #' @param main Plot title.
 #' @param ... Not used.
@@ -32,8 +32,8 @@
 #'   drawn with solid red branches and a round marker. An introgression (two parents, no
 #'   child, no new species) is drawn with dashed red branches and a square marker halfway
 #'   between its parents. Reticulations have no direction. The branch of length zero from the
-#'   lineage of a species that continues (an attachment node) to the reticulation node is a
-#'   vertical line at the age of the reticulation; the lineage itself stays straight.
+#'   lineage that takes part in an introgression (an attachment node) to the introgression node is a
+#'   vertical line at the age of the introgression; the lineage itself stays straight.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export
@@ -85,8 +85,8 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   hyb <- indeg >= 2 & !isintro
   graphics::points(xpos[hyb], ypos[hyb], pch = 16, col = col.retic, cex = 0.9)
   graphics::points(xpos[isintro], ypos[isintro], pch = 15, col = col.retic, cex = 0.9)
-  tips <- which(nodes$type %in% c("tip", "extinct"))
-  ext <- nodes$type[tips] == "extinct"
+  tips <- which(nodes$type %in% c("tip", "extinct", "unsampled"))
+  ext <- nodes$type[tips] != "tip"
   graphics::points(xpos[tips][ext], ypos[tips][ext], pch = 4, col = col.extinct, cex = 0.9)
   if (show.tip.label) {
     graphics::text(xpos[tips] + 0.012 * x$age, ypos[tips], nodes$label[tips], adj = 0, cex = cex,

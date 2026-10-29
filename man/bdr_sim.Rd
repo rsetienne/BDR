@@ -2,13 +2,14 @@
 % Please edit documentation in R/bdr_sim.R
 \name{bdr_sim}
 \alias{bdr_sim}
-\title{Simulation of the extended birth-death-reticulation model}
+\title{Simulation of the birth-death-reticulation model}
 \usage{
 bdr_sim(pars, age, soc = 2, maxtries = 1e+05)
 }
 \arguments{
-\item{pars}{Vector of 7 parameters, as in \code{\link{bdr_loglik}}:
-lambda0, lambda_s0, mu0, mu_s0, eta_h0, eta_i0, K.}
+\item{pars}{Vector of 7 or 11 parameters, as in \code{\link{bdr_loglik}}: lambda, lambda_s0, mu, mu_s,
+eta_h, eta_i, K and, optionally, the four other reticulation rates. With 7 parameters, all hybridization
+rates are equal and all introgression rates are equal.}
 
 \item{age}{Crown age (\code{soc = 2}) or stem age (\code{soc = 1}).}
 
@@ -24,36 +25,39 @@ A list of class \code{bdrsim} with elements:
   \item{tes}{network of the extant species only (a \code{bdrnet}); its element
     \code{reticulations} is a table of its reticulation nodes (hybridizations have a child,
     introgressions have none; a reticulation has no direction)}
-  \item{tas}{network of all species, including extinct ones (a \code{bdrnet})}
+  \item{tas}{network of all lineages, including extinct and unsampled ones (a \code{bdrnet})}
   \item{newick_tes, newick_tas}{the same networks in Extended Newick format}
   \item{L}{table of species: parents, mode of origin, birth and death ages
-    (death age -1 for extant species, as in \code{dd_sim})}
+    (death age -1 for extant species, as in \code{dd_sim}); the birth age of a species that originates in a speciation is the
+    age of the subdivision}
   \item{events}{log of all events, in order of occurrence}
   \item{reticulations}{all hybridizations and introgressions, in terms of species:
     \code{age}, \code{type}, the two species involved (\code{parent_1}, \code{parent_2};
     the order has no meaning) and, for a hybridization, the new \code{hybrid} species; and
-    whether the event is visible in \code{tes} and in \code{tas}. An introgression with a
-    partner that has no extant descendants is not visible in \code{tes}.}
+    whether the event is visible in \code{tes} and in \code{tas}.}
   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
 }
 \description{
-Forward-in-time (Gillespie) simulation of the extended
-birth-death-reticulation model with diversity-dependent rates, in the style
-of \code{DDD::dd_sim}. The model, rates and diversity-dependence are the same
-as in \code{\link{bdr_loglik}}.
+Forward-in-time (Gillespie) simulation of the birth-death-reticulation model of version 1.0.0, in the style
+of \code{DDD::dd_sim}. The model, the rates and the diversity-dependence are the same as in
+\code{\link{bdr_loglik}}.
 }
 \details{
-The subdivisions (and the losses of subpopulations) are simulated but are not recorded
-  in the networks: nobody sees a subpopulation until it takes part in a reticulation. A
-  hybridization or an introgression joins the lineages of the two species that take part to the
-  reticulation node at the age of the event, through \code{"attachment"} nodes with branches of
-  length zero. In \code{tes}, the observed network, a species that takes part in a hybridization
-  and has no extant descendants of its own after the event (a ghost parent) has a branch of
-  positive length into the hybridization node instead, and an introgression is only seen if both
-  species have extant descendants. This is the observation model of the likelihood
-  (\code{\link{bdr_loglik}}), which integrates over the unobserved time between a subdivision and
-  the reticulation.
+The simulation follows the subpopulations, which are the lineages of the network, and the species, which
+  consist of one subpopulation (0-species) or two (1-species). A subdivision of a 0-species is a node of the
+  genealogy of subpopulations; the two new subpopulations are one species until the speciation is completed
+  (rate \code{lambda}); the divergence time of the two new species is the time of the subdivision. A
+  hybridization ends a lineage of each of the two parents in a hybrid node, below which the lineage of the
+  hybrid begins; the branches into the hybrid node have positive length. An introgression leaves the lineages
+  as they are and joins two of them by a branch of length zero to an introgression node (a node
+  without child), through two nodes of type \code{"attachment"}.
+
+  At the present one subpopulation of every extant species is sampled (the only one of a 0-species, one of
+  the two, chosen at random, of a 1-species). The network of the extant species (\code{tes}) is the genealogy of the
+  sampled lineages: a subdivision is a node if both new subpopulations have sampled descendants, a hybridization
+  is seen if the hybrid has sampled descendants, and an introgression is seen if both lineages that take part
+  have sampled descendants. This is the observation model of the likelihood (\code{\link{bdr_loglik}}).
 }
 \examples{
 set.seed(1)

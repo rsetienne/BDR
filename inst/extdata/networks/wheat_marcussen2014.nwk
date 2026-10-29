@@ -1,8 +1,12 @@
-# Extended Newick, extant species only (tes), BDR convention (version 0.2.9 and later). #H = hybridization (creates a species),
+# Extended Newick, extant species only (tes), BDR convention (version 1.0.0). #H = hybridization (creates a species),
 # #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
 # Network: Bread wheat lineage, model of the phylogenetic history (Fig. 3).
 # Source: Marcussen T, Sandve SR, Heier L, Spannagl M, Pfeifer M, The International Wheat Genome Sequencing Consortium, Jakobsen KS, Wulff BBH, Steuernagel B, Mayer KFX, Olsen O-A, et al. (2014) Ancient hybridizations among the ancestral genomes of bread wheat. Science 345(6194):1250092. https://doi.org/10.1126/science.1250092
 # Time unit: Ma. Root age: 6.5.
 # Time source: figure 3 (dates in white circles, described as approximate): A/B split about 6.5, D genome by homoploid hybrid speciation about 5.5, emmer (AABB) less than 0.8, bread wheat (AABBDD) less than 0.4; the two upper bounds are used as point values.
-# Each parent of a reticulation is a node of its lineage at the age of the reticulation, joined to it by a branch of length zero (subdivisions are not seen).
+# Version 1.0.0: in this file the parents of the hybridizations continue (zero-length branches into the hybrid nodes, the convention of versions 0.2.9 to 0.3.3).
+# NOTE (version 1.0.0): the zero-length branches (:0) into the hybridization nodes mark parents that continue as species after the
+# hybridization (the convention of versions 0.2.9 to 0.3.3). Version 1.0.0 needs a subdivision time for every such parent
+# (the node where the continuing species separates from the subpopulation that takes part), which the source does not give.
+# bdr_network_check() therefore refuses this file in version 1.0.0; add the subdivision times to use it.
 (((AA:0.8,((AABB:0.4,(AABBDD:0.4)#H3:0):0.4)#H2:0):4.7,((DD:0.4,#H3:0):5.1)#H1:0):1,((BB:0.8,#H2:0):4.7,#H1:0):1);

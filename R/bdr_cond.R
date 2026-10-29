@@ -11,18 +11,21 @@
 #
 # WHY NOT THE SHORTCUT OF DDD.  In DDD the probability of non-extinction is a weighted sum of the Q
 # equation without branching events; the weights rely on all species being exchangeable.  Here the
-# species differ (with or without a subpopulation) and a hybrid can descend from both crown lineages,
-# so the probability is computed directly.
+# species differ (with or without a second subpopulation) and a hybrid can descend from both crown lineages, so the
+# probability is computed directly.
 #
 # THE PROCESS.  The species are counted in four classes
 #   n1: 0-species without ancestry in crown lineage A     n2: 0-species with ancestry in A
 #   n3: 1-species without ancestry in A                   n4: 1-species with ancestry in A
-# Speciation, subdivision, extinction and subpopulation extinction act as in the model (a speciation
-# creates a 0-species that has the ancestry of its parent, a 1-species parent becomes a 0-species);
-# a hybridization of two 1-species creates a 0-species with the union of the two ancestries;
-# an introgression of two 1-species turns both into 0-species and changes no ancestry.  Every species
-# descends from crown lineage A, from crown lineage B, or from both.  The probability that crown lineage
-# A has no extant descendant is the mass of the states with n2 = n4 = 0, the probability that
+# (both subpopulations of a 1-species have the same ancestry).  A subdivision turns a 0-species into a 1-species of
+# the same class; a loss of a subpopulation turns a 1-species into a 0-species of the same class; a completion of a
+# speciation turns a 1-species into two 0-species of its class; an extinction removes a species (of either type).  A
+# hybridization removes a 0-species parent and turns a 1-species parent into a 0-species of its class (the other
+# subpopulation continues), and creates a new 0-species with the union of the two ancestries.  An introgression changes no
+# species and no ancestry, so it does not occur in the process.  Only the subdivision depends on N, the number of
+# subpopulations: N = n1 + n2 + 2 (n3 + n4).  Every species descends from crown lineage A, from crown lineage B, or from
+# both.  A crown lineage has sampled descendants if and only if some extant species has it in its ancestry.  The probability
+# that crown lineage A has no extant descendant is the mass of the states with n2 = n4 = 0, the probability that
 # everything is extinct is the mass of the state with no species, and, by the symmetry of the two crown
 # lineages,
 #    P(both crown lineages survive) = 1 - 2 P(A extinct) + P(all extinct).
@@ -68,22 +71,25 @@ bdr_cond_rhs_setup <- function(cap, pars, act = 1:4) {
   st <- bdr_cond_states(cap, act); tb <- st$tb; d <- st$d
   inact <- setdiff(1:4, act)
   n1 <- tb[, 1]; n2 <- tb[, 2]; n3 <- tb[, 3]; n4 <- tb[, 4]
-  N <- n1 + n2 + n3 + n4
+  N <- n1 + n2 + 2 * (n3 + n4)                      # the number of subpopulations
   r <- bdr_rates_vec(pars, N)
-  pairs <- (n3 + n4) * (n3 + n4 - 1) / 2
-  dg <- -(r$lambda * N + r$lambdas * (n1 + n2) + r$mu * N + r$mus * (n3 + n4) + (r$etah + r$etai) * pairs)
-  coef <- list(r$lambda * n1, r$lambda * n2, r$lambda * n3, r$lambda * n4,        # speciation
-               r$lambdas * n1, r$lambdas * n2,                                    # subdivision
-               r$mu * n1, r$mu * n2, r$mu * n3, r$mu * n4,                        # extinction
-               r$mus * n3, r$mus * n4,                                            # subpopulation extinction
-               r$etah * n3 * (n3 - 1) / 2, r$etah * n4 * (n4 - 1) / 2, r$etah * n3 * n4,   # hybridization
-               r$etai * n3 * (n3 - 1) / 2, r$etai * n4 * (n4 - 1) / 2, r$etai * n3 * n4)   # introgression
-  shift <- rbind(c(1, 0, 0, 0), c(0, 1, 0, 0), c(2, 0, -1, 0), c(0, 2, 0, -1),
-                 c(-1, 0, 1, 0), c(0, -1, 0, 1),
-                 c(-1, 0, 0, 0), c(0, -1, 0, 0), c(0, 0, -1, 0), c(0, 0, 0, -1),
+  s0 <- n1 + n2; s1 <- n3 + n4
+  ch2 <- function(x) x * (x - 1) / 2
+  dg <- -(r$ls * s0 + (r$mus + r$lam) * s1 + r$mu * (s0 + s1) + r$eh00 * ch2(s0) + r$eh01 * s0 * s1 + r$eh11 * ch2(s1))
+  coef <- list(r$ls * n1, r$ls * n2,                                      # subdivision
+               r$mus * n3, r$mus * n4,                                    # loss of a subpopulation
+               r$lam * n3, r$lam * n4,                                    # completion of a speciation
+               r$mu * n1, r$mu * n2, r$mu * n3, r$mu * n4,                # extinction
+               r$eh00 * ch2(n1), r$eh00 * n1 * n2, r$eh00 * ch2(n2),      # hybridization of two 0-species
+               r$eh01 * n1 * n3, r$eh01 * n1 * n4, r$eh01 * n2 * n3, r$eh01 * n2 * n4,   # a 0-species and a 1-species
+               r$eh11 * ch2(n3), r$eh11 * n3 * n4, r$eh11 * ch2(n4))      # two 1-species
+  shift <- rbind(c(-1, 0, 1, 0), c(0, -1, 0, 1),
                  c(1, 0, -1, 0), c(0, 1, 0, -1),
-                 c(3, 0, -2, 0), c(0, 3, 0, -2), c(1, 2, -1, -1),
-                 c(2, 0, -2, 0), c(0, 2, 0, -2), c(1, 1, -1, -1))
+                 c(2, 0, -1, 0), c(0, 2, 0, -1),
+                 c(-1, 0, 0, 0), c(0, -1, 0, 0), c(0, 0, -1, 0), c(0, 0, 0, -1),
+                 c(-1, 0, 0, 0), c(-1, 0, 0, 0), c(0, -1, 0, 0),
+                 c(1, 0, -1, 0), c(-1, 2, 0, -1), c(1, 0, -1, 0), c(0, 1, 0, -1),
+                 c(3, 0, -2, 0), c(1, 2, -1, -1), c(0, 3, 0, -2))
   nt <- nrow(shift); S <- matrix(d + 1L, d, nt); C <- matrix(0, d, nt)
   for (i in seq_len(nt)) {
     src <- tb - matrix(shift[i, ], d, 4, byrow = TRUE)         # the source state of every destination state
@@ -139,6 +145,7 @@ bdr_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:
 # class "bdr_cond_truncation" is given.
 bdr_cond_logprob <- function(pars, age, soc, S, missnumspec, nmax, cond, root_state = "all0",
                              atol = 1e-14, rtol = 1e-10, masstol = 1e-6, methode = "lsoda") {
+  pars <- bdr_pars11(pars)
   M <- S + missnumspec
   K <- pars[7]
   capmax <- nmax + S + missnumspec
@@ -149,8 +156,6 @@ bdr_cond_logprob <- function(pars, age, soc, S, missnumspec, nmax, cond, root_st
   act <- 1:4
   if (soc == 1) {
     act <- c(2, 4)                                   # all species descend from the single root species
-  } else if (pars[5] == 0 && pars[6] == 0) {
-    act <- c(1, 2); pars[2] <- 0; root_state <- "all0"   # without reticulations the types cannot matter
   } else if (pars[2] == 0 && root_state == "all0") {
     act <- c(1, 2)                                   # without subdivision there are no 1-species
   }

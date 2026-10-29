@@ -15,9 +15,8 @@ bdr_example_network_introgression(t_root = 5, t_intro = 2)
 A network of class \code{bdrnet} that can be used in \code{\link{bdr_loglik}}.
 }
 \description{
-Two crown lineages exchange genes (in both directions) through the subpopulations of two species,
-without creating a new species. The subdivisions are not seen in a reconstructed network, so the
-introgression is placed on the two lineages at its own age: each lineage has a node of type
+Two crown lineages exchange genes (in both directions) through a subpopulation of each, without creating a
+new species. The introgression is placed on the two lineages at its own age: each lineage has a node of type
 \code{"attachment"} with a branch of length zero to the introgression node, which has two parents
 and no child.
 }

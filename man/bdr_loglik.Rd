@@ -2,7 +2,7 @@
 % Please edit documentation in R/bdr_loglik.R
 \name{bdr_loglik}
 \alias{bdr_loglik}
-\title{Log-likelihood of a phylogenetic network under the extended BDR model}
+\title{Log-likelihood of a phylogenetic network under the birth-death-reticulation model}
 \usage{
 bdr_loglik(
   pars1,
@@ -15,14 +15,18 @@ bdr_loglik(
 )
 }
 \arguments{
-\item{pars1}{Numeric vector of 7 model parameters:
-\cr \code{pars1[1]} = lambda0, intrinsic speciation rate
+\item{pars1}{Numeric vector of 7 or 11 model parameters:
+\cr \code{pars1[1]} = lambda, completion rate of a speciation (of a 1-species; constant)
 \cr \code{pars1[2]} = lambda_s0, intrinsic subdivision rate
-\cr \code{pars1[3]} = mu0, full-species extinction rate
-\cr \code{pars1[4]} = mu_s0, subpopulation extinction rate
-\cr \code{pars1[5]} = eta_h0, hybridization rate (per pair of 1-species)
-\cr \code{pars1[6]} = eta_i0, introgression rate (per pair of 1-species)
-\cr \code{pars1[7]} = K, carrying capacity (diversity-dependence)}
+\cr \code{pars1[3]} = mu, extinction rate of a species (constant)
+\cr \code{pars1[4]} = mu_s, rate of loss of one subpopulation of a 1-species (constant)
+\cr \code{pars1[5]} = eta_h, hybridization rate per pair of species (eta_h_11 if there are 11 parameters)
+\cr \code{pars1[6]} = eta_i, introgression rate per pair of species (eta_i_11 if there are 11 parameters)
+\cr \code{pars1[7]} = K, carrying capacity
+\cr \code{pars1[8:11]} = eta_h_01, eta_h_00, eta_i_01, eta_i_00 (optional): the hybridization rate of a 0-species and
+a 1-species, of two 0-species, and the introgression rates of a 0-species and a 1-species, and of two 0-species.
+With 7 parameters, all three hybridization rates are equal and all three introgression rates are equal; this is the
+option for applications to observed networks, in which the type of a species is not known.}
 
 \item{pars2}{Numeric vector of settings:
 \cr \code{pars2[1]} = nmax, maximum number of unobserved species tracked
@@ -30,9 +34,9 @@ bdr_loglik(
   0 = conditioning on the crown (or stem) age only;
   1 = also on non-extinction of the phylogeny (for a crown: both crown lineages have extant
   descendants; for a stem: the clade survives);
-  2 = also on the total number of extant species, \code{S + missnumspec} (and, for a crown, on both crown
-  lineages having extant descendants). The likelihood is divided by the probability of the
-  conditioning event, computed for the unconditioned process of species numbers (a hybrid
+  2 = also on the total number of extant species, \code{S + missnumspec} (and, for a crown, on both crown lineages
+  having extant descendants). The likelihood is divided by the probability of the
+  conditioning event, computed for the process of species numbers (a hybrid
   descends from both of its parents). The cost grows quickly with the maximum number of species
   (\code{nmax + S}, or the carrying capacity \code{K} if that is smaller). \code{cond = 3} of DDD
   (conditioning on the number of species without the age) is not implemented.
@@ -47,21 +51,18 @@ bdr_loglik(
   conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
   the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
   (the number of states is of the order of the fourth power of the largest number of species).
-\cr \code{pars2[7]} = max_tracked, the largest number of lineages whose types are tracked at the same
-  time with \code{lineage_types = "exact"} (default 10). A network that needs more is refused with an error
-  that says so.}
+\cr \code{pars2[7]} = max_tracked, the base-2 logarithm of the largest number of configurations of the types of the
+  tracked lineages (a single lineage has 2 configurations, a pair of lineages 5; default 10). A network that
+  needs more is refused with an error that says so.}
 
 \item{net}{A phylogenetic network of class \code{bdrnet} with the extant species
 only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
-two parents and one child; an introgression is a node with two parents and no child. The branches
-into a reticulation node have length zero (an attachment) or a positive length (a parent without extant
-descendants after a hybridization); see Details.}
+two parents (branches of positive length) and one child; an introgression is a node with two parents (branches of length
+zero, from attachment nodes) and no child; see Details.}
 
 \item{missnumspec}{Integer, total number of missing species (unsampled but
-extant). A missing species can be a 0-species or a 1-species (with a subpopulation) at the
-present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}, in the
-same way as it sums over the types of the observed species. (Up to version 0.2.9 only the case in
-which all missing species are 0-species was counted.) Default is 0.}
+extant). A missing species can be a 0-species or a 1-species at the
+present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}. Default is 0.}
 
 \item{methode}{How the dynamics between two nodes are computed. The right-hand side of the ODE is
 written in the style of \code{DDD::dd_loglik_rhs} (shifted copies of the state vector, no matrix) and
@@ -70,15 +71,14 @@ solved with C++ code (Rcpp) and a stepper of Boost.odeint, as in DDD:
 \code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}. \code{"lsoda"} solves the same
 equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the generator matrix and uses a
 matrix exponential. All methods give the same likelihood (differences of about 1e-10); the odeint
-methods are the fastest (about 6 to 10 times faster than \code{"lsoda"}, and \code{"analytical"} is
-much slower still for larger problems), and \code{"analytical"} serves as a reference.}
+methods are the fastest, and \code{"analytical"} serves as a reference.}
 
 \item{root_state}{Initial state at the root: \code{"all0"} (default) means
 all root lineages are 0-species; \code{"uniform"} puts equal probability
-on every number of 0-species among the root lineages.}
+on every number of 1-species among the root lineages.}
 
-\item{lineage_types}{\code{"exact"} (default) tracks the types of the lineages that still have an event
-ahead; \code{"pooled"} treats all lineages as exchangeable (an approximation); see Details.}
+\item{lineage_types}{\code{"exact"} (default). (The option \code{"pooled"} of versions up to 0.3.3, an approximation that treats all
+lineages as exchangeable, is not available in version 1.0.0.)}
 }
 \value{
 The log-likelihood (a single numeric value; \code{-Inf} if the
@@ -87,36 +87,40 @@ The log-likelihood (a single numeric value; \code{-Inf} if the
   phylogeny likelihood treats the crown lineages as labeled).
 }
 \description{
-Computes the log-likelihood of a phylogenetic network under the extended
-birth-death-reticulation (BDR) model with diversity-dependent rates.
-The extended model (Section 3 of Etienne & Haegeman, in prep.) tracks
-species with and without subpopulations (0-species and 1-species).
-A hybridization of the subpopulations of two 1-species creates a new species;
-an introgression of the subpopulations of two 1-species creates no species and
-has no direction.
+Computes the log-likelihood of a phylogenetic network under the birth-death-reticulation (BDR) model with
+diversity-dependent subdivision (version 1.0.0; Section 3 of Etienne & Haegeman, in prep.).
 }
 \details{
-\strong{Subdivisions are not seen.} In a reconstructed network a subpopulation is not a lineage,
-and the time between the subdivision of a species and the reticulation that uses its subpopulation
-is unknown. The network therefore has the reticulation at its own age, joined to the lineages of the
-species that take part in it: by a branch of length zero if the species continues after the
-reticulation (an attachment), or by a branch of positive length if it has no extant descendants after the
-reticulation (only possible for a parent of a hybrid). An introgression needs two branches of length zero.
-See \code{\link{bdr_newick2net}}. The zero length is not a waiting time of zero: the likelihood
-integrates over all possible waiting times between the subdivision and the reticulation. The waiting
-time belongs to a lineage (it starts when the lineage begins, or at its last reticulation, after which it
-is a 0-species), so a young lineage has had little time to subdivide and an old one a long time. A long
-wait means a small reticulation rate: the subdivision took place early, without a reticulation.
-A hybridization shows that the new species exists, so a network with hybridizations also carries
-information on the subdivision rate; a network with only introgressions carries little, because
-the rates of subdivision, of loss of the subpopulation and of introgression are then hard to separate.
+\strong{The model.} A species is a 0-species (one subpopulation) or a 1-species (two subpopulations that came from a
+subdivision). A 0-species subdivides at rate \code{lambda_s(N) = lambda_s0 max(0, 1 - N/K)}, where N is the number
+of subpopulations of all species, seen and unseen. This is the only rate that depends on diversity. A 1-species
+completes its speciation at rate \code{lambda}: its two subpopulations become two 0-species, and the divergence
+time of the two species is the time of the \emph{subdivision}, which is the node of the network. A 1-species loses
+one of its subpopulations at rate \code{mu_s} (and becomes a 0-species) and goes extinct at rate \code{mu} (both
+subpopulations). Two different species hybridize at a rate \code{eta_h} per pair of species and introgress at a rate
+\code{eta_i} per pair of species; the rates depend on the types of the pair (00, 01 or 11), see \code{pars1}. For
+a 1-species the subpopulation that takes part is chosen at random. In a hybridization of two 0-species the two parents
+disappear and the hybrid (a 0-species) remains; in a hybridization of a 0-species and a 1-species the 0-species
+disappears, the 1-species continues as a 0-species (with its other subpopulation) and the hybrid is a new 0-species;
+in a hybridization of two 1-species both continue as 0-species and the hybrid is a new 0-species. An introgression
+changes no type and creates no species; it only connects the two lineages.
 
-\strong{Types of lineages.} With \code{lineage_types = "exact"} (default) the likelihood keeps the type
-(0- or 1-species) of every lineage that still has an event ahead, and counts the types of the lineages that
-go straight to a tip. This is exact. The cost grows as 2 to the power of the largest number of lineages that
-are tracked at the same time (\code{pars2[7]}, \code{max_tracked}, default 10). With \code{lineage_types = "pooled"} all
-lineages are treated as exchangeable, which is an approximation (it is exact when at most two lineages
-are alive at every reticulation) whose cost is polynomial in the number of lineages.
+\strong{The observed network.} The lineages of the network are lineages of subpopulations. At the present one
+subpopulation of every extant species is sampled (the only one of a 0-species, one of the two, chosen at random, of a
+1-species), so a 1-species at the present is one tip and its subdivision is not a node. A subdivision is a node (one
+parent, two children) if both new subpopulations have sampled descendants; a hybridization is a node with two parents
+of \emph{positive} branch length and one child, if the hybrid has sampled descendants; an introgression is two attachment
+nodes, one on each lineage, joined by branches of length \emph{zero} to a node without child, if both lineages that
+take part have sampled descendants. See \code{\link{bdr_newick2net}}. Everything else (subdivisions of which only one
+subpopulation has sampled descendants, losses of subpopulations, extinctions, hybridizations of which the hybrid has no sampled
+descendants, introgressions with a lineage without sampled descendants) is unseen and summed over.
+
+\strong{Exact computation.} The likelihood tracks the type of every lineage that still has a node ahead: a lone 0-species, a
+1-species whose other subpopulation is not observed, or a member of a pair of lineages that came from a visible
+subdivision (pending until the speciation is completed, or until a subpopulation is lost or takes part in a
+hybridization). The lineages that go straight to a tip are counted. This is exact. The cost grows with the number of
+configurations of the tracked lineages (\code{max_tracked}, \code{pars2[7]}, is the base-2 logarithm of the largest number of
+configurations; default 10).
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model

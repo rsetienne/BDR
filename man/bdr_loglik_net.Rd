@@ -15,14 +15,18 @@ bdr_loglik_net(
 )
 }
 \arguments{
-\item{pars1}{Numeric vector of 7 model parameters:
-\cr \code{pars1[1]} = lambda0, intrinsic speciation rate
+\item{pars1}{Numeric vector of 7 or 11 model parameters:
+\cr \code{pars1[1]} = lambda, completion rate of a speciation (of a 1-species; constant)
 \cr \code{pars1[2]} = lambda_s0, intrinsic subdivision rate
-\cr \code{pars1[3]} = mu0, full-species extinction rate
-\cr \code{pars1[4]} = mu_s0, subpopulation extinction rate
-\cr \code{pars1[5]} = eta_h0, hybridization rate (per pair of 1-species)
-\cr \code{pars1[6]} = eta_i0, introgression rate (per pair of 1-species)
-\cr \code{pars1[7]} = K, carrying capacity (diversity-dependence)}
+\cr \code{pars1[3]} = mu, extinction rate of a species (constant)
+\cr \code{pars1[4]} = mu_s, rate of loss of one subpopulation of a 1-species (constant)
+\cr \code{pars1[5]} = eta_h, hybridization rate per pair of species (eta_h_11 if there are 11 parameters)
+\cr \code{pars1[6]} = eta_i, introgression rate per pair of species (eta_i_11 if there are 11 parameters)
+\cr \code{pars1[7]} = K, carrying capacity
+\cr \code{pars1[8:11]} = eta_h_01, eta_h_00, eta_i_01, eta_i_00 (optional): the hybridization rate of a 0-species and
+a 1-species, of two 0-species, and the introgression rates of a 0-species and a 1-species, and of two 0-species.
+With 7 parameters, all three hybridization rates are equal and all three introgression rates are equal; this is the
+option for applications to observed networks, in which the type of a species is not known.}
 
 \item{pars2}{Numeric vector of settings:
 \cr \code{pars2[1]} = nmax, maximum number of unobserved species tracked
@@ -30,9 +34,9 @@ bdr_loglik_net(
   0 = conditioning on the crown (or stem) age only;
   1 = also on non-extinction of the phylogeny (for a crown: both crown lineages have extant
   descendants; for a stem: the clade survives);
-  2 = also on the total number of extant species, \code{S + missnumspec} (and, for a crown, on both crown
-  lineages having extant descendants). The likelihood is divided by the probability of the
-  conditioning event, computed for the unconditioned process of species numbers (a hybrid
+  2 = also on the total number of extant species, \code{S + missnumspec} (and, for a crown, on both crown lineages
+  having extant descendants). The likelihood is divided by the probability of the
+  conditioning event, computed for the process of species numbers (a hybrid
   descends from both of its parents). The cost grows quickly with the maximum number of species
   (\code{nmax + S}, or the carrying capacity \code{K} if that is smaller). \code{cond = 3} of DDD
   (conditioning on the number of species without the age) is not implemented.
@@ -47,25 +51,22 @@ bdr_loglik_net(
   conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
   the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
   (the number of states is of the order of the fourth power of the largest number of species).
-\cr \code{pars2[7]} = max_tracked, the largest number of lineages whose types are tracked at the same
-  time with \code{lineage_types = "exact"} (default 10). A network that needs more is refused with an error
-  that says so.}
+\cr \code{pars2[7]} = max_tracked, the base-2 logarithm of the largest number of configurations of the types of the
+  tracked lineages (a single lineage has 2 configurations, a pair of lineages 5; default 10). A network that
+  needs more is refused with an error that says so.}
 
 \item{net}{A phylogenetic network of class \code{bdrnet} with the extant species
 only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
-two parents and one child; an introgression is a node with two parents and no child. The branches
-into a reticulation node have length zero (an attachment) or a positive length (a parent without extant
-descendants after a hybridization); see Details.}
+two parents (branches of positive length) and one child; an introgression is a node with two parents (branches of length
+zero, from attachment nodes) and no child; see Details.}
 
 \item{missnumspec}{Integer, total number of missing species (unsampled but
-extant). A missing species can be a 0-species or a 1-species (with a subpopulation) at the
-present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}, in the
-same way as it sums over the types of the observed species. (Up to version 0.2.9 only the case in
-which all missing species are 0-species was counted.) Default is 0.}
+extant). A missing species can be a 0-species or a 1-species at the
+present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}. Default is 0.}
 
 \item{root_state}{Initial state at the root: \code{"all0"} (default) means
 all root lineages are 0-species; \code{"uniform"} puts equal probability
-on every number of 0-species among the root lineages.}
+on every number of 1-species among the root lineages.}
 
 \item{methode}{How the dynamics between two nodes are computed. The right-hand side of the ODE is
 written in the style of \code{DDD::dd_loglik_rhs} (shifted copies of the state vector, no matrix) and
@@ -74,11 +75,10 @@ solved with C++ code (Rcpp) and a stepper of Boost.odeint, as in DDD:
 \code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}. \code{"lsoda"} solves the same
 equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the generator matrix and uses a
 matrix exponential. All methods give the same likelihood (differences of about 1e-10); the odeint
-methods are the fastest (about 6 to 10 times faster than \code{"lsoda"}, and \code{"analytical"} is
-much slower still for larger problems), and \code{"analytical"} serves as a reference.}
+methods are the fastest, and \code{"analytical"} serves as a reference.}
 
-\item{lineage_types}{\code{"exact"} (default) tracks the types of the lineages that still have an event
-ahead; \code{"pooled"} treats all lineages as exchangeable (an approximation); see Details.}
+\item{lineage_types}{\code{"exact"} (default). (The option \code{"pooled"} of versions up to 0.3.3, an approximation that treats all
+lineages as exchangeable, is not available in version 1.0.0.)}
 }
 \value{
 The log-likelihood.

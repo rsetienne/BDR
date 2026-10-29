@@ -19,9 +19,8 @@ nodes along their two paths, for the age of the root and for ages of tips that a
 }
 \value{
 A network of class \code{bdrnet}, with the same elements as \code{sim$tes} from
-  \code{\link{bdr_sim}}. The type of a branching node is cosmetic (the likelihood sums over
-  the attachments: a node with a branch of length zero to a reticulation node gets the type
-  \code{"attachment"}, any other branching node the type \code{"speciation"}.
+  \code{\link{bdr_sim}}. A node with a branch of length zero to an introgression node gets the type
+  \code{"attachment"}, any other branching node the type \code{"subdivision"}.
 }
 \description{
 Converts a network written in Extended Newick format (Cardona, Rossello & Valiente 2008) to a
@@ -40,29 +39,24 @@ written in full below one of its parents and as a leaf that consists only of the
 the other. An introgression node is written with a zero-length dummy leaf, for example
 \code{(i1:0)#LGT1:0}; the dummy leaf only marks the event, is not a species and is removed.
 
-The branches into a reticulation node say how the reticulation is attached to the lineages.
-The subdivision of a species that precedes a reticulation is never seen in a reconstructed
-network, and the time between the subdivision and the reticulation is unknown. The reticulation is
-therefore placed at its own age on the lineages of the species that take part in it. If a species
-continues after the reticulation (it has extant descendants of its own), the branch into the
-reticulation node starts on its lineage and has length \emph{zero}. If the species has no
-extant descendants after the reticulation (a parent of a hybrid that is a lineage of its own only up to
-the hybridization), the branch has a positive length and starts at the node where that lineage began.
-For example, a hybridization between two species that both continue is
-\code{((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);} (the hybrid species is H), and
-an introgression between two species that both continue is
-\code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}.
-An introgression needs two branches of length zero: an introgression with a partner that has no
-extant descendants leaves no trace in the network. A branch of length zero cannot end anywhere
-else. The likelihood integrates over the unknown times of the subdivisions; the lengths of the
-branches of positive length matter (they are lineages), and the zero lengths mark the
-attachment, not a waiting time of zero.
+The lineages of the network are lineages of subpopulations (see \code{\link{bdr_loglik}}). A branching
+node is the subdivision of a population (the divergence time of the two new species is the time of the subdivision).
+The two branches into a hybridization node are the lineages of the two subpopulations that take part; they have a
+\emph{positive length}: they begin at the node where the lineage began (the subdivision, for a subpopulation of
+a 1-species) and end in the hybridization node. For example, a hybridization of two species that both continue
+is \code{((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);}: the lineage of the species that continues is a branch of its own, and
+the node where it separates from the subpopulation that takes part is a branching node.
+An introgression leaves the lineages as they are. It is written with two branches of length \emph{zero}
+from two attachment nodes, one on each of the two lineages that take part, at the age of the introgression, for
+example \code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}. The branch of length zero is not a waiting time of zero;
+it only marks that the introgression happened at that age on both lineages. A branch of length zero can end only
+in an introgression node, and both branches into an introgression node must have length zero.
 
 The outermost pair of parentheses is the root. If the root has a branch length larger than zero,
 the network gets a stem: a root with one child. Lines that start with \code{#} are comments and
 are skipped. Names of tips cannot contain the characters \code{( ) , : ;} and \code{#}, and
 quoted names are not supported. A tip with the label of a hybrid (\code{A#H1:1}) is an error:
-in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:0}.
+in the BDR model the hybridization precedes the hybrid species, so write \code{(A:1)#H1:0.5}.
 
 Tips at age 0 are extant species. A tip with a positive age is given the node type
 \code{"extinct"}; such a network (like \code{sim$tas}) cannot be used in
@@ -70,8 +64,8 @@ Tips at age 0 are extant species. A tip with a positive age is given the node ty
 other requirements of the likelihood (use \code{\link{bdr_network_check}}).
 }
 \examples{
-# a hybridization between two species that both continue (the hybrid is H)
-net <- bdr_newick2net("((A:2,(H:2)#H1:0):3,(B:2,#H1:0):3);")
+# a hybridization (the hybrid species is H): the lineages of both parents end in the hybrid node
+net <- bdr_newick2net("((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);")
 net
 net$reticulations
 bdr_net2newick(net)
