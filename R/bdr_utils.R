@@ -24,6 +24,8 @@
 # The full vector of 11 parameters (a vector of 7 is expanded: the three hybridization rates and the three
 # introgression rates are equal).
 bdr_pars11 <- function(pars) {
+  pars <- as.numeric(pars)                    # the names are dropped: a named vector would give named rates, and the simulator
+                                              # reads the names of the event rates it builds from them
   if (length(pars) == 7) return(c(pars, pars[5], pars[5], pars[6], pars[6]))
   pars
 }

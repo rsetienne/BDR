@@ -39,3 +39,16 @@ test_that("7 parameters and the same rates written as 11 parameters give the sam
   net2 <- intro_net(1.5, 0.7)
   expect_equal(bdr_loglik(p7, bdr_test_pars2(8), net2), bdr_loglik(c(p7, 0.3, 0.3, 0.4, 0.4), bdr_test_pars2(8), net2), tolerance = 1e-12)
 })
+
+test_that("named parameter vectors give the same results as unnamed ones (likelihood and simulation)", {
+  pn <- c(lambda = 1.2, lambda_s0 = 1.5, mu = 0.3, mu_s = 0.4, eta_h = 0.3, eta_i = 0.4, K = 8)
+  expect_null(names(bdr_pars11(pn)))
+  expect_null(names(bdr_rates_vec(pn, 3)$ls))
+  net <- hyb3_net(1.5, 1.0, 0.6)
+  expect_equal(bdr_loglik(pn, bdr_test_pars2(8), net), bdr_loglik(unname(pn), bdr_test_pars2(8), net), tolerance = 1e-14)
+  pn <- c(lambda = 1.5, lambda_s0 = 2.5, mu = 0.2, mu_s = 0.4, eta_h = 0.03, eta_i = 0, K = 12)
+  set.seed(11); a <- bdr_sim(pn, age = 5)
+  set.seed(11); b <- bdr_sim(unname(pn), age = 5)
+  expect_identical(a$newick_tes, b$newick_tes)
+  expect_gt(sum(a$tes$nodes$type == "tip"), 2)             # before 1.0.1 a named vector gave one or two tips
+})

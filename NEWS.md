@@ -1,3 +1,12 @@
+# BDR 1.0.1
+
+* **Bug fix: named parameter vectors.** A parameter vector with names, such as
+  `c(lambda = 1.5, lambda_s0 = 2.5, mu = 0.2, mu_s = 0.4, eta_h = 0.03, eta_i = 0, K = 12)`, made `bdr_sim()` carry out
+  the events wrongly (the event rates carried the names of the parameters, so the event names read by the simulator no
+  longer matched), and the simulated networks had one or two tips. The parameter vector is now converted to a plain numeric vector in
+  `bdr_pars11()`, which every function uses. The likelihood was not affected. Added a test (`test-parameters.R`).
+  No other change: all results of 1.0.0 obtained with unnamed vectors stay valid.
+
 # BDR 1.0.0
 
 **A new model.** Version 1.0.0 implements the model of `main.tex` (Section 3): subdivision, completion of the speciation
