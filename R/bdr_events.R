@@ -66,9 +66,9 @@ bdr_state_dim <- function(rad, L, nmax) {
 # the rate of a hybridization / introgression for the number of 1-species among the two parties (vector)
 bdr_pair_rate <- function(s, r00, r01, r11) ifelse(s == 0L, r00, ifelse(s == 1L, r01, r11))
 
-bdr_event <- function(ev, Q, ents, L, pars, nmax, ebound) {
+bdr_event <- function(ev, Q, ents, L, pars, nmax, ebound, dd_type = "population") {
   tb <- bdr_state_table(vapply(ents, function(e) if (length(e) == 1) 2L else 5L, 1L), L, nmax)
-  r <- bdr_rates_vec(pars, tb$N)
+  r <- bdr_rates_vec(pars, if (dd_type == "species") tb$nsp0 + tb$nsp1 else tb$N, dd_type)   # N before the event
   digs <- tb$dig
   dn0 <- 0L
   if (ev$type == "D") {                                   # ---- subdivision node

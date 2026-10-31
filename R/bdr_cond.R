@@ -22,8 +22,9 @@
 # speciation turns a 1-species into two 0-species of its class; an extinction removes a species (of either type).  A
 # hybridization removes a 0-species parent and turns a 1-species parent into a 0-species of its class (the other
 # subpopulation continues), and creates a new 0-species with the union of the two ancestries.  An introgression changes no
-# species and no ancestry, so it does not occur in the process.  Only the subdivision depends on N, the number of
-# subpopulations: N = n1 + n2 + 2 (n3 + n4).  Every species descends from crown lineage A, from crown lineage B, or from
+# species and no ancestry, so it does not occur in the process.  With dd_type = "population" only the subdivision depends on
+# N, the number of subpopulations: N = n1 + n2 + 2 (n3 + n4); with dd_type = "species" the completion and the hybridization
+# depend on N, the number of species: N = n1 + n2 + n3 + n4 (see bdr_utils.R).  Every species descends from crown lineage A, from crown lineage B, or from
 # both.  A crown lineage has sampled descendants if and only if some extant species has it in its ancestry.  The probability
 # that crown lineage A has no extant descendant is the mass of the states with n2 = n4 = 0, the probability that
 # everything is extinct is the mass of the state with no species, and, by the symmetry of the two crown
@@ -67,12 +68,12 @@ bdr_cond_states <- function(cap, act = 1:4) {
 }
 
 # the right-hand side of the forward equation (gather form, as in bdr_rhs_setup)
-bdr_cond_rhs_setup <- function(cap, pars, act = 1:4) {
+bdr_cond_rhs_setup <- function(cap, pars, act = 1:4, dd_type = "population") {
   st <- bdr_cond_states(cap, act); tb <- st$tb; d <- st$d
   inact <- setdiff(1:4, act)
   n1 <- tb[, 1]; n2 <- tb[, 2]; n3 <- tb[, 3]; n4 <- tb[, 4]
-  N <- n1 + n2 + 2 * (n3 + n4)                      # the number of subpopulations
-  r <- bdr_rates_vec(pars, N)
+  N <- bdr_dd_count(dd_type, n1 + n2, n3 + n4)      # the number of subpopulations ("population") or of species ("species")
+  r <- bdr_rates_vec(pars, N, dd_type)
   s0 <- n1 + n2; s1 <- n3 + n4
   ch2 <- function(x) x * (x - 1) / 2
   dg <- -(r$ls * s0 + (r$mus + r$lam) * s1 + r$mu * (s0 + s1) + r$eh00 * ch2(s0) + r$eh01 * s0 * s1 + r$eh11 * ch2(s1))
@@ -108,8 +109,8 @@ bdr_cond_rhs_setup <- function(cap, pars, act = 1:4) {
 
 # Solve the forward equation up to the largest number of species `cap`.  All transitions conserve
 # probability, so 1 - sum(p) is the mass that left the truncation (the truncation error).
-bdr_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:4, methode = "lsoda") {
-  op <- bdr_cond_rhs_setup(cap, pars, act)
+bdr_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:4, methode = "lsoda", dd_type = "population") {
+  op <- bdr_cond_rhs_setup(cap, pars, act, dd_type)
   tb <- op$tb; d <- op$d
   idx <- bdr_cond_states(cap, act)$idx
   y0 <- numeric(d)
@@ -144,7 +145,7 @@ bdr_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:
 # nmax of the conditioning (nmax_cond).  If that limit is reached with a larger lost mass, a warning of
 # class "bdr_cond_truncation" is given.
 bdr_cond_logprob <- function(pars, age, soc, S, missnumspec, nmax, cond, root_state = "all0",
-                             atol = 1e-14, rtol = 1e-10, masstol = 1e-6, methode = "lsoda") {
+                             atol = 1e-14, rtol = 1e-10, masstol = 1e-6, methode = "lsoda", dd_type = "population") {
   pars <- bdr_pars11(pars)
   M <- S + missnumspec
   K <- pars[7]
@@ -160,7 +161,7 @@ bdr_cond_logprob <- function(pars, age, soc, S, missnumspec, nmax, cond, root_st
     act <- c(1, 2)                                   # without subdivision there are no 1-species
   }
   repeat {
-    sol <- bdr_cond_solve(pars, age, soc, cap, root_state, atol, rtol, act, methode)
+    sol <- bdr_cond_solve(pars, age, soc, cap, root_state, atol, rtol, act, methode, dd_type)
     if (sol$lost <= masstol || cap >= capmax) break
     cap <- min(capmax, ceiling(cap * 1.5))
   }

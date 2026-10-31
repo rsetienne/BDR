@@ -46,11 +46,11 @@ bdr_slot_set <- function(tb, sl, k, to) {
   as.integer(d + (to - b) * w)
 }
 
-bdr_terms <- function(rad, L, pars, nmax) {
+bdr_terms <- function(rad, L, pars, nmax, dd_type = "population") {
   tb <- bdr_state_table(rad, L, nmax); d <- tb$d
   n0 <- tb$n0; n1 <- tb$n1; a0 <- tb$a0; q <- tb$q; hs <- tb$hs
   Z <- tb$Z; Hp <- tb$Hp; Qt <- tb$Qt; s0 <- tb$nsp0; s1 <- tb$nsp1
-  r <- bdr_rates_vec(pars, tb$N)
+  r <- bdr_rates_vec(pars, if (dd_type == "species") s0 + s1 else tb$N, dd_type)   # N: species or subpopulations
   ch2 <- function(x) x * (x - 1) / 2
   visint <- r$ei00 * ch2(Z) + r$ei01 * Z * (Hp / 2 + Qt) + r$ei11 * (ch2(Hp) / 4 + Hp * Qt / 2 + ch2(Qt))
   diag <- -(r$ls * s0 + (r$mus + r$lam) * s1 + r$mu * (s0 + s1) +

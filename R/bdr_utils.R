@@ -18,8 +18,14 @@
 # eta_h = pars[5] and all three introgression rates equal to eta_i = pars[6].  This is the option for applications
 # to observed networks, in which the type of a species (0 or 1) is not known.
 #
-# THE RATES.  N is the number of subpopulations (a 0-species has one, a 1-species has two), of all species.  Only the
-# subdivision depends on N: lambda_s(N) = lambda_s0 max(0, 1 - N / K).
+# THE RATES AND THE TYPE OF DIVERSITY DEPENDENCE (argument dd_type, new in version 1.0.2).  Let f(N) = max(0, 1 - N / K).
+#   dd_type = "population"  (the model of 1.0.0 and 1.0.1)  N is the number of SUBPOPULATIONS of all species (a 0-species has
+#                           one, a 1-species has two).  Only the subdivision depends on N: lambda_s(N) = lambda_s0 f(N).
+#   dd_type = "species"     N is the number of SPECIES of all species (0-species and 1-species count one each).  The rates of
+#                           the events that create a species depend on N: the completion of a speciation lambda(N) =
+#                           lambda f(N) and the hybridization eta_h_ab(N) = eta_h_ab f(N) (all three types).  The subdivision
+#                           rate lambda_0s and all the other rates are constant.
+# The number that is passed as N to bdr_rates_vec must be the number that belongs to dd_type (see bdr_dd_count).
 
 # The full vector of 11 parameters (a vector of 7 is expanded: the three hybridization rates and the three
 # introgression rates are equal).
@@ -39,17 +45,40 @@ bdr_pars_ok <- function(pars) {
   length(pars) %in% c(7, 11) && is.numeric(pars) && !anyNA(pars) && all(pars >= 0) && pars[7] > 0
 }
 
-# The rates at N subpopulations (N may be a vector).  Only the subdivision rate is a vector (it depends on N);
-# the other rates are constants.
-bdr_rates_vec <- function(pars, N) {
+# The valid values of dd_type.  The first one is the default (the model of versions 1.0.0 and 1.0.1).
+bdr_dd_types <- c("population", "species")
+
+# Check dd_type: a single string that is one of bdr_dd_types (partial matching is not used, so that a typo is an error)
+bdr_check_dd_type <- function(dd_type) {
+  if (length(dd_type) != 1 || !is.character(dd_type) || !dd_type %in% bdr_dd_types) {
+    stop("dd_type must be \"population\" or \"species\"")
+  }
+  dd_type
+}
+
+# The number N that the diversity dependence uses, from the number of subpopulations `npop` and the numbers of 0-species
+# and 1-species (n0, n1): the number of subpopulations (n0 + 2 n1) or of species (n0 + n1).  The arguments may be vectors.
+bdr_dd_count <- function(dd_type, n0, n1) if (dd_type == "species") n0 + n1 else n0 + 2 * n1
+
+# The rates at N (N may be a vector).  N is the number of subpopulations (dd_type = "population") or of species
+# (dd_type = "species").  With "population" only the subdivision rate is a vector (it depends on N) and the other rates
+# are constants; with "species" the completion and the three hybridization rates are vectors and the other rates are constants.
+bdr_rates_vec <- function(pars, N, dd_type = "population") {
   pars <- bdr_pars11(pars)
-  list(ls = pars[2] * pmax(0, 1 - N / pars[7]), lam = pars[1], mu = pars[3], mus = pars[4],
-       eh11 = pars[5], eh01 = pars[8], eh00 = pars[9],
-       ei11 = pars[6], ei01 = pars[10], ei00 = pars[11])
+  f <- pmax(0, 1 - N / pars[7])
+  if (dd_type == "species") {
+    list(ls = pars[2], lam = pars[1] * f, mu = pars[3], mus = pars[4],
+         eh11 = pars[5] * f, eh01 = pars[8] * f, eh00 = pars[9] * f,
+         ei11 = pars[6], ei01 = pars[10], ei00 = pars[11])
+  } else {
+    list(ls = pars[2] * f, lam = pars[1], mu = pars[3], mus = pars[4],
+         eh11 = pars[5], eh01 = pars[8], eh00 = pars[9],
+         ei11 = pars[6], ei01 = pars[10], ei00 = pars[11])
+  }
 }
 
 # The same for a single N (used by the simulator)
-bdr_rates <- function(pars, N) bdr_rates_vec(pars, N)
+bdr_rates <- function(pars, N, dd_type = "population") bdr_rates_vec(pars, N, dd_type)
 
 # ---- the index of a state ------------------------------------------------------------------------------------
 # The state of the likelihood is described in bdr_loglik_net.R.  The number of pairs (n0, n1) of unobserved

@@ -11,7 +11,9 @@ bdr_loglik(
   missnumspec = 0L,
   methode = bdr_methods,
   root_state = c("all0", "uniform"),
-  lineage_types = c("exact", "pooled")
+  lineage_types = c("exact", "pooled"),
+  dd_type = bdr_dd_types,
+  rhs = c("tables", "direct")
 )
 }
 \arguments{
@@ -78,7 +80,18 @@ all root lineages are 0-species; \code{"uniform"} puts equal probability
 on every number of 1-species among the root lineages.}
 
 \item{lineage_types}{\code{"exact"} (default). (The option \code{"pooled"} of versions up to 0.3.3, an approximation that treats all
-lineages as exchangeable, is not available in version 1.0.0.)}
+lineages as exchangeable, is not available in version 1.0.x.)}
+
+\item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations \code{N} decreases the
+subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
+rate and the hybridization rates); see Details.}
+
+\item{rhs}{How the right-hand side of the ODE is evaluated (only with the odeint methods): \code{"tables"} (default) builds, for
+every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them;
+\code{"direct"} (new in 1.0.2) computes them from the state itself and stores nothing, and it also carries out the
+transition at the nodes of the network in C++, from a table with one row per configuration of the tracked lineages, so that
+R holds no vector with an element per state (the tables need about 12 to 28 bytes for every state and every term, and R
+vectors per state: gigabytes for networks of 20 tips). Both give the same likelihood (up to the tolerance of the ODE solver).}
 }
 \value{
 The log-likelihood (a single numeric value; \code{-Inf} if the
@@ -88,12 +101,14 @@ The log-likelihood (a single numeric value; \code{-Inf} if the
 }
 \description{
 Computes the log-likelihood of a phylogenetic network under the birth-death-reticulation (BDR) model with
-diversity-dependent subdivision (version 1.0.0; Section 3 of Etienne & Haegeman, in prep.).
+diversity-dependent rates (version 1.0.x; Section 3 of Etienne & Haegeman, in prep.). Two types of diversity
+dependence are available (argument \code{dd_type}, new in version 1.0.2).
 }
 \details{
 \strong{The model.} A species is a 0-species (one subpopulation) or a 1-species (two subpopulations that came from a
 subdivision). A 0-species subdivides at rate \code{lambda_s(N) = lambda_s0 max(0, 1 - N/K)}, where N is the number
-of subpopulations of all species, seen and unseen. This is the only rate that depends on diversity. A 1-species
+of subpopulations of all species, seen and unseen. With \code{dd_type = "population"} (the default, the model of versions 1.0.0
+and 1.0.1) this is the only rate that depends on diversity. A 1-species
 completes its speciation at rate \code{lambda}: its two subpopulations become two 0-species, and the divergence
 time of the two species is the time of the \emph{subdivision}, which is the node of the network. A 1-species loses
 one of its subpopulations at rate \code{mu_s} (and becomes a 0-species) and goes extinct at rate \code{mu} (both
@@ -121,6 +136,16 @@ subdivision (pending until the speciation is completed, or until a subpopulation
 hybridization). The lineages that go straight to a tip are counted. This is exact. The cost grows with the number of
 configurations of the tracked lineages (\code{max_tracked}, \code{pars2[7]}, is the base-2 logarithm of the largest number of
 configurations; default 10).
+
+\strong{Two types of diversity dependence (\code{dd_type}).} Let \code{f(N) = max(0, 1 - N/K)}.
+With \code{dd_type = "population"} (the default) \code{N} is the number of \emph{subpopulations} of all species (a 0-species has
+one, a 1-species two) and only the subdivision rate depends on it: \code{lambda_s(N) = lambda_s0 f(N)}. With
+\code{dd_type = "species"} \code{N} is the number of \emph{species} of all species (0-species and 1-species count one each,
+seen and unseen, extant at that moment) and only the rates of the events that create a species depend on it: the completion of a
+speciation, \code{lambda(N) = lambda f(N)}, and the hybridization of every pair of species,
+\code{eta_h(N) = eta_h f(N)} (for all three types of pair). The subdivision rate \code{lambda_s0}, the loss of a subpopulation
+\code{mu_s}, the extinction rate \code{mu} and the introgression rates do not depend on diversity. Under
+\code{dd_type = "species"} the number of species cannot exceed \code{K}, whatever the number of subpopulations.
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model

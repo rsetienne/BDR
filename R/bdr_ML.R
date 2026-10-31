@@ -7,9 +7,11 @@
 #' Maximum likelihood estimation for the birth-death-reticulation model
 #'
 #' Computes maximum likelihood estimates of the parameters of the birth-death-reticulation (BDR)
-#' model of version 1.0.0 for a given phylogenetic network (Section 3 of Etienne & Haegeman, in prep.): completion of
-#' a speciation (lambda), subdivision (lambda_s, with linear diversity dependence through a carrying capacity K),
-#' extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h) and introgression (eta_i).
+#' model of version 1.0.x for a given phylogenetic network (Section 3 of Etienne & Haegeman, in prep.): completion of
+#' a speciation (lambda), subdivision (lambda_s), extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h)
+#' and introgression (eta_i), with linear diversity dependence through a carrying capacity K. With
+#' \code{dd_type = "population"} the number of subpopulations decreases the subdivision rate; with \code{dd_type = "species"} the number
+#' of species decreases the completion rate and the hybridization rates (see \code{\link{bdr_loglik}}).
 #'
 #' @param net A phylogenetic network of class \code{bdrnet} with the extant species only, e.g.
 #'   \code{sim$tes} from \code{\link{bdr_sim}}; see \code{\link{bdr_loglik}}.
@@ -67,6 +69,10 @@
 #' @param lineage_types \code{"exact"} (the only option in version 1.0.0); see \code{\link{bdr_loglik}}.
 #' @param max_tracked The base-2 logarithm of the largest number of configurations of the types of the tracked lineages
 #'   (default 10); see \code{\link{bdr_loglik}}.
+#' @param dd_type The type of diversity dependence, \code{"population"} (default) or \code{"species"}; see
+#'   \code{\link{bdr_loglik}}.
+#' @param rhs How the right-hand side of the ODE is evaluated, \code{"tables"} (default) or \code{"direct"} (needs far less memory);
+#'   see \code{\link{bdr_loglik}}.
 #' @param verbose Print parameters and loglikelihood at each evaluation.
 #'   Default: FALSE.
 #' @return A data.frame with columns:
@@ -103,9 +109,13 @@ bdr_ML <- function(
     root_state   = "all0",
     lineage_types = "exact",
     max_tracked  = 10,
+    dd_type      = bdr_dd_types,
+    rhs          = c("tables", "direct"),
     verbose      = FALSE
 ) {
   # ---- Validate ------------------------------------------------------------
+  dd_type <- match.arg(dd_type)
+  rhs <- match.arg(rhs)
   bdr_network_check(net)
   if (length(tol) != 3) stop("tol must be a vector of length 3")
 
@@ -124,6 +134,7 @@ bdr_ML <- function(
               paste(namepars[idparsopt], collapse = ", ")
   fixstr <- if (length(idparsfix) == 0) "nothing" else
               paste(namepars[idparsfix], collapse = ", ")
+  cat("Diversity dependence:", dd_type, "\n")
   cat("You are optimizing", optstr, "\n")
   cat("You are fixing",     fixstr, "\n")
   cat("Optimizing the likelihood - this may take a while.\n")
@@ -160,7 +171,9 @@ bdr_ML <- function(
     missnumspec = missnumspec,
     methode     = methode,
     root_state  = root_state,
-    lineage_types = lineage_types
+    lineage_types = lineage_types,
+    dd_type     = dd_type,
+    rhs         = rhs
   ))
   cat("The loglikelihood for the initial parameter values is", initloglik, "\n")
   utils::flush.console()
@@ -187,6 +200,8 @@ bdr_ML <- function(
     methode     = methode,
     root_state  = root_state,
     lineage_types = lineage_types,
+    dd_type     = dd_type,
+    rhs         = rhs,
     num_cycles  = num_cycles
   ))
 
@@ -203,7 +218,8 @@ bdr_ML <- function(
   if (cond > 0) {                      # check the truncation of the conditioning at the estimate itself
     catch_trunc(bdr_loglik_choosepar(trparsopt = MLtrpars, trparsfix = trparsfix, idparsopt = idparsopt,
                                      idparsfix = idparsfix, pars2 = pars2, net = net, missnumspec = missnumspec,
-                                     methode = methode, root_state = root_state, lineage_types = lineage_types))
+                                     methode = methode, root_state = root_state, lineage_types = lineage_types,
+                                     dd_type = dd_type, rhs = rhs))
   }
 
   # Assemble full parameter vector

@@ -1,3 +1,43 @@
+# BDR 1.0.2
+
+* **New argument `dd_type`** in `bdr_sim()`, `bdr_loglik()` and `bdr_ML()` (and in the internal `bdr_loglik_net()`): the type of diversity
+  dependence. Let `f(N) = max(0, 1 - N/K)`.
+  * `dd_type = "population"` (the default; the model of 1.0.0 and 1.0.1): `N` is the number of **subpopulations** of all species
+    (a 0-species has one, a 1-species two), and only the subdivision depends on it, `lambda_s(N) = lambda_s0 f(N)`.
+  * `dd_type = "species"` (new): `N` is the number of **species** of all species (0-species and 1-species count one each; seen and
+    unseen), and only the rates of the events that create a species depend on it: the completion of a speciation,
+    `lambda(N) = lambda f(N)`, and the hybridization of a pair of species, `eta_h(N) = eta_h f(N)` (the same factor for the three
+    pair types 00, 01 and 11). The subdivision rate `lambda_s0`, the loss of a subpopulation `mu_s`, the extinction rate `mu` and the
+    three introgression rates are constant. The number of species cannot exceed `K` (a completion or a hybridization needs `N < K`).
+* **What changed inside.** The rates are evaluated with the number that belongs to `dd_type`: the master equation between two nodes
+  (`bdr_terms()`), the weight of a hybridization node (`bdr_event()`; `N` is the number of species before the event), the process used
+  for the conditioning (`bdr_cond_*()`) and the simulator all use the number of subpopulations (`"population"`) or of species
+  (`"species"`) of the state they are in. `bdr_sim()` returns the `dd_type` it used.
+* **Nothing changes for `dd_type = "population"`.** The simulated networks (same seed) and the log-likelihoods are identical to those of
+  1.0.1 (checked on simulated networks with and without reticulations and with `cond = 0` and `1`).
+* **Tests** (`test-species-dd.R`, new): the rates; the two types are the same model without diversity dependence (`K` very large); the
+  likelihood of trees against independent chains of the numbers of species (stem with one tip, crown with two tips, crown with three
+  tips integrated over the branching time); the simulator against the chain of the numbers of species, including hybridization;
+  networks with hybridizations and introgressions: class frequencies of simulations against integrals of the likelihood, and the
+  identity `E_theta0[L_theta1 / L_theta0; class] = P_theta1(class)` with different `K` for the two parameter sets; the probability of
+  the conditioning event against the fraction of surviving simulations; `bdr_ML(dd_type = "species")`.
+* **Cost.** With `dd_type = "species"` and a large `K` the number of unobserved species that has to be tracked (`nmax`) is large when extinction
+  is high; the number of species cannot exceed `K` and at least one species of the network is alive at any time, so `nmax = ceiling(K) - 1` is exact (`ceiling(K) - 2` as long as both crown lineages are alive). For networks of about 20 tips the cost of the exact
+  likelihood is large (see the notes of the simulation study).
+
+* **New argument `rhs`** in `bdr_loglik()` and `bdr_ML()` (and in the internal `bdr_loglik_net()`): how the right-hand side of the ODE
+  between two nodes, and the transition at a node, are computed. `rhs = "tables"` (the default) is the method of 1.0.0 and 1.0.1:
+  for every state and every term of the equation it stores the index of the source state and the coefficient. `rhs = "direct"`
+  (needs one of the `odeint::` methods) computes both from the state itself and stores nothing per term (C++ class
+  `bdr_rhs_direct`, built from small tables per code of the tracked lineages, per composition of the pooled lineages and per pair
+  of unobserved species; states with probability zero are skipped). The node transition is also done in C++
+  (`bdr_event_apply()`, described for every code of the tracked lineages by `bdr_event_codes()`), so that R holds no vector with one
+  element per state. The two options give the same log-likelihood (identical up to the tolerance of the ODE solver; `test-direct-rhs.R`
+  compares the right-hand sides, every node of the test networks, the log-likelihoods and the maximum likelihood estimate).
+  Measured on networks of 20 tips with `K = 25` and `nmax = 24` (see the notes of the simulation study): one exact likelihood needs 0.3 to 3 GB
+  and 1 to 5 minutes with `rhs = "direct"`; for a network with 3125 configurations of the tracked lineages and `nmax = 10` the tables
+  needed 4.5 GB where `"direct"` needs 0.13 GB.
+
 # BDR 1.0.1
 
 * **Bug fix: named parameter vectors.** A parameter vector with names, such as

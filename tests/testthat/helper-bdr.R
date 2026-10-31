@@ -59,14 +59,15 @@ net_counts <- function(net) {
 # Reference 1: the chain of the numbers (n0, n1) of 0- and 1-species, truncated at M species.  Every transition of
 # the model, at the species level.  Returns the states and their probabilities at time T.
 # ---------------------------------------------------------------------------
-chain_species <- function(pars, T, start = c(1, 0), M = 14) {
+chain_species <- function(pars, T, start = c(1, 0), M = 14, dd_type = "population") {
   pr <- bdr_pars11(pars)
   st <- do.call(rbind, lapply(0:M, function(a) cbind(a, 0:(M - a)))); colnames(st) <- c("n0", "n1")
   key <- function(a, b) a * (M + 1) + b
   idx <- integer((M + 1)^2); idx[key(st[, 1], st[, 2]) + 1] <- seq_len(nrow(st))
   A <- matrix(0, nrow(st), nrow(st))
   for (k in seq_len(nrow(st))) {
-    n0 <- st[k, 1]; n1 <- st[k, 2]; r <- bdr_rates_vec(pr, n0 + 2 * n1)
+    n0 <- st[k, 1]; n1 <- st[k, 2]
+    r <- bdr_rates_vec(pr, if (dd_type == "species") n0 + n1 else n0 + 2 * n1, dd_type)   # N: species or subpopulations
     mv <- function(rate, d0, d1) {
       a <- n0 + d0; b <- n1 + d1; A[k, k] <<- A[k, k] - rate
       if (rate > 0 && a >= 0 && b >= 0 && a + b <= M) A[idx[key(a, b) + 1], k] <<- A[idx[key(a, b) + 1], k] + rate
@@ -82,14 +83,15 @@ chain_species <- function(pars, T, start = c(1, 0), M = 14) {
 # Reference 2: the chain with ancestry, for a crown without reticulations: state (a0, a1, b0, b1), the numbers of
 # 0- and 1-species that descend from crown lineage A and from crown lineage B.
 # ---------------------------------------------------------------------------
-chain_crown <- function(pars, T, M = 8) {
+chain_crown <- function(pars, T, M = 8, dd_type = "population") {
   pr <- bdr_pars11(pars)
   st <- as.matrix(expand.grid(a0 = 0:M, a1 = 0:M, b0 = 0:M, b1 = 0:M)); st <- st[rowSums(st) <= M, ]
   key <- function(s) s[, 1] + (M + 1) * s[, 2] + (M + 1)^2 * s[, 3] + (M + 1)^3 * s[, 4]
   idx <- integer((M + 1)^4); idx[key(st) + 1] <- seq_len(nrow(st))
   A <- matrix(0, nrow(st), nrow(st))
   for (k in seq_len(nrow(st))) {
-    s <- st[k, ]; r <- bdr_rates_vec(pr, s[1] + s[3] + 2 * (s[2] + s[4]))
+    s <- st[k, ]
+    r <- bdr_rates_vec(pr, if (dd_type == "species") sum(s) else s[1] + s[3] + 2 * (s[2] + s[4]), dd_type)
     mv <- function(rate, d) {
       A[k, k] <<- A[k, k] - rate; t <- s + d
       if (rate > 0 && all(t >= 0) && sum(t) <= M) { j <- idx[key(matrix(t, 1)) + 1]; A[j, k] <<- A[j, k] + rate }
@@ -153,12 +155,21 @@ integrate_2 <- function(f, T, n = 16) {
 }
 
 # simulate unconditioned histories and return the extant-species network (NULL if a crown lineage has no extant descendants)
-sim_extant_net <- function(pars, age, soc) {
-  g <- bdr_sim_once(pars, age, soc)
+sim_extant_net <- function(pars, age, soc, dd_type = "population") {
+  g <- bdr_sim_once(pars, age, soc, dd_type)
   if (is.null(g)) return(NULL)
   net <- bdr_make_net(g, age, extant_only = TRUE)
   if (sum(net$edges$from == net$root) < soc) return(NULL)
   net
+}
+
+# the classes ("tips,hyb,intro,subd") of the networks of unconditioned simulations ("ext": a crown lineage has no extant descendants)
+class_keys <- function(pars, age, soc, nsim, seed, dd_type = "population") {
+  set.seed(seed)
+  vapply(seq_len(nsim), function(i) {
+    net <- sim_extant_net(pars, age, soc, dd_type)
+    if (is.null(net)) "ext" else paste(net_counts(net), collapse = ",")
+  }, "")
 }
 
 # parameter sets used in several tests (lambda, lambda_s0, mu, mu_s, eta_h, eta_i, K [, eta_h_01, eta_h_00, eta_i_01, eta_i_00])

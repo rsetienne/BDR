@@ -1,7 +1,7 @@
 Package: BDR
 Type: Package
 Title: Birth-Death-Reticulation Model for Phylogenetic Networks
-Version: 1.0.1
+Version: 1.0.2
 Authors@R: c(
     person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
     person("Bart", "Haegeman", role = "aut"))
@@ -9,9 +9,10 @@ Description: Computes the likelihood and the maximum likelihood estimates of the
     diversity-dependent birth-death-reticulation model for a given phylogenetic network,
     and simulates networks under the model. A species is a 0-species (one subpopulation)
     or a 1-species (two subpopulations). A 0-species subdivides into a 1-species at a
-    rate that depends on the number of subpopulations (lambda_s0), a 1-species either
+    rate (lambda_s0; it depends on the number of subpopulations, or not, see dd_type), a 1-species either
     loses a subpopulation (mu_s) or completes the speciation (lambda), in which case the
-    two subpopulations become two species that diverged at the moment of the subdivision;
+    two subpopulations become two species that diverged at the moment of the subdivision
+    (the completion rate depends on the number of species if dd_type = "species");
     species go extinct (mu). Two species hybridize (a new species is formed, eta_h) or
     introgress (genes are exchanged and no species is formed, eta_i), with rates that may
     depend on the types of the two species. Subdivisions are not seen in a network: the
@@ -27,7 +28,7 @@ Suggests: ape, testthat (>= 3.0.0)
 Config/testthat/edition: 3
 NeedsCompilation: yes
 Config/roxygen2/version: 8.1.0
-Packaged: 2026-10-29 16:39:17 UTC; root
+Packaged: 2026-10-30 13:54:38 UTC; root
 Author: Rampal S. Etienne [aut, cre],
   Bart Haegeman [aut]
 Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>

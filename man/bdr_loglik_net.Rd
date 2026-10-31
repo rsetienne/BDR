@@ -11,7 +11,9 @@ bdr_loglik_net(
   missnumspec = 0L,
   root_state = "all0",
   methode = bdr_methods[1],
-  lineage_types = "exact"
+  lineage_types = "exact",
+  dd_type = "population",
+  rhs = "tables"
 )
 }
 \arguments{
@@ -78,7 +80,18 @@ matrix exponential. All methods give the same likelihood (differences of about 1
 methods are the fastest, and \code{"analytical"} serves as a reference.}
 
 \item{lineage_types}{\code{"exact"} (default). (The option \code{"pooled"} of versions up to 0.3.3, an approximation that treats all
-lineages as exchangeable, is not available in version 1.0.0.)}
+lineages as exchangeable, is not available in version 1.0.x.)}
+
+\item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations \code{N} decreases the
+subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
+rate and the hybridization rates); see Details.}
+
+\item{rhs}{How the right-hand side of the ODE is evaluated (only with the odeint methods): \code{"tables"} (default) builds, for
+every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them;
+\code{"direct"} (new in 1.0.2) computes them from the state itself and stores nothing, and it also carries out the
+transition at the nodes of the network in C++, from a table with one row per configuration of the tracked lineages, so that
+R holds no vector with an element per state (the tables need about 12 to 28 bytes for every state and every term, and R
+vectors per state: gigabytes for networks of 20 tips). Both give the same likelihood (up to the tolerance of the ODE solver).}
 }
 \value{
 The log-likelihood.

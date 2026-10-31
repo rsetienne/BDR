@@ -10,6 +10,33 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// bdr_event_apply
+NumericVector bdr_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, int nmax, NumericVector pars, bool species, IntegerVector Zc, IntegerVector Hpc, IntegerVector Qtc, IntegerVector kind, NumericVector fac, IntegerVector code2, IntegerVector da0, IntegerVector dq, IntegerVector dn0);
+RcppExport SEXP _BDR_bdr_event_apply(SEXP QSEXP, SEXP NRSEXP, SEXP LSEXP, SEXP L2SEXP, SEXP NR2SEXP, SEXP nmaxSEXP, SEXP parsSEXP, SEXP speciesSEXP, SEXP ZcSEXP, SEXP HpcSEXP, SEXP QtcSEXP, SEXP kindSEXP, SEXP facSEXP, SEXP code2SEXP, SEXP da0SEXP, SEXP dqSEXP, SEXP dn0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< int >::type NR(NRSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    Rcpp::traits::input_parameter< int >::type L2(L2SEXP);
+    Rcpp::traits::input_parameter< int >::type NR2(NR2SEXP);
+    Rcpp::traits::input_parameter< int >::type nmax(nmaxSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type pars(parsSEXP);
+    Rcpp::traits::input_parameter< bool >::type species(speciesSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Zc(ZcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Hpc(HpcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Qtc(QtcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type kind(kindSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type fac(facSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type code2(code2SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type da0(da0SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dq(dqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dn0(dn0SEXP);
+    rcpp_result_gen = Rcpp::wrap(bdr_event_apply(Q, NR, L, L2, NR2, nmax, pars, species, Zc, Hpc, Qtc, kind, fac, code2, da0, dq, dn0));
+    return rcpp_result_gen;
+END_RCPP
+}
 // bdr_rhs_create
 SEXP bdr_rhs_create(NumericVector dg, IntegerVector S, NumericVector C);
 RcppExport SEXP _BDR_bdr_rhs_create(SEXP dgSEXP, SEXP SSEXP, SEXP CSEXP) {
@@ -20,6 +47,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< IntegerVector >::type S(SSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type C(CSEXP);
     rcpp_result_gen = Rcpp::wrap(bdr_rhs_create(dg, S, C));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bdr_rhs_direct_create
+SEXP bdr_rhs_direct_create(IntegerVector rad, int L, int nmax, NumericVector pars, bool species);
+RcppExport SEXP _BDR_bdr_rhs_direct_create(SEXP radSEXP, SEXP LSEXP, SEXP nmaxSEXP, SEXP parsSEXP, SEXP speciesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type rad(radSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    Rcpp::traits::input_parameter< int >::type nmax(nmaxSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type pars(parsSEXP);
+    Rcpp::traits::input_parameter< bool >::type species(speciesSEXP);
+    rcpp_result_gen = Rcpp::wrap(bdr_rhs_direct_create(rad, L, nmax, pars, species));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -54,7 +96,9 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_BDR_bdr_event_apply", (DL_FUNC) &_BDR_bdr_event_apply, 17},
     {"_BDR_bdr_rhs_create", (DL_FUNC) &_BDR_bdr_rhs_create, 3},
+    {"_BDR_bdr_rhs_direct_create", (DL_FUNC) &_BDR_bdr_rhs_direct_create, 5},
     {"_BDR_bdr_rhs_eval", (DL_FUNC) &_BDR_bdr_rhs_eval, 2},
     {"_BDR_bdr_integrate_odeint", (DL_FUNC) &_BDR_bdr_integrate_odeint, 7},
     {NULL, NULL, 0}

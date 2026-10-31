@@ -25,6 +25,8 @@ bdr_ML(
   root_state = "all0",
   lineage_types = "exact",
   max_tracked = 10,
+  dd_type = bdr_dd_types,
+  rhs = c("tables", "direct"),
   verbose = FALSE
 )
 }
@@ -104,6 +106,12 @@ see \code{\link{bdr_loglik}}.}
 \item{max_tracked}{The base-2 logarithm of the largest number of configurations of the types of the tracked lineages
 (default 10); see \code{\link{bdr_loglik}}.}
 
+\item{dd_type}{The type of diversity dependence, \code{"population"} (default) or \code{"species"}; see
+\code{\link{bdr_loglik}}.}
+
+\item{rhs}{How the right-hand side of the ODE is evaluated, \code{"tables"} (default) or \code{"direct"} (needs far less memory);
+see \code{\link{bdr_loglik}}.}
+
 \item{verbose}{Print parameters and loglikelihood at each evaluation.
 Default: FALSE.}
 }
@@ -117,9 +125,11 @@ A data.frame with columns:
 }
 \description{
 Computes maximum likelihood estimates of the parameters of the birth-death-reticulation (BDR)
-model of version 1.0.0 for a given phylogenetic network (Section 3 of Etienne & Haegeman, in prep.): completion of
-a speciation (lambda), subdivision (lambda_s, with linear diversity dependence through a carrying capacity K),
-extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h) and introgression (eta_i).
+model of version 1.0.x for a given phylogenetic network (Section 3 of Etienne & Haegeman, in prep.): completion of
+a speciation (lambda), subdivision (lambda_s), extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h)
+and introgression (eta_i), with linear diversity dependence through a carrying capacity K. With
+\code{dd_type = "population"} the number of subpopulations decreases the subdivision rate; with \code{dd_type = "species"} the number
+of species decreases the completion rate and the hybridization rates (see \code{\link{bdr_loglik}}).
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model

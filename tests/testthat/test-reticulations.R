@@ -67,14 +67,6 @@ test_that("the likelihood does not depend on the numbering of the nodes or on th
 
 # ---- simulations: class frequencies against integrals of the likelihood ----------------------------------------------
 
-# the classes ("tips,hyb,intro,subd") of the networks of unconditioned simulations ("ext": a crown lineage has no extant descendants)
-class_keys <- function(pars, age, soc, nsim, seed) {
-  set.seed(seed)
-  vapply(seq_len(nsim), function(i) {
-    net <- sim_extant_net(pars, age, soc)
-    if (is.null(net)) "ext" else paste(net_counts(net), collapse = ",")
-  }, "")
-}
 
 test_that("the likelihood integrated over the times of the nodes is the frequency of the class of networks in simulations", {
   skip_on_cran()

@@ -4,7 +4,7 @@
 \alias{bdr_sim}
 \title{Simulation of the birth-death-reticulation model}
 \usage{
-bdr_sim(pars, age, soc = 2, maxtries = 1e+05)
+bdr_sim(pars, age, soc = 2, maxtries = 1e+05, dd_type = bdr_dd_types)
 }
 \arguments{
 \item{pars}{Vector of 7 or 11 parameters, as in \code{\link{bdr_loglik}}: lambda, lambda_s0, mu, mu_s,
@@ -19,6 +19,10 @@ rates are equal and all introgression rates are equal.}
 \item{maxtries}{Maximum number of attempts to obtain a simulation in which
 the clade survives (for \code{soc = 2}: both crown lineages have extant
 descendants, as in \code{dd_sim}).}
+
+\item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations decreases the
+subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species decreases the completion rate and
+the hybridization rates); see \code{\link{bdr_loglik}}.}
 }
 \value{
 A list of class \code{bdrsim} with elements:
@@ -37,10 +41,11 @@ A list of class \code{bdrsim} with elements:
     whether the event is visible in \code{tes} and in \code{tas}.}
   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
+  \item{dd_type}{the type of diversity dependence that was used}
 }
 \description{
-Forward-in-time (Gillespie) simulation of the birth-death-reticulation model of version 1.0.0, in the style
-of \code{DDD::dd_sim}. The model, the rates and the diversity-dependence are the same as in
+Forward-in-time (Gillespie) simulation of the birth-death-reticulation model of version 1.0.x, in the style
+of \code{DDD::dd_sim}. The model, the rates and the diversity-dependence (\code{dd_type}) are the same as in
 \code{\link{bdr_loglik}}.
 }
 \details{

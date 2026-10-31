@@ -41,8 +41,8 @@ bdr_methods <- c("odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_cash_kar
                  "odeint::bulirsch_stoer", "lsoda", "analytical")
 
 # Generator matrix (dQ/dt = A Q); used with a matrix exponential (methode = "analytical")
-bdr_generator <- function(rad, L, pars, nmax) {
-  tt <- bdr_terms(rad, L, pars, nmax); d <- tt$tb$d
+bdr_generator <- function(rad, L, pars, nmax, dd_type = "population") {
+  tt <- bdr_terms(rad, L, pars, nmax, dd_type); d <- tt$tb$d
   A <- matrix(0, d, d)
   A[cbind(1:d, 1:d)] <- tt$diag
   for (tm in tt$terms) {
@@ -59,8 +59,8 @@ bdr_generator <- function(rad, L, pars, nmax) {
 # row sum.  A state without a source in a term (outside the state space) has the index d + 1, which points to
 # a zero that is appended to the state, and the coefficient 0.  The same vectors dg, S and C are used by the
 # C++ version (bdr_odeint.cpp).
-bdr_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE) {
-  tt <- bdr_terms(rad, L, pars, nmax); d <- tt$tb$d
+bdr_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE, dd_type = "population") {
+  tt <- bdr_terms(rad, L, pars, nmax, dd_type); d <- tt$tb$d
   nt <- length(tt$terms)
   S <- matrix(d + 1L, d, nt); C <- matrix(0, d, nt)
   for (i in seq_len(nt)) {
@@ -78,6 +78,14 @@ bdr_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE) {
          xx <- c(x, 0)
          list(dg * x + rowSums(matrix(C * xx[S], nrow = d)))
        })
+}
+
+# The direct right-hand side (rhs = "direct", new in 1.0.2): the same equation, evaluated without the tables S and C (see
+# bdr_odeint.cpp); the index and the coefficient of every term are computed from the state itself.  Only the odeint methods
+# can use it.  bdr_state_dim() gives the number of states without building the state table.
+bdr_rhs_setup_direct <- function(rad, L, pars, nmax, dd_type = "population") {
+  list(d = bdr_state_dim(rad, L, nmax),
+       ptr = bdr_rhs_direct_create(as.integer(rad), as.integer(L), as.integer(nmax), bdr_pars11(pars), dd_type == "species"))
 }
 
 # Propagate Q over a time dt.  op is a generator matrix (methode = "analytical") or the result of
@@ -211,7 +219,9 @@ bdr_plan <- function(prep) {
 #' @return The log-likelihood.
 #' @keywords internal
 bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "all0", methode = bdr_methods[1],
-                           lineage_types = "exact") {
+                           lineage_types = "exact", dd_type = "population", rhs = "tables") {
+  dd_type <- bdr_check_dd_type(dd_type)
+  rhs <- match.arg(rhs, c("tables", "direct"))
   methode <- match.arg(methode, bdr_methods)
   lineage_types <- match.arg(lineage_types, c("exact", "pooled"))
   nmax    <- as.integer(round(pars2[1]))
@@ -224,6 +234,7 @@ bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
   maxtrk <- if (length(pars2) >= 7 && !is.na(pars2[7])) as.integer(round(pars2[7])) else 10L   # cost limit (bits)
   if (!bdr_pars_ok(pars1)) return(-Inf)
   if (lineage_types == "pooled") stop("lineage_types = \"pooled\" is not available in this version")
+  if (rhs == "direct" && !startsWith(methode, "odeint::")) stop("rhs = \"direct\" needs one of the odeint methods (methode = \"odeint::...\")")
   prep <- bdr_net_prepare(net)
   plan <- bdr_plan(prep)
   if (plan$max_conf > 2^maxtrk) {
@@ -233,8 +244,9 @@ bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
   genv <- new.env()
   gen <- function(rad, L) {
     key <- paste(paste(rad, collapse = ""), L)
-    if (is.null(genv[[key]])) genv[[key]] <- if (methode == "analytical") bdr_generator(rad, L, pars1, nmax) else
-      bdr_rhs_setup(rad, L, pars1, nmax, cpp = startsWith(methode, "odeint::"))
+    if (is.null(genv[[key]])) genv[[key]] <- if (rhs == "direct") bdr_rhs_setup_direct(rad, L, pars1, nmax, dd_type) else
+      if (methode == "analytical") bdr_generator(rad, L, pars1, nmax, dd_type) else
+      bdr_rhs_setup(rad, L, pars1, nmax, cpp = startsWith(methode, "odeint::"), dd_type = dd_type)
     genv[[key]]
   }
   radof <- function(ents) vapply(ents, function(e) if (length(e) == 1) 2L else 5L, 1L)
@@ -256,7 +268,8 @@ bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
 
   for (ev in prep$events) {
     Q <- bdr_propagate(Q, gen(radof(ents), L), tprev - ev$age, atol, rtol, methode)
-    res <- bdr_event(ev, Q, ents, L, pars1, nmax, prep$ebound)
+    res <- if (rhs == "direct") bdr_event_direct(ev, Q, ents, L, pars1, nmax, prep$ebound, dd_type) else
+      bdr_event(ev, Q, ents, L, pars1, nmax, prep$ebound, dd_type)
     Q <- res$Q; ents <- res$ents; L <- res$L
     total <- sum(Q)
     if (!is.finite(total) || total <= 0) return(-Inf)
@@ -278,7 +291,8 @@ bdr_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
   ll <- loglik + log(p_final) - lgamma(S + mm + 1) + lgamma(S + 1) + lgamma(mm + 1)
   if (cond %in% 1:2) {
     # conditioning (see bdr_cond.R): divide by the probability of the conditioning event
-    lnorm <- bdr_cond_logprob(pars1, prep$age, prep$kinit, S, mm, nmaxc, cond, root_state, atol, rtol, methode = methode)
+    lnorm <- bdr_cond_logprob(pars1, prep$age, prep$kinit, S, mm, nmaxc, cond, root_state, atol, rtol, methode = methode,
+                              dd_type = dd_type)
     if (!is.finite(lnorm)) return(-Inf)
     ll <- ll - lnorm
   }
