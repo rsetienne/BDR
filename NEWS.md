@@ -1,3 +1,21 @@
+# BDR 1.0.4
+
+* **The simulator is written in C++** (`src/bdr_sim.cpp`). `bdr_sim()` uses it by default (`engine = "cpp"`); the R version is still there
+  (`engine = "R"`) as the reference for the tests. It simulates the same process but does not give the same network for the same seed.
+  Measured, per simulated network (same parameters, 2 CPU cores): the internal fast path `bdr_sim_tes()` takes 0.9 to 1.7 ms; the R simulator takes
+  4 ms for a network of about 8 tips, 40 to 95 ms for 15 to 40 species and 400 to 650 ms for about 150 species, so the fast path is 5 times
+  (smallest networks) to 400 times (largest) faster. `bdr_sim()` itself, which also builds the tables of species, events and reticulations in R,
+  is only 1 to 8 times faster than before, because that part is still R code. A network with 900 tips and 800 reticulation nodes takes about 10 ms
+  in the fast path. Two lists keep the 0-species and the 1-species, so that picking, adding and removing a species takes constant time.
+* **Pruning to the observed network in C++** (`bdr_make_net()`, `engine = "cpp"`), and a vectorized table of the reticulation nodes
+  (`bdr_retic_table()`; the loop version is `bdr_retic_table_R()`). The tables are identical to those of the R versions (tested on 1,554 graphs).
+* **Internal fast path** `bdr_sim_tes()`: simulates until the clade survives and returns only the network of the sampled extant species and the
+  numbers of hybridizations and introgressions in the history (all and visible); no table of species, no log of events, no network of all lineages.
+  It has a time limit (seconds). It is meant for simulation-based inference.
+* **Tests.** The full test suite of 1.0.3 passes with the C++ simulator. New: `test-simulator-cpp.R` (pruning, tables, reproducibility, the
+  fast path, and the numbers of species of the C++ and R simulators against each other and against the chain of the numbers of 0- and 1-species).
+* The model, the likelihood and all results of `bdr_loglik()` and `bdr_ML()` are unchanged.
+
 # BDR 1.0.3
 
 * **Change of the model `dd_type = "species"`.** In 1.0.2 the hybridization rate of every pair of species was multiplied by

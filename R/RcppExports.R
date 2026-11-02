@@ -21,3 +21,15 @@ bdr_integrate_odeint <- function(ptr, ry, t0, t1, atol, rtol, stepper) {
     .Call(`_BDR_bdr_integrate_odeint`, ptr, ry, t0, t1, atol, rtol, stepper)
 }
 
+bdr_sim_graph_cpp <- function(pars11, age, soc, species_dd, time_limit, log_events) {
+    .Call(`_BDR_bdr_sim_graph_cpp`, pars11, age, soc, species_dd, time_limit, log_events)
+}
+
+bdr_make_net_cpp <- function(ntype, ef, et, extant_only) {
+    .Call(`_BDR_bdr_make_net_cpp`, ntype, ef, et, extant_only)
+}
+
+bdr_sim_tes_cpp <- function(pars11, age, soc, species_dd, maxtries, time_limit) {
+    .Call(`_BDR_bdr_sim_tes_cpp`, pars11, age, soc, species_dd, maxtries, time_limit)
+}
+

@@ -4,7 +4,7 @@
 \alias{bdr_sim}
 \title{Simulation of the birth-death-reticulation model}
 \usage{
-bdr_sim(pars, age, soc = 2, maxtries = 1e+05, dd_type = bdr_dd_types)
+bdr_sim(pars, age, soc = 2, maxtries = 1e+05, dd_type = bdr_dd_types, engine = c("cpp", "R"))
 }
 \arguments{
 \item{pars}{Vector of 7 or 11 parameters, as in \code{\link{bdr_loglik}}: lambda, lambda_s0, mu, mu_s,
@@ -23,6 +23,9 @@ descendants, as in \code{dd_sim}).}
 \item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations decreases the
 subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species decreases the completion rate and
 the rate of the hybridization of two 1-species); see \code{\link{bdr_loglik}}.}
+
+\item{engine}{\code{"cpp"} (default): the simulation is done in C++ (fast); \code{"R"}: the R implementation (slow; it is the reference of the
+tests). They simulate the same process but do not give the same network for the same seed.}
 }
 \value{
 A list of class \code{bdrsim} with elements:
