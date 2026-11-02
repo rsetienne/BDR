@@ -1,3 +1,19 @@
+# BDR 1.0.3
+
+* **Change of the model `dd_type = "species"`.** In 1.0.2 the hybridization rate of every pair of species was multiplied by
+  `f(N) = max(0, 1 - N/K)` (`N` = number of species). Now only the hybridization that **increases** the number of species depends on `N`:
+  the hybridization of two 1-species (type 11), `eta_h_11(N) = eta_h f(N)`. The hybridization of a 0-species with a 1-species (type 01, the
+  number of species stays the same) and of two 0-species (type 00, the number of species decreases by one) have the constant rates
+  `eta_h_01` and `eta_h_00`. The completion of a speciation is still `lambda(N) = lambda f(N)`; the subdivision rate `lambda_s0`, the loss of a
+  subpopulation `mu_s`, the extinction rate `mu` and the three introgression rates are constant, as before. Because only events that
+  increase the number of species need `N < K`, the number of species still cannot exceed `K`, and the truncation
+  `nmax = ceiling(K) - 1` is still exact.
+* **What changed inside.** `bdr_rates_vec()` (R), the right-hand side `bdr_rhs_direct` and the node transition `bdr_event_apply()` (C++).
+  The `rhs = "tables"` method uses `bdr_rates_vec()` and so follows the new rule automatically.
+* **`dd_type = "population"` is unchanged**: the log-likelihoods and the simulated networks are identical to those of 1.0.1 and 1.0.2.
+* **Tests.** `test-species-dd.R`: the test of the rates now expects the new rule (`eh11 = eta_h_11 f`, `eh01` and `eh00` constant); the
+  tests against independent chains of the number of species use the same rates function, so they check the new rule too.
+
 # BDR 1.0.2
 
 * **New argument `dd_type`** in `bdr_sim()`, `bdr_loglik()` and `bdr_ML()` (and in the internal `bdr_loglik_net()`): the type of diversity

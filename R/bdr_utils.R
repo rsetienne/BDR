@@ -21,10 +21,14 @@
 # THE RATES AND THE TYPE OF DIVERSITY DEPENDENCE (argument dd_type, new in version 1.0.2).  Let f(N) = max(0, 1 - N / K).
 #   dd_type = "population"  (the model of 1.0.0 and 1.0.1)  N is the number of SUBPOPULATIONS of all species (a 0-species has
 #                           one, a 1-species has two).  Only the subdivision depends on N: lambda_s(N) = lambda_s0 f(N).
-#   dd_type = "species"     N is the number of SPECIES of all species (0-species and 1-species count one each).  The rates of
-#                           the events that create a species depend on N: the completion of a speciation lambda(N) =
-#                           lambda f(N) and the hybridization eta_h_ab(N) = eta_h_ab f(N) (all three types).  The subdivision
-#                           rate lambda_0s and all the other rates are constant.
+#   dd_type = "species"     N is the number of SPECIES of all species (0-species and 1-species count one each).  Only the
+#                           events that INCREASE the number of species depend on N: the completion of a speciation
+#                           lambda(N) = lambda f(N) (a 1-species becomes two species) and the hybridization of two 1-species
+#                           eta_h_11(N) = eta_h_11 f(N) (two species and the hybrid: the number of species increases by one).
+#                           The hybridization of two 0-species (the number decreases by one) and of a 0- and a 1-species (the
+#                           number stays the same) are constant, and so are the subdivision rate lambda_s0, the loss of a
+#                           subpopulation, the extinction and the three introgression rates.  (Version 1.0.2 multiplied all
+#                           three hybridization rates by f(N); that was changed in 1.0.3.)
 # The number that is passed as N to bdr_rates_vec must be the number that belongs to dd_type (see bdr_dd_count).
 
 # The full vector of 11 parameters (a vector of 7 is expanded: the three hybridization rates and the three
@@ -62,13 +66,14 @@ bdr_dd_count <- function(dd_type, n0, n1) if (dd_type == "species") n0 + n1 else
 
 # The rates at N (N may be a vector).  N is the number of subpopulations (dd_type = "population") or of species
 # (dd_type = "species").  With "population" only the subdivision rate is a vector (it depends on N) and the other rates
-# are constants; with "species" the completion and the three hybridization rates are vectors and the other rates are constants.
+# are constants; with "species" the completion rate and the rate of the hybridization of two 1-species are vectors (they
+# increase the number of species) and the other rates are constants.
 bdr_rates_vec <- function(pars, N, dd_type = "population") {
   pars <- bdr_pars11(pars)
   f <- pmax(0, 1 - N / pars[7])
   if (dd_type == "species") {
     list(ls = pars[2], lam = pars[1] * f, mu = pars[3], mus = pars[4],
-         eh11 = pars[5] * f, eh01 = pars[8] * f, eh00 = pars[9] * f,
+         eh11 = pars[5] * f, eh01 = pars[8], eh00 = pars[9],
          ei11 = pars[6], ei01 = pars[10], ei00 = pars[11])
   } else {
     list(ls = pars[2] * f, lam = pars[1], mu = pars[3], mus = pars[4],

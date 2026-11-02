@@ -47,11 +47,13 @@
 #' With \code{dd_type = "population"} (the default) \code{N} is the number of \emph{subpopulations} of all species (a 0-species has
 #' one, a 1-species two) and only the subdivision rate depends on it: \code{lambda_s(N) = lambda_s0 f(N)}. With
 #' \code{dd_type = "species"} \code{N} is the number of \emph{species} of all species (0-species and 1-species count one each,
-#' seen and unseen, extant at that moment) and only the rates of the events that create a species depend on it: the completion of a
-#' speciation, \code{lambda(N) = lambda f(N)}, and the hybridization of every pair of species,
-#' \code{eta_h(N) = eta_h f(N)} (for all three types of pair). The subdivision rate \code{lambda_s0}, the loss of a subpopulation
-#' \code{mu_s}, the extinction rate \code{mu} and the introgression rates do not depend on diversity. Under
-#' \code{dd_type = "species"} the number of species cannot exceed \code{K}, whatever the number of subpopulations.
+#' seen and unseen, extant at that moment) and only the events that \emph{increase} the number of species depend on it: the completion
+#' of a speciation, \code{lambda(N) = lambda f(N)}, and the hybridization of two 1-species (the two parents continue as 0-species and
+#' the hybrid is new), \code{eta_h_11(N) = eta_h_11 f(N)}. The hybridization of two 0-species (the number of species decreases by one)
+#' and of a 0-species and a 1-species (the number stays the same) are constant, as are the subdivision rate \code{lambda_s0}, the
+#' loss of a subpopulation \code{mu_s}, the extinction rate \code{mu} and the introgression rates. (Version 1.0.2 multiplied all
+#' three hybridization rates by \code{f(N)}.) Under \code{dd_type = "species"} the number of species cannot exceed \code{K}, whatever
+#' the number of subpopulations.
 #'
 #' @param pars1 Numeric vector of 7 or 11 model parameters:
 #'   \cr \code{pars1[1]} = lambda, completion rate of a speciation (of a 1-species; constant)
@@ -119,7 +121,7 @@
 #'   vectors per state: gigabytes for networks of 20 tips). Both give the same likelihood (up to the tolerance of the ODE solver).
 #' @param dd_type The type of diversity dependence: \code{"population"} (default; the number of subpopulations \code{N} decreases the
 #'   subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
-#'   rate and the hybridization rates); see Details.
+#'   rate and the rate of the hybridization of two 1-species); see Details.
 #' @return The log-likelihood (a single numeric value; \code{-Inf} if the
 #'   parameters are invalid or the network has zero likelihood). The likelihood is the
 #'   density of one labeled configuration of the network (as in DDD, where the

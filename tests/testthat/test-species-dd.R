@@ -1,6 +1,7 @@
-# The two types of diversity dependence (dd_type, new in version 1.0.2)
+# The two types of diversity dependence (dd_type, new in version 1.0.2; the hybridization rule changed in 1.0.3)
 #   "population"  N = number of subpopulations; only the subdivision depends on N   (the model of 1.0.0 and 1.0.1)
-#   "species"     N = number of species;        the completion and the hybridization (all three types) depend on N
+#   "species"     N = number of species;        the events that increase the number of species depend on N: the completion and
+#                                              the hybridization of two 1-species (the other two hybridizations and all else are constant)
 # The references of these tests are independent of the master equation of the likelihood: the chains of the numbers of
 # species, and the Gillespie simulator.
 
@@ -16,7 +17,8 @@ test_that("the rates of the two types of diversity dependence", {
   expect_equal(rs$ls, 1.5)                                          # the subdivision does not depend on N
   expect_equal(rs$lam, 0.5 * f)                                      # the completion does
   expect_equal(c(rs$mu, rs$mus), c(0.1, 0.2))                       # extinction and loss do not
-  expect_equal(rs$eh11, 0.3 * f); expect_equal(rs$eh01, 0.11 * f); expect_equal(rs$eh00, 0.12 * f)   # the hybridizations do
+  expect_equal(rs$eh11, 0.3 * f)                                    # the hybridization of two 1-species increases the number of species: it depends on N
+  expect_equal(rs$eh01, 0.11); expect_equal(rs$eh00, 0.12)   # the 0 x 1 (number stays) and 0 x 0 (decreases) do not, also above K
   expect_equal(c(rs$ei11, rs$ei01, rs$ei00), c(0.4, 0.13, 0.14))   # the introgressions do not
   expect_equal(bdr_dd_count("population", 3, 2), 7)
   expect_equal(bdr_dd_count("species", 3, 2), 5)

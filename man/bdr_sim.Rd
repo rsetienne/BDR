@@ -22,7 +22,7 @@ descendants, as in \code{dd_sim}).}
 
 \item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations decreases the
 subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species decreases the completion rate and
-the hybridization rates); see \code{\link{bdr_loglik}}.}
+the rate of the hybridization of two 1-species); see \code{\link{bdr_loglik}}.}
 }
 \value{
 A list of class \code{bdrsim} with elements:

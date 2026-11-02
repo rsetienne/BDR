@@ -194,7 +194,7 @@ public:
           const double f = std::max(0.0, 1.0 - N / K);
           const double ls = species ? ls0 : ls0 * f;
           const double lamN = species ? lam * f : lam;
-          const double h11 = species ? eh11 * f : eh11, h01 = species ? eh01 * f : eh01, h00 = species ? eh00 * f : eh00;
+          const double h11 = species ? eh11 * f : eh11, h01 = eh01, h00 = eh00;       // only the 1 x 1 hybridization increases the number of species
           // the total rate of leaving the state (the diagonal)
           const double diag = -(ls * s0 + (mus + lamN) * s1 + mu * (s0 + s1) + h00 * ch2(s0) + h01 * s0 * s1 + h11 * ch2(s1) + visint);
           out[base + p] += diag * xs;
@@ -329,8 +329,8 @@ NumericVector bdr_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, i
         double rate;
         switch (kd) {
           case 1: rate = species ? ls0 : ls0 * f; break;
-          case 2: rate = species ? eh00 * f : eh00; break;
-          case 3: rate = species ? eh01 * f : eh01; break;
+          case 2: rate = eh00; break;                                   // constants: they do not increase the number of species
+          case 3: rate = eh01; break;
           case 4: rate = species ? eh11 * f : eh11; break;
           case 5: rate = ei00; break;
           case 6: rate = ei01; break;

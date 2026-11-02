@@ -129,7 +129,7 @@ model of version 1.0.x for a given phylogenetic network (Section 3 of Etienne & 
 a speciation (lambda), subdivision (lambda_s), extinction (mu), loss of a subpopulation (mu_s), hybridization (eta_h)
 and introgression (eta_i), with linear diversity dependence through a carrying capacity K. With
 \code{dd_type = "population"} the number of subpopulations decreases the subdivision rate; with \code{dd_type = "species"} the number
-of species decreases the completion rate and the hybridization rates (see \code{\link{bdr_loglik}}).
+of species decreases the completion rate and the rate of the hybridization of two 1-species (see \code{\link{bdr_loglik}}).
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model

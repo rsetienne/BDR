@@ -6,7 +6,8 @@
 # model, independently of the likelihood.
 #
 # EVENTS (rates as in bdr_pars11 / bdr_rates_vec; dd_type = "population": N = number of subpopulations of all species and only the
-# subdivision depends on N; dd_type = "species": N = number of species and the completion and the hybridization depend on N)
+# subdivision depends on N; dd_type = "species": N = number of species and the completion and the hybridization of two 1-species
+# depend on N: the events that increase the number of species)
 #   subdivision of a 0-species   lambda_s(N) = lambda_s0 max(0, 1 - N/K)   0 -> 1: the lineage of its
 #                                subpopulation ends in a NODE and two new subpopulation lineages begin
 #   loss of a subpopulation      mu_s per 1-species: one of the two lineages ends, 1 -> 0
@@ -294,7 +295,7 @@ bdr_retic_table <- function(net) {
 #'   \code{dd_sim}; 1: start with a single species at the stem age.
 #' @param dd_type The type of diversity dependence: \code{"population"} (default; the number of subpopulations decreases the
 #'   subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species decreases the completion rate and
-#'   the hybridization rates); see \code{\link{bdr_loglik}}.
+#'   the rate of the hybridization of two 1-species); see \code{\link{bdr_loglik}}.
 #' @param maxtries Maximum number of attempts to obtain a simulation in which
 #'   the clade survives (for \code{soc = 2}: both crown lineages have extant
 #'   descendants, as in \code{dd_sim}).

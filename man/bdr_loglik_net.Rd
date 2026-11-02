@@ -84,7 +84,7 @@ lineages as exchangeable, is not available in version 1.0.x.)}
 
 \item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations \code{N} decreases the
 subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
-rate and the hybridization rates); see Details.}
+rate and the rate of the hybridization of two 1-species); see Details.}
 
 \item{rhs}{How the right-hand side of the ODE is evaluated (only with the odeint methods): \code{"tables"} (default) builds, for
 every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them;

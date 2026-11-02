@@ -84,7 +84,7 @@ lineages as exchangeable, is not available in version 1.0.x.)}
 
 \item{dd_type}{The type of diversity dependence: \code{"population"} (default; the number of subpopulations \code{N} decreases the
 subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
-rate and the hybridization rates); see Details.}
+rate and the rate of the hybridization of two 1-species); see Details.}
 
 \item{rhs}{How the right-hand side of the ODE is evaluated (only with the odeint methods): \code{"tables"} (default) builds, for
 every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them;
@@ -141,11 +141,13 @@ configurations; default 10).
 With \code{dd_type = "population"} (the default) \code{N} is the number of \emph{subpopulations} of all species (a 0-species has
 one, a 1-species two) and only the subdivision rate depends on it: \code{lambda_s(N) = lambda_s0 f(N)}. With
 \code{dd_type = "species"} \code{N} is the number of \emph{species} of all species (0-species and 1-species count one each,
-seen and unseen, extant at that moment) and only the rates of the events that create a species depend on it: the completion of a
-speciation, \code{lambda(N) = lambda f(N)}, and the hybridization of every pair of species,
-\code{eta_h(N) = eta_h f(N)} (for all three types of pair). The subdivision rate \code{lambda_s0}, the loss of a subpopulation
-\code{mu_s}, the extinction rate \code{mu} and the introgression rates do not depend on diversity. Under
-\code{dd_type = "species"} the number of species cannot exceed \code{K}, whatever the number of subpopulations.
+seen and unseen, extant at that moment) and only the events that \emph{increase} the number of species depend on it: the completion
+of a speciation, \code{lambda(N) = lambda f(N)}, and the hybridization of two 1-species (the two parents continue as 0-species and
+the hybrid is new), \code{eta_h_11(N) = eta_h_11 f(N)}. The hybridization of two 0-species (the number of species decreases by one)
+and of a 0-species and a 1-species (the number stays the same) are constant, as are the subdivision rate \code{lambda_s0}, the
+loss of a subpopulation \code{mu_s}, the extinction rate \code{mu} and the introgression rates. (Version 1.0.2 multiplied all
+three hybridization rates by \code{f(N)}.) Under \code{dd_type = "species"} the number of species cannot exceed \code{K}, whatever
+the number of subpopulations.
 }
 \references{
 Etienne, R.S. & B. Haegeman. Birth-death-reticulation model
