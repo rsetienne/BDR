@@ -1,0 +1,243 @@
+# bdr_nn.R
+#
+# BDR_NN: neural posterior estimation of the parameters of the diversity-dependent birth-death-reticulation model from one network
+# (design document BDR_NN_design.md).  Everything that a USER needs is written in base R: the trained network is read from a model file
+# (an .rds made by bdr_nn_build_model() from the files that the Python training script writes) and evaluated with matrix algebra.
+#
+# The network (Python training, bdr_nn_forward() here): input = 69 standardized summary numbers (bdr_nn_features());
+#   4 layers of 256 units, SiLU activation; output = a mixture of M = 8 multivariate normal distributions on the 7 transformed parameters:
+#   for every component a weight (log-softmax of M numbers), a mean (D), the diagonal (D, softplus + 1e-3) and the strict lower triangle
+#   (D(D-1)/2, row by row) of the Cholesky factor L of the PRECISION matrix P = L L^T.  An ensemble of members is an equal mixture.
+#
+# The scale of the parameters (7 numbers, all per crown age): theta = (rate1, rate2, mu, mu_s, eta_tilde_h, eta_tilde_i, K) with
+#   rate1 = completion rate (lambda_0 in the species model, lambda in the population model),
+#   rate2 = subdivision rate (lambda_s in the species model, lambda_s0 in the population model),
+#   eta_tilde = eta * K.  The prior is log-uniform on the ranges below; K lies between max(10, S - 1) and 1000 (S = number of tips: the
+#   number of species or subpopulations can exceed K by less than one, because it is an integer).  Each log10(theta) is put as a fraction
+#   u of its range and z = log(u / (1 - u)).
+
+bdr_nn_dd_names <- list(species    = c("lambda_0", "lambda_s", "mu", "mu_s", "eta_h", "eta_i", "K"),
+                        population = c("lambda", "lambda_s0", "mu", "mu_s", "eta_h", "eta_i", "K"))
+bdr_nn_par_names <- c("rate1", "rate2", "mu", "mu_s", "eta_tilde_h", "eta_tilde_i", "K")
+bdr_nn_prior_lo <- c(-1, 0, -2, -2, -3, -3, 1)          # log10 of the lower edges (the last one is replaced by log10(max(10, S - 1)))
+bdr_nn_prior_hi <- c(2, 3, 1, 2, 1, 1, 3)
+bdr_nn_min_tips <- 8L; bdr_nn_max_tips <- 1000L
+
+# edges (log10) of the prior ranges for networks with S tips: 7 x length(S) matrix (lower, upper)
+bdr_nn_edges <- function(S) {
+  lo <- matrix(bdr_nn_prior_lo, 7, length(S)); lo[7, ] <- log10(pmax(10, S - 1))
+  list(lo = lo, hi = matrix(bdr_nn_prior_hi, 7, length(S)))
+}
+
+# theta (n x 7, on the natural scale) -> z (n x 7) for networks with S tips (S has length n)
+bdr_nn_to_z <- function(theta, S) {
+  theta <- matrix(theta, ncol = 7); e <- bdr_nn_edges(rep_len(S, nrow(theta)))
+  u <- (log10(theta) - t(e$lo)) / (t(e$hi) - t(e$lo)); u <- pmin(pmax(u, 1e-7), 1 - 1e-7)
+  z <- log(u / (1 - u)); colnames(z) <- bdr_nn_par_names; z
+}
+# z (n x 7) -> theta (n x 7) for ONE network with S tips
+bdr_nn_from_z <- function(z, S) {
+  z <- matrix(z, ncol = 7); e <- bdr_nn_edges(S); u <- stats::plogis(z)
+  th <- 10^(matrix(e$lo[, 1], nrow(z), 7, byrow = TRUE) + u * matrix(e$hi[, 1] - e$lo[, 1], nrow(z), 7, byrow = TRUE))
+  colnames(th) <- bdr_nn_par_names; th
+}
+
+# ---- reading the weights written by the Python training script ---------------------------------------------------------------
+bdr_nn_read_member <- function(dir) {
+  man <- utils::read.table(file.path(dir, "manifest.txt"), stringsAsFactors = FALSE, fill = TRUE)
+  con <- file(file.path(dir, "weights.bin"), "rb"); on.exit(close(con))
+  lay <- man[grepl("^(body|head)", man$V1), ]; L <- list()
+  for (i in seq_len(nrow(lay))) {
+    o <- lay$V2[i]; n <- lay$V3[i]
+    W <- matrix(readBin(con, "numeric", o * n, size = 4), o, n, byrow = TRUE); b <- readBin(con, "numeric", o, size = 4)
+    L[[i]] <- list(W = W, b = b)
+  }
+  list(layers = L, D = man$V2[man$V1 == "D"], M = man$V2[man$V1 == "M"])
+}
+bdr_nn_read_f32 <- function(file) { n <- file.size(file) / 4; readBin(file, "numeric", n, size = 4) }
+
+# ---- the forward pass (X: n x 69 matrix of STANDARDIZED features) -------------------------------------------------------------
+bdr_nn_forward <- function(m, X) {
+  H <- X; nl <- length(m$layers)
+  for (i in seq_len(nl - 1)) { H <- tcrossprod(H, m$layers[[i]]$W) + rep(m$layers[[i]]$b, each = nrow(H)); H <- H / (1 + exp(-H)) }   # SiLU
+  O <- tcrossprod(H, m$layers[[nl]]$W) + rep(m$layers[[nl]]$b, each = nrow(H))
+  D <- m$D; M <- m$M; n <- nrow(X)
+  lw <- O[, 1:M, drop = FALSE]; mx <- apply(lw, 1, max); lw <- lw - (mx + log(rowSums(exp(lw - mx))))              # log-softmax
+  # PyTorch reshape(n, M, k) is row-major (column = m * k + j); R arrays are column-major: build (n, k, M) and swap
+  rs <- function(cols, k) aperm(array(O[, cols], c(n, k, M)), c(1, 3, 2))
+  sp <- function(x) ifelse(x > 20, x, log1p(exp(x)))
+  list(lw = lw, mu = rs(M + 1:(M * D), D), dg = sp(rs(M + M * D + 1:(M * D), D)) + 1e-3,
+       off = rs(M + 2 * M * D + 1:(M * D * (D - 1) / 2), D * (D - 1) / 2))
+}
+bdr_nn_tri <- function(D) list(i = unlist(lapply(2:D, function(i) rep(i, i - 1))), j = unlist(lapply(2:D, function(i) seq_len(i - 1))))   # numpy tril_indices(D, -1)
+
+# log density of the mixture of one member at (x, z): both standardized (n rows)
+bdr_nn_logp <- function(m, X, Z) {
+  p <- bdr_nn_forward(m, X); D <- m$D; M <- m$M; n <- nrow(X); tri <- bdr_nn_tri(D)
+  lg <- matrix(0, n, M)
+  for (k in seq_len(M)) {
+    r <- Z - p$mu[, k, ]; y <- r * p$dg[, k, ]                                   # (L^T r)_j = L_jj r_j + sum_{i > j} L_ij r_i
+    for (q in seq_along(tri$i)) y[, tri$j[q]] <- y[, tri$j[q]] + p$off[, k, q] * r[, tri$i[q]]
+    lg[, k] <- -0.5 * D * log(2 * pi) + rowSums(log(p$dg[, k, ])) - 0.5 * rowSums(y^2)
+  }
+  a <- p$lw + lg; mx <- apply(a, 1, max); mx + log(rowSums(exp(a - mx)))
+}
+
+# n draws (standardized z scale) from the equal mixture of members, for network i of the forward-pass results fw (a list, one per member)
+bdr_nn_sample_i <- function(fw, i, n, D = 7) {
+  tri <- bdr_nn_tri(D); nm <- length(fw); Zs <- matrix(0, n, D); who <- sample.int(nm, n, replace = TRUE); pos <- 1L
+  for (k in seq_len(nm)) {
+    nk <- sum(who == k); if (nk == 0) next
+    p <- fw[[k]]; comp <- sample.int(ncol(p$lw), nk, replace = TRUE, prob = exp(p$lw[i, ])); out <- matrix(0, nk, D)
+    for (c in unique(comp)) {
+      id <- which(comp == c); L <- diag(p$dg[i, c, ], D); L[cbind(tri$i, tri$j)] <- p$off[i, c, ]
+      out[id, ] <- t(p$mu[i, c, ] + backsolve(t(L), matrix(stats::rnorm(D * length(id)), D)))                  # L^T y = eps
+    }
+    Zs[pos:(pos + nk - 1), ] <- out; pos <- pos + nk
+  }
+  Zs[sample.int(n), , drop = FALSE]
+}
+
+# ---- the model file ------------------------------------------------------------------------------------------------------------
+#' Build the model file of BDR_NN from the output of the Python training script
+#'
+#' Not needed by users of \code{BDR_NN}. \code{dir} holds the standardization files and the member directories written by \code{train_mdn.py};
+#' \code{ref} is the matrix (n x 69) of the (raw) features of the training networks, used for the warnings about networks outside the training range.
+#' @keywords internal
+bdr_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL) {
+  members <- list.files(dir, "^member[0-9]+$", full.names = TRUE); members <- members[order(as.integer(sub("member", "", basename(members))))]
+  mem <- lapply(members, bdr_nn_read_member)
+  x_mean <- bdr_nn_read_f32(file.path(dir, "x_mean.bin")); x_sd <- bdr_nn_read_f32(file.path(dir, "x_sd.bin"))
+  z_mean <- bdr_nn_read_f32(file.path(dir, "z_mean.bin")); z_sd <- bdr_nn_read_f32(file.path(dir, "z_sd.bin"))
+  Xs <- sweep(sweep(ref, 2, x_mean), 2, x_sd, "/"); ev <- eigen(stats::cov(Xs), symmetric = TRUE)
+  keep <- ev$values > 1e-8 * max(ev$values); V <- ev$vectors[, keep, drop = FALSE]; lam <- ev$values[keep]
+  d2 <- rowSums((Xs %*% V)^2 %*% diag(1 / lam, length(lam)))
+  model <- list(version = 1L, dd_type = dd_type, feature_names = bdr_nn_feature_names(), x_mean = x_mean, x_sd = x_sd, z_mean = z_mean, z_sd = z_sd,
+                members = mem, ref = list(min = apply(ref, 2, min), max = apply(ref, 2, max), V = V, lam = lam, thr = unname(stats::quantile(d2, 0.999)), n = nrow(ref)),
+                info = utils::modifyList(list(created = as.character(Sys.time()), package_version = as.character(utils::packageVersion("BDR"))), info))
+  class(model) <- "bdr_nn_model"
+  if (!is.null(file)) saveRDS(model, file, compress = "xz")
+  model
+}
+bdr_nn_load_model <- function(model, dd_type) {
+  if (is.null(model)) {
+    model <- system.file("extdata", paste0("BDR_NN_", dd_type, ".rds"), package = "BDR")
+    if (!nzchar(model)) stop("No trained model for dd_type = '", dd_type, "' is installed with the package. Give the model file with the argument 'model'.")
+  }
+  if (is.character(model)) { if (!file.exists(model)) stop("model file not found: ", model); model <- readRDS(model) }
+  if (!inherits(model, "bdr_nn_model")) stop("'model' is not a BDR_NN model (see bdr_nn_build_model)")
+  if (model$dd_type != dd_type) stop("the model was trained for dd_type = '", model$dd_type, "', not '", dd_type, "'")
+  model
+}
+
+# posterior draws for networks given their raw features F (n x 69) and numbers of tips S: a list with one (n_draws x 7) matrix per network, natural scale per crown age
+bdr_nn_posterior <- function(model, F, S, n_draws = 1000) {
+  F <- matrix(F, ncol = 69); Xs <- sweep(sweep(F, 2, model$x_mean), 2, model$x_sd, "/")
+  fw <- lapply(model$members, function(m) bdr_nn_forward(m, Xs))
+  lapply(seq_len(nrow(F)), function(i) {
+    zs <- bdr_nn_sample_i(fw, i, n_draws, D = 7)
+    bdr_nn_from_z(sweep(sweep(zs, 2, model$z_sd, "*"), 2, model$z_mean, "+"), S[i])
+  })
+}
+
+#' Neural posterior estimation of the parameters of the birth-death-reticulation model
+#'
+#' Estimates the parameters of the diversity-dependent birth-death-reticulation model from one phylogenetic network with a trained neural
+#' network (neural posterior estimation, see the design document of BDR_NN). The answer is a posterior distribution, not one number per parameter.
+#' It is computed in a fraction of a second whatever the size of the network, by base R code that reads the trained weights from a model file.
+#'
+#' @param net A network of class \code{bdrnet} (for instance \code{bdr_sim(...)$tes}), a character string or file with an Extended Newick network,
+#'   or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips; all extant species must be in it.
+#' @param dd_type \code{"species"} or \code{"population"}: the model, as in \code{\link{bdr_loglik}}. A separately trained network exists for each.
+#' @param crown_age Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
+#'   (the first divided by \code{crown_age}); K is not changed.
+#' @param model The trained model: a file (.rds) or a model object. Default: the model of the package (installed in \code{extdata}) if there is one.
+#' @param n_draws Number of posterior draws.
+#' @param level Credible level of the intervals (default 0.95).
+#' @param seed Optional seed of the random number generator.
+#' @param check Give warnings if the network or the posterior is outside what the training covers.
+#' @return An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
+#'   \code{draws} (posterior draws per crown age), \code{features} (the 69 numbers), \code{warnings}, and information on the input.
+#' @details The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
+#'   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{bdr_loglik}}.
+#'   The prior is log-uniform on K in [10, 1000], the first rate in [0.1, 100] and the second in [1, 1000] (per crown age), mu in [0.01, 10], mu_s in [0.01, 100],
+#'   and eta * K in [0.001, 10] for both reticulation rates; the posterior is relative to this prior.
+#' @export BDR_NN
+BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL, n_draws = 10000, level = 0.95, seed = NULL, check = TRUE) {
+  dd_type <- match.arg(dd_type); model <- bdr_nn_load_model(model, dd_type)
+  if (!is.null(seed)) set.seed(seed)
+  if (inherits(net, "phylo")) { if (!requireNamespace("ape", quietly = TRUE)) stop("package 'ape' is needed to read a phylo object"); net <- ape::write.tree(net) }
+  if (is.character(net)) net <- bdr_newick2net(net)
+  if (!inherits(net, "bdrnet")) stop("net must be a bdrnet, an Extended Newick string or file, or an ape phylo")
+  if (sum(net$edges$from == net$root) != 2) stop("the network must have a crown (two lineages at the root); stem networks are not supported")
+  S <- sum(net$nodes$type == "tip")
+  if (S < bdr_nn_min_tips || S > bdr_nn_max_tips) {
+    msg <- paste0("the network has ", S, " tips; the neural network was trained for ", bdr_nn_min_tips, " to ", bdr_nn_max_tips, " tips")
+    if (check) stop(msg) else warning(msg)
+  }
+  if (is.null(crown_age)) crown_age <- net$age
+  f <- bdr_nn_features(net); wrn <- character(0)
+  if (check) {
+    out <- which(f < model$ref$min - 1e-9 | f > model$ref$max + 1e-9)
+    if (length(out)) wrn <- c(wrn, paste0("the network is outside the range of the training networks for ", length(out), " of the 69 summary numbers (",
+                                          paste(utils::head(names(f)[out], 5), collapse = ", "), if (length(out) > 5) ", ...", "): the posterior may be unreliable"))
+    xs <- (f - model$x_mean) / model$x_sd; d2 <- sum((as.numeric(xs %*% model$ref$V))^2 / model$ref$lam)
+    if (d2 > model$ref$thr) wrn <- c(wrn, sprintf("the distance of the network from the training networks (Mahalanobis squared %.0f) is above the 99.9th percentile of the training networks (%.0f)", d2, model$ref$thr))
+  }
+  th <- bdr_nn_posterior(model, matrix(f, 1), S, n_draws)[[1]]
+  eta_h <- th[, "eta_tilde_h"] / th[, "K"]; eta_i <- th[, "eta_tilde_i"] / th[, "K"]
+  nm <- bdr_nn_dd_names[[dd_type]]
+  draws <- cbind(th[, 1:4], eta_h, eta_i, th[, "K"], eta_tilde_h = th[, "eta_tilde_h"], eta_tilde_i = th[, "eta_tilde_i"]); colnames(draws) <- c(nm, "eta_tilde_h", "eta_tilde_i")
+  if (check) {
+    e <- bdr_nn_edges(S); u <- (log10(th) - t(e$lo)[rep(1, nrow(th)), ]) / (t(e$hi)[rep(1, nrow(th)), ] - t(e$lo)[rep(1, nrow(th)), ])
+    pn <- c(nm[1:4], "eta_tilde_h", "eta_tilde_i")
+    for (j in 1:6) {
+      lowm <- mean(u[, j] < 0.02); highm <- mean(u[, j] > 0.98)
+      if (lowm > 0.1) wrn <- c(wrn, sprintf("more than 10%% of the posterior of %s (%.0f%%) is in the lowest 2%% of its prior range: not determined by the data, or below the range", pn[j], 100 * lowm))
+      if (highm > 0.1) wrn <- c(wrn, sprintf("more than 10%% of the posterior of %s (%.0f%%) is in the highest 2%% of its prior range: not determined by the data, or above the range", pn[j], 100 * highm))
+    }
+    if (mean(u[, 7] > 0.98) > 0.1) wrn <- c(wrn, sprintf("more than 10%% of the posterior of K (%.0f%%) is in the highest 2%% of its prior range", 100 * mean(u[, 7] > 0.98)))
+  }
+  a <- (1 - level) / 2; per_time <- c(rep(TRUE, 4), TRUE, TRUE, FALSE, TRUE, TRUE)
+  tab <- data.frame(parameter = colnames(draws), median = apply(draws, 2, stats::median), mean = colMeans(draws),
+                    lower = apply(draws, 2, stats::quantile, a, names = FALSE), upper = apply(draws, 2, stats::quantile, 1 - a, names = FALSE), row.names = NULL)
+  fac <- ifelse(per_time, 1 / crown_age, 1)
+  tab$median_per_time <- tab$median * fac; tab$mean_per_time <- tab$mean * fac; tab$lower_per_time <- tab$lower * fac; tab$upper_per_time <- tab$upper * fac
+  p_noh <- mean(draws[, "eta_tilde_h"] < 0.01)
+  structure(list(summary = tab, draws = draws, features = f, warnings = wrn, dd_type = dd_type, level = level, crown_age = crown_age, network_age = net$age, tips = S,
+                 p_eta_tilde_h_below_0.01 = p_noh, model_info = model$info), class = "bdr_nn")
+}
+
+#' @export
+print.bdr_nn <- function(x, digits = 3, ...) {
+  cat("BDR_NN: posterior of the diversity-dependent birth-death-reticulation model (dd_type = '", x$dd_type, "')\n", sep = "")
+  cat("network with ", x$tips, " tips; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n\n", sep = "")
+  s <- x$summary; out <- data.frame(parameter = s$parameter, median = s$median, lower = s$lower, upper = s$upper,
+                                    `median/T` = s$median_per_time, `lower/T` = s$lower_per_time, `upper/T` = s$upper_per_time, check.names = FALSE)
+  out[-1] <- lapply(out[-1], function(v) formatC(signif(v, digits), digits = digits, format = "g")); print(out, row.names = FALSE, right = TRUE)
+  cat("\nRates per crown age (median, lower, upper) and per unit of your own time (columns /T: divided by the crown age; K is not changed). eta_tilde = eta * K.\n")
+  cat("Posterior probability that eta_tilde_h < 0.01 (no evidence for hybridization): ", signif(x$p_eta_tilde_h_below_0.01, 3), "\n", sep = "")
+  if (length(x$warnings)) { cat("\nWarnings:\n"); for (w in x$warnings) cat(" - ", w, "\n", sep = "") }
+  invisible(x)
+}
+#' @export
+summary.bdr_nn <- function(object, ...) object$summary
+
+#' @param x A \code{bdr_nn} object.
+#' @param which \code{"marginal"} (default): the posterior of each parameter (K, the two rates, mu, mu_s, eta_tilde_h, eta_tilde_i) on the log10 scale, against the prior
+#'   (dashed line); \code{"pairs"}: pairs plot of the posterior draws on the log10 scale (shows trade-offs such as lambda against K).
+#' @param ... Further arguments for plotting.
+#' @rdname BDR_NN
+#' @export
+plot.bdr_nn <- function(x, which = c("marginal", "pairs"), ...) {
+  which <- match.arg(which); d <- x$draws[, c(1:4, 8, 9, 7)]; colnames(d)[5:6] <- c("eta_tilde_h", "eta_tilde_i")
+  if (which == "pairs") { graphics::pairs(log10(d), pch = ".", ...); return(invisible(x)) }
+  e <- bdr_nn_edges(x$tips); op <- graphics::par(mfrow = c(2, 4), mar = c(4, 3, 2, 1)); on.exit(graphics::par(op))
+  for (j in 1:7) {
+    rng <- c(e$lo[j, 1], e$hi[j, 1])
+    graphics::hist(log10(d[, j]), breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = colnames(d)[j],
+                   xlab = paste0("log10 ", colnames(d)[j]), ylab = "", col = "grey80", border = "white")
+    graphics::abline(h = 1 / diff(rng), lty = 2)
+  }
+  invisible(x)
+}

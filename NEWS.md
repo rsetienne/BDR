@@ -1,3 +1,18 @@
+# BDR 1.0.5
+
+* **BDR_NN(): neural posterior estimation** of the parameters from one network, for `dd_type = "species"` and `"population"`. The answer is a posterior
+  distribution (draws, median, credible interval, correlations), computed in a fraction of a second whatever the size of the network (8 to 1000 tips).
+  The trained network is read from a model file (`model = ` or `extdata/BDR_NN_<dd_type>.rds`) and evaluated in base R: no Python and no extra package is needed
+  to *use* it. The parameters are rates per crown age (also returned per unit of your own time) and are named after the model: lambda_0 and lambda_s
+  (species model; lambda_0 is the completion rate multiplied by f(N)), lambda and lambda_s0 (population model; lambda_s0 is the subdivision rate multiplied by f(N)),
+  mu, mu_s, eta_h, eta_i, K. The prior is log-uniform: K 10 to 1000, first rate 0.1 to 100, second rate 1 to 1000, mu 0.01 to 10, mu_s 0.01 to 100, eta*K 0.001 to 10.
+  `print`, `summary` and `plot` methods (marginal posteriors against the prior; pairs plot).
+* **bdr_nn_features()**: the 69 summary numbers of a network (base R).
+* Internal functions to build the model file from the output of the Python training script (`bdr_nn_build_model()`) and the forward pass of the network.
+* **Tests**: `test-bdr-nn.R`: the summary numbers (scale-free, complete), the transformation of the parameters, the base-R forward pass against PyTorch
+  (difference below 1e-4 on a toy network shipped in `tests/testthat/nn_toy`), the sampler, and `BDR_NN()` end to end.
+* The model, the likelihood, the simulator and `bdr_ML()` are unchanged from 1.0.4.
+
 # BDR 1.0.4
 
 * **The simulator is written in C++** (`src/bdr_sim.cpp`). `bdr_sim()` uses it by default (`engine = "cpp"`); the R version is still there

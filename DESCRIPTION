@@ -1,7 +1,7 @@
 Package: BDR
 Type: Package
 Title: Birth-Death-Reticulation Model for Phylogenetic Networks
-Version: 1.0.4
+Version: 1.0.5
 Authors@R: c(
     person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
     person("Bart", "Haegeman", role = "aut"))
@@ -28,7 +28,7 @@ Suggests: ape, testthat (>= 3.0.0)
 Config/testthat/edition: 3
 NeedsCompilation: yes
 Config/roxygen2/version: 8.1.0
-Packaged: 2026-11-02 11:18:30 UTC; root
+Packaged: 2026-11-02 12:15:00 UTC; root
 Author: Rampal S. Etienne [aut, cre],
   Bart Haegeman [aut]
 Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>

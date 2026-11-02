@@ -1,0 +1,55 @@
+% Written by hand in the style of roxygen2 output
+\name{BDR_NN}
+\alias{BDR_NN}
+\alias{plot.bdr_nn}
+\alias{print.bdr_nn}
+\alias{summary.bdr_nn}
+\title{Neural posterior estimation of the parameters of the birth-death-reticulation model}
+\usage{
+BDR_NN(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL,
+  n_draws = 10000, level = 0.95, seed = NULL, check = TRUE)
+
+\method{plot}{bdr_nn}(x, which = c("marginal", "pairs"), ...)
+}
+\arguments{
+\item{net}{A network of class \code{bdrnet} (for instance \code{bdr_sim(...)$tes}), a character string or file with an Extended Newick network,
+or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips; all extant species must be in it.}
+
+\item{dd_type}{\code{"species"} or \code{"population"}: the model, as in \code{\link{bdr_loglik}}. A separately trained network exists for each.}
+
+\item{crown_age}{Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
+(the first divided by \code{crown_age}); K is not changed.}
+
+\item{model}{The trained model: a file (.rds) or a model object. Default: the model of the package (installed in \code{extdata}) if there is one.}
+
+\item{n_draws}{Number of posterior draws.}
+
+\item{level}{Credible level of the intervals (default 0.95).}
+
+\item{seed}{Optional seed of the random number generator.}
+
+\item{check}{Give warnings if the network or the posterior is outside what the training covers; stop if the number of tips is outside 8 to 1000.}
+
+\item{x}{A \code{bdr_nn} object.}
+
+\item{which}{\code{"marginal"} (default): the posterior of each parameter on the log10 scale against the prior (dashed line);
+\code{"pairs"}: pairs plot of the posterior draws on the log10 scale (shows trade-offs such as lambda against K).}
+
+\item{...}{Further arguments for plotting.}
+}
+\value{
+An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
+  \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, and information on the input.
+}
+\description{
+Estimates the parameters of the diversity-dependent birth-death-reticulation model from one phylogenetic network with a trained neural
+network (neural posterior estimation). The answer is a posterior distribution, not one number per parameter. It is computed in a fraction of
+a second whatever the size of the network, by base R code that reads the trained weights from a model file.
+}
+\details{
+The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
+for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{bdr_loglik}}.
+All rates are per crown age. The prior is log-uniform on K in [10, 1000], the first rate in [0.1, 100] and the second in [1, 1000], mu in [0.01, 10],
+mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates; the posterior is relative to this prior.
+The summary numbers of the network are computed by \code{\link{bdr_nn_features}}.
+}
