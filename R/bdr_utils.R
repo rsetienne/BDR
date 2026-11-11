@@ -97,3 +97,18 @@ BDR_pair_index <- function(n0, n1, nmax) {
   pair[!ok] <- NA
   pair
 }
+
+# Axis labels and titles for the plots, with Greek letters: the parameter names "lambda", "lambda_s0", "mu_s", "eta_h", "eta_tilde_i", ...
+# become the plotmath expressions lambda, lambda[s0], mu[s], eta[h], tilde(eta)[i]. With log10 = TRUE the label reads "log10 <parameter>".
+# A name that is not known (for example "K") is shown as it is.
+BDR_param_label <- function(nm, log10 = FALSE) {
+  known <- c(lambda = "lambda", lambda_0 = "lambda[0]", lambda_s = "lambda[s]", lambda_s0 = "lambda[s0]",
+             mu = "mu", mu_s = "mu[s]", eta = "eta", eta_h = "eta[h]", eta_i = "eta[i]",
+             eta_tilde = "tilde(eta)", eta_tilde_h = "tilde(eta)[h]", eta_tilde_i = "tilde(eta)[i]")
+  one <- function(s) {
+    t <- if (s %in% names(known)) known[[s]] else paste0("'", s, "'")
+    if (log10) t <- paste0("log[10]~", t)
+    parse(text = t, keep.source = FALSE)[[1]]
+  }
+  as.expression(lapply(nm, one))
+}

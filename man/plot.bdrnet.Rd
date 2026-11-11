@@ -12,6 +12,7 @@
   col.extinct = "gray45",
   cex = 0.8,
   main = "",
+  reorder = TRUE,
   ...
 )
 }
@@ -21,9 +22,9 @@
 
 \item{show.tip.label}{Show tip labels.}
 
-\item{col.tree}{Color of ordinary branches.}
+\item{col.tree}{Color of ordinary branches (also of the two subpopulations that hybridize).}
 
-\item{col.retic}{Color of branches entering a reticulation node.}
+\item{col.retic}{Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.}
 
 \item{col.extinct}{Color of extinct and unsampled tips and their labels.}
 
@@ -31,18 +32,27 @@
 
 \item{main}{Plot title.}
 
+\item{reorder}{Choose the order of the branches that leave a node so that the lines of the hybridizations
+are short and are crossed by few branches (\code{TRUE}, the default), or keep the order of the network (\code{FALSE}). Only the
+order in the drawing changes, not the network. For very large networks the order is not optimized.}
+
 \item{...}{Not used.}
 }
 \value{
-Invisibly, a data frame with the plot coordinates of the nodes.
+Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
+highest position of the reticulation line of every hybridization.
 }
 \description{
 Plot a phylogenetic network
 }
 \details{
-A hybridization (a node with two parents and one child, the hybrid species) is
-  drawn with solid red branches and a round marker. An introgression (two parents, no
-  child, no new species) is drawn with dashed red branches and a square marker halfway
+Every branch is drawn along its normal route: it leaves its subdivision as an ordinary black branch next
+  to its sister and runs straight on. A hybridization (a node with two parents and one child, the hybrid species) is
+  drawn only at the age of the hybridization: the two subpopulations that hybridize run to that age, and a vertical line in the
+  reticulation color (\code{col.retic}) joins them there. A round marker sits on that line, where the hybrid species starts; the clade of the hybrid
+  is drawn between the ends of the two subpopulations when these are neighbors in the drawing (\code{plot()} tries to make them so), and then the marker is exactly in the
+  middle of the line. An
+  introgression (two parents, no child, no new species) is drawn with dashed branches in the reticulation color and a square marker halfway
   between its parents. Reticulations have no direction. The branch of length zero from the
   lineage that takes part in an introgression (an attachment node) to the introgression node is a
   vertical line at the age of the introgression; the lineage itself stays straight.

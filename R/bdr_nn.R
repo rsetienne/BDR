@@ -347,13 +347,14 @@ summary.bdr_nn <- function(object, ...) object$summary
 #' @export
 plot.bdr_nn <- function(x, which = c("marginal", "pairs"), ...) {
   which <- match.arg(which); d <- x$draws[, c(1:4, 8, 9, 7)]; colnames(d)[5:6] <- c("eta_tilde_h", "eta_tilde_i")
-  if (which == "pairs") { graphics::pairs(log10(d), pch = ".", ...); return(invisible(x)) }
+  lab <- BDR_param_label(colnames(d)); lab10 <- BDR_param_label(colnames(d), log10 = TRUE)       # Greek letters in the figures
+  if (which == "pairs") { graphics::pairs(log10(d), pch = ".", labels = lab, ...); return(invisible(x)) }
   op <- graphics::par(mfrow = c(2, 4), mar = c(4, 3, 2, 1)); on.exit(graphics::par(op))
   if (BDR_nn_is_lognormal(x$prior)) {                         # lognormal prior: the prior density (dashed) is a normal density on the log10 scale
     pr <- x$prior
     for (j in 1:7) {
       m <- pr$meanlog[j] / log(10); s <- pr$sdlog[j] / log(10); xj <- log10(d[, j]); rng <- range(m + c(-3.5, 3.5) * s, stats::quantile(xj, c(0.001, 0.999))); xj <- xj[xj >= rng[1] & xj <= rng[2]]
-      graphics::hist(xj, breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = colnames(d)[j], xlab = paste0("log10 ", colnames(d)[j]), ylab = "", col = "grey80", border = "white")
+      graphics::hist(xj, breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = lab[j], xlab = lab10[j], ylab = "", col = "grey80", border = "white")
       xx <- seq(rng[1], rng[2], length.out = 200); graphics::lines(xx, stats::dnorm(xx, m, s), lty = 2)
     }
     return(invisible(x))
@@ -361,8 +362,8 @@ plot.bdr_nn <- function(x, which = c("marginal", "pairs"), ...) {
   e <- BDR_nn_edges(x$tips)
   for (j in 1:7) {
     rng <- c(e$lo[j, 1], e$hi[j, 1])
-    graphics::hist(log10(d[, j]), breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = colnames(d)[j],
-                   xlab = paste0("log10 ", colnames(d)[j]), ylab = "", col = "grey80", border = "white")
+    graphics::hist(log10(d[, j]), breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = lab[j],
+                   xlab = lab10[j], ylab = "", col = "grey80", border = "white")
     graphics::abline(h = 1 / diff(rng), lty = 2)
   }
   invisible(x)
