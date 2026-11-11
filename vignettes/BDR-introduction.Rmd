@@ -286,7 +286,7 @@ plot(fit_nn, which = "marginal")
 
 The second plot shows pairs of parameters. A slanted cloud means that the data determine a combination of the two parameters better than each alone, for example a trade-off between the completion rate and the subdivision rate.
 
-```{r nn-pairs, fig.width = 7, fig.height = 7, fig.cap = "plot(fit_nn, which = \"pairs\"): posterior draws for each pair of parameters (logarithmic scale, per crown age)."}
+```{r nn-pairs, fig.width = 7, fig.height = 7, fig.cap = "plot(fit_nn, which = 'pairs'): posterior draws for each pair of parameters (logarithmic scale, per crown age)."}
 plot(fit_nn, which = "pairs")
 ```
 
@@ -418,7 +418,7 @@ tr40 <- sp$ml4$trace[sp$ml4$trace$iteration == max(sp$ml4$trace$iteration) - 20,
 if (!identical(BDR_net2newick(net_pop), sp$example$newick)) net_pop <- BDR_newick2net(sp$example$newick)   # same network as in the stored results
 ```
 
-```{r pop-plot, fig.width = 9, fig.height = 5, fig.cap = "A network simulated with dd_type = \"population\". Left: the extant species. Right: every lineage; extinct species are marked with a cross."}
+```{r pop-plot, fig.width = 9, fig.height = 5, fig.cap = "A network simulated with dd_type = 'population'. Left: the extant species. Right: every lineage; extinct species are marked with a cross."}
 plot(sim_pop, which = "both")
 ```
 

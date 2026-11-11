@@ -40,7 +40,7 @@ order in the drawing changes, not the network. For very large networks the order
 }
 \value{
 Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
-highest position of the reticulation line of every hybridization.
+  highest position of the reticulation line of every hybridization.
 }
 \description{
 Plot a phylogenetic network
