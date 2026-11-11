@@ -8,7 +8,7 @@ test_that("the likelihood of a stem with one tip is the probability that one spe
     T <- 3
     ch <- chain_species(pars, T)
     truth <- log(sum(ch$p[rowSums(ch$st) == 1]))
-    expect_equal(bdr_loglik_net(pars, bdr_test_pars2(24), stem_net(T), methode = "analytical"), truth, tolerance = 1e-7)
+    expect_equal(BDR_loglik_net(pars, BDR_test_pars2(24), stem_net(T), methode = "analytical"), truth, tolerance = 1e-7)
   }
 })
 
@@ -17,7 +17,7 @@ test_that("the likelihood of a crown with two tips is the probability that both 
     T <- 2.5
     ch <- chain_crown(pars, T)
     truth <- log(sum(ch$p[ch$st[, 1] + ch$st[, 2] == 1 & ch$st[, 3] + ch$st[, 4] == 1]))
-    expect_equal(bdr_loglik_net(pars, bdr_test_pars2(22), crown_net(T), methode = "lsoda"), truth, tolerance = 1e-6)
+    expect_equal(BDR_loglik_net(pars, BDR_test_pars2(22), crown_net(T), methode = "lsoda"), truth, tolerance = 1e-6)
   }
 })
 
@@ -27,7 +27,7 @@ test_that("the likelihood of a crown with three tips, integrated over the branch
     T <- 2.5
     ch <- chain_crown(pars, T, M = 8)
     P <- sum(ch$p[ch$st[, 1] + ch$st[, 2] == 2 & ch$st[, 3] + ch$st[, 4] == 1])
-    I <- integrate_1(function(t) exp(bdr_loglik_net(pars, bdr_test_pars2(18), tree3_net(T, t), methode = "odeint::runge_kutta_fehlberg78")), T, n = 20)
+    I <- integrate_1(function(t) exp(BDR_loglik_net(pars, BDR_test_pars2(18), tree3_net(T, t), methode = "odeint::runge_kutta_fehlberg78")), T, n = 20)
     expect_equal(I / P, 1, tolerance = 1e-5)
   }
 })
@@ -35,5 +35,5 @@ test_that("the likelihood of a crown with three tips, integrated over the branch
 test_that("the likelihood does not depend on the truncation nmax once it is large enough", {
   net <- rand_tree_net(c(3, 2.2, 1.4), seed = 3)
   pars <- c(0.8, 1, 0.2, 0.3, 0, 0, 12)
-  expect_equal(bdr_loglik_net(pars, bdr_test_pars2(9), net), bdr_loglik_net(pars, bdr_test_pars2(11), net), tolerance = 1e-6)
+  expect_equal(BDR_loglik_net(pars, BDR_test_pars2(9), net), BDR_loglik_net(pars, BDR_test_pars2(11), net), tolerance = 1e-6)
 })

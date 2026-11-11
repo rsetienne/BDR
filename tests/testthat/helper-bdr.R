@@ -1,17 +1,17 @@
 # Helper functions shared by the tests of the BDR package (version 1.0.0).
 # testthat sources all files called helper-*.R before running the tests; the tests run inside the package
-# namespace, so internal functions such as bdr_make_net() and bdr_sim_once() are available.
+# namespace, so internal functions such as BDR_make_net() and BDR_sim_once() are available.
 #
 # The references below are written independently of the likelihood code of the package: they follow species, not
 # lineages and states of the master equation.
 
-bdr_test_pars2 <- function(nmax, cond = 0) c(nmax = nmax, cond = cond, verbose = 0, atol = 1e-13, rtol = 1e-10)
+BDR_test_pars2 <- function(nmax, cond = 0) c(nmax = nmax, cond = cond, verbose = 0, atol = 1e-13, rtol = 1e-10)
 
 # a network (class bdrnet) from a raw graph: node ages, node types, edges from -> to
 make_test_net <- function(ages, types, from, to, age) {
   nodes <- data.frame(id = seq_along(ages), age = ages, type = types,
                       label = ifelse(types == "tip", paste0("t", seq_along(ages)), ""), stringsAsFactors = FALSE)
-  bdr_make_net(list(nodes = nodes, edges = data.frame(from = from, to = to)), age, extant_only = FALSE)
+  BDR_make_net(list(nodes = nodes, edges = data.frame(from = from, to = to)), age, extant_only = FALSE)
 }
 
 # the network of a single lineage from the stem age to the present (one extant species)
@@ -60,14 +60,14 @@ net_counts <- function(net) {
 # the model, at the species level.  Returns the states and their probabilities at time T.
 # ---------------------------------------------------------------------------
 chain_species <- function(pars, T, start = c(1, 0), M = 14, dd_type = "population") {
-  pr <- bdr_pars11(pars)
+  pr <- BDR_pars11(pars)
   st <- do.call(rbind, lapply(0:M, function(a) cbind(a, 0:(M - a)))); colnames(st) <- c("n0", "n1")
   key <- function(a, b) a * (M + 1) + b
   idx <- integer((M + 1)^2); idx[key(st[, 1], st[, 2]) + 1] <- seq_len(nrow(st))
   A <- matrix(0, nrow(st), nrow(st))
   for (k in seq_len(nrow(st))) {
     n0 <- st[k, 1]; n1 <- st[k, 2]
-    r <- bdr_rates_vec(pr, if (dd_type == "species") n0 + n1 else n0 + 2 * n1, dd_type)   # N: species or subpopulations
+    r <- BDR_rates_vec(pr, if (dd_type == "species") n0 + n1 else n0 + 2 * n1, dd_type)   # N: species or subpopulations
     mv <- function(rate, d0, d1) {
       a <- n0 + d0; b <- n1 + d1; A[k, k] <<- A[k, k] - rate
       if (rate > 0 && a >= 0 && b >= 0 && a + b <= M) A[idx[key(a, b) + 1], k] <<- A[idx[key(a, b) + 1], k] + rate
@@ -84,14 +84,14 @@ chain_species <- function(pars, T, start = c(1, 0), M = 14, dd_type = "populatio
 # 0- and 1-species that descend from crown lineage A and from crown lineage B.
 # ---------------------------------------------------------------------------
 chain_crown <- function(pars, T, M = 8, dd_type = "population") {
-  pr <- bdr_pars11(pars)
+  pr <- BDR_pars11(pars)
   st <- as.matrix(expand.grid(a0 = 0:M, a1 = 0:M, b0 = 0:M, b1 = 0:M)); st <- st[rowSums(st) <= M, ]
   key <- function(s) s[, 1] + (M + 1) * s[, 2] + (M + 1)^2 * s[, 3] + (M + 1)^3 * s[, 4]
   idx <- integer((M + 1)^4); idx[key(st) + 1] <- seq_len(nrow(st))
   A <- matrix(0, nrow(st), nrow(st))
   for (k in seq_len(nrow(st))) {
     s <- st[k, ]
-    r <- bdr_rates_vec(pr, if (dd_type == "species") sum(s) else s[1] + s[3] + 2 * (s[2] + s[4]), dd_type)
+    r <- BDR_rates_vec(pr, if (dd_type == "species") sum(s) else s[1] + s[3] + 2 * (s[2] + s[4]), dd_type)
     mv <- function(rate, d) {
       A[k, k] <<- A[k, k] - rate; t <- s + d
       if (rate > 0 && all(t >= 0) && sum(t) <= M) { j <- idx[key(matrix(t, 1)) + 1]; A[j, k] <<- A[j, k] + rate }
@@ -156,9 +156,9 @@ integrate_2 <- function(f, T, n = 16) {
 
 # simulate unconditioned histories and return the extant-species network (NULL if a crown lineage has no extant descendants)
 sim_extant_net <- function(pars, age, soc, dd_type = "population") {
-  g <- bdr_sim_once(pars, age, soc, dd_type)
+  g <- BDR_sim_once(pars, age, soc, dd_type)
   if (is.null(g)) return(NULL)
-  net <- bdr_make_net(g, age, extant_only = TRUE)
+  net <- BDR_make_net(g, age, extant_only = TRUE)
   if (sum(net$edges$from == net$root) < soc) return(NULL)
   net
 }

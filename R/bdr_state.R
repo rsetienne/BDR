@@ -14,26 +14,26 @@
 # A state is packed into a flat vector: (n0, n1) pair fastest, then the code of the digits of the entities (mixed radix,
 # entity 1 fastest), then the pooled composition.
 
-.bdr_cache <- new.env()
+.BDR_cache <- new.env()
 
 # The pooled compositions (a0, q) of L pooled lineages: a0 >= 0, q >= 0, a0 + 2 q <= L.
-bdr_pool_table <- function(L) {
+BDR_pool_table <- function(L) {
   key <- paste0("pool", L)
-  pt <- .bdr_cache[[key]]
+  pt <- .BDR_cache[[key]]
   if (is.null(pt)) {
     a0 <- integer(0); q <- integer(0)
     for (qq in 0:(L %/% 2)) { a0 <- c(a0, 0:(L - 2 * qq)); q <- c(q, rep(qq, L - 2 * qq + 1)) }
     lk <- matrix(NA_integer_, L + 1, L %/% 2 + 1)
     lk[cbind(a0 + 1, q + 1)] <- seq_along(a0)
     pt <- list(a0 = a0, q = q, lk = lk, n = length(a0), L = L)
-    assign(key, pt, envir = .bdr_cache)
+    assign(key, pt, envir = .BDR_cache)
   }
   pt
 }
 
 # index (1-based) of the composition (a0, q) in the pool of L lineages; NA if it does not exist (vectorized)
-bdr_pool_idx <- function(L, a0, q) {
-  pt <- bdr_pool_table(L)
+BDR_pool_idx <- function(L, a0, q) {
+  pt <- BDR_pool_table(L)
   ok <- a0 >= 0 & q >= 0 & a0 + 2 * q <= L
   out <- rep(NA_integer_, length(ok))
   if (any(ok, na.rm = TRUE)) {
@@ -44,13 +44,13 @@ bdr_pool_idx <- function(L, a0, q) {
 }
 
 # the table of the states for entities with radices rad, L pooled lineages and at most nmax unobserved species
-bdr_state_table <- function(rad, L, nmax) {
+BDR_state_table <- function(rad, L, nmax) {
   key <- paste(paste(rad, collapse = ""), L, nmax)
-  tb <- .bdr_cache[[key]]
+  tb <- .BDR_cache[[key]]
   if (is.null(tb)) {
     m <- length(rad)
     NR <- if (m) prod(rad) else 1L
-    pt <- bdr_pool_table(L); np <- bdr_npairs(nmax)
+    pt <- BDR_pool_table(L); np <- BDR_npairs(nmax)
     pairs <- do.call(rbind, lapply(0:nmax, function(n0) cbind(n0, 0:(nmax - n0))))
     stride <- if (m) c(1, cumprod(rad))[seq_len(m)] else numeric(0)
     code <- rep(rep(0:(NR - 1), each = np), times = pt$n)
@@ -76,24 +76,24 @@ bdr_state_table <- function(rad, L, nmax) {
     tb$N <- Z + 2L * Hp + 2L * Qt + tb$n0 + 2L * tb$n1            # number of subpopulations
     tb$nsp0 <- Z + tb$n0                                           # all 0-species
     tb$nsp1 <- Hp + Qt + tb$n1                                     # all 1-species
-    assign(key, tb, envir = .bdr_cache)
+    assign(key, tb, envir = .BDR_cache)
   }
   tb
 }
 
 # Index of a destination state.  `dig` is a list of m2 digit vectors (or scalars), a0, q, n0, n1 vectors (or
 # scalars) of the destination.  Returns NA outside the state space.
-bdr_dst <- function(rad2, L2, nmax, dig, a0, q, n0, n1, n) {
+BDR_dst <- function(rad2, L2, nmax, dig, a0, q, n0, n1, n) {
   m2 <- length(rad2)
   stride <- if (m2) c(1, cumprod(rad2))[seq_len(m2)] else numeric(0)
   NR <- if (m2) prod(rad2) else 1
   code <- rep(0, n)
   for (i in seq_len(m2)) code <- code + dig[[i]] * stride[i]
-  pj <- bdr_pool_idx(L2, rep_len(a0, n), rep_len(q, n))
-  pr <- bdr_pair_index(rep_len(n0, n), rep_len(n1, n), nmax)
-  idx <- ((pj - 1) * NR + code) * bdr_npairs(nmax) + pr + 1
+  pj <- BDR_pool_idx(L2, rep_len(a0, n), rep_len(q, n))
+  pr <- BDR_pair_index(rep_len(n0, n), rep_len(n1, n), nmax)
+  idx <- ((pj - 1) * NR + code) * BDR_npairs(nmax) + pr + 1
   as.integer(idx)
 }
 
 # the number of configurations of the tracked entities
-bdr_nconf <- function(rad) if (length(rad)) prod(rad) else 1
+BDR_nconf <- function(rad) if (length(rad)) prod(rad) else 1

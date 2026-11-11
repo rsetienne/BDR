@@ -10,7 +10,7 @@ test_that("the likelihood tends to the DDD likelihood when lambda goes to infini
   for (K in c(10, 1e6)) {
     ref <- ref_dd_loglik(0.9, 0.2, K, brts, nmax = 25)
     ll <- vapply(c(50, 500), function(lam)
-      bdr_loglik_net(c(lam, 0.9, 0.2, 0, 0, 0, K), bdr_test_pars2(8), net), 1)
+      BDR_loglik_net(c(lam, 0.9, 0.2, 0, 0, 0, K), BDR_test_pars2(8), net), 1)
     lim <- (500 * ll[2] - 50 * ll[1]) / 450                    # ll(lambda) = ll(Inf) + c / lambda
     expect_equal(lim, ref, tolerance = 1e-4)
     expect_gt(abs(ll[1] - ref), abs(ll[2] - ref))                  # and it approaches the limit

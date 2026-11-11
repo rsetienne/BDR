@@ -1,7 +1,7 @@
 // bdr_sim.cpp
 //
 // C++ version of the forward simulation of the birth-death-reticulation model (BDR 1.0.4).  It is a port of the R functions
-// bdr_sim_once_R() and bdr_make_net_R() of R/bdr_sim.R (the model, the events and the observation are described there), and it must
+// BDR_sim_once_R() and BDR_make_net_R() of R/bdr_sim.R (the model, the events and the observation are described there), and it must
 // give the same distribution of networks.  The random numbers come from R's generator (unif_rand, exp_rand), so set.seed() works,
 // but the stream is used differently from the R version: the same seed gives a different network.
 //
@@ -186,7 +186,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------------------------------------------
-// Pruning of the graph to a network (port of bdr_make_net_R): optionally only the lineages with sampled descendants
+// Pruning of the graph to a network (port of BDR_make_net_R): optionally only the lineages with sampled descendants
 // (a node is kept if it has a sampled tip below it; the branches into an introgression node do not count; an introgression node is kept
 // if and only if both its parent lineages are kept), then the nodes with one parent and one child are suppressed.
 // ---------------------------------------------------------------------------------------------------------------
@@ -260,7 +260,7 @@ void set_pars(Sim& S, NumericVector pars11, double age, int soc, bool species_dd
 // One simulation of the whole graph (before pruning).  Returns a list with status 0 and the graph (nodes, edges, species table, events,
 // reticulations of the history), or only the status: 1 = all species went extinct, 2 = the time limit passed.
 // [[Rcpp::export]]
-List bdr_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events) {
+List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events) {
   Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = log_events;
   bool use_dl = R_FINITE(time_limit);
   auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds((long long)(use_dl ? time_limit * 1e6 : 0));
@@ -294,7 +294,7 @@ List bdr_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_d
 // Pruning of a graph (node types as codes: see NODE_TYPES; other types: 99; ef, et 1-based).  Returns the old ids that remain (1-based),
 // the edges in the new ids (1-based) and for every old node whether it remains.
 // [[Rcpp::export]]
-List bdr_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, bool extant_only) {
+List BDR_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, bool extant_only) {
   int n = ntype.size(), m = ef.size();
   std::vector<unsigned char> tp(n); std::vector<int> f(m), t(m);
   for (int i = 0; i < n; i++) tp[i] = (unsigned char)ntype[i];
@@ -311,7 +311,7 @@ List bdr_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, b
 // species (tes) and counts of the reticulations of the history.  Status: 0 = done, 1 = no surviving clade in maxtries attempts, 2 = time limit
 // (in seconds, over all attempts), 3 = more than max_species species were alive at some moment (max_species > 0; the attempt is not repeated).
 // [[Rcpp::export]]
-List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species = 0) {
+List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species = 0) {
   Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = false; S.max_species = max_species;
   bool use_dl = R_FINITE(time_limit);
   auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds((long long)(use_dl ? time_limit * 1e6 : 0));

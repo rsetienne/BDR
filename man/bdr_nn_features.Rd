@@ -1,12 +1,12 @@
 % Written by hand in the style of roxygen2 output
-\name{bdr_nn_features}
-\alias{bdr_nn_features}
+\name{BDR_nn_features}
+\alias{BDR_nn_features}
 \title{The 69 summary numbers of a network (input of the neural network of BDR_NN)}
 \usage{
-bdr_nn_features(net, age = net$age)
+BDR_nn_features(net, age = net$age)
 }
 \arguments{
-\item{net}{A network of class \code{bdrnet} with a crown (two lineages at the root), e.g. \code{sim$tes} from \code{bdr_sim()}.}
+\item{net}{A network of class \code{bdrnet} with a crown (two lineages at the root), e.g. \code{sim$tes} from \code{BDR_sim()}.}
 
 \item{age}{Crown age used to rescale the branch lengths. Default: the age of the network.}
 }

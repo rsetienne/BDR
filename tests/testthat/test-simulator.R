@@ -1,13 +1,13 @@
-# The simulator bdr_sim() of version 1.0.0: structure of the networks, reproducibility, and the numbers of species
+# The simulator BDR_sim() of version 1.0.0: structure of the networks, reproducibility, and the numbers of species
 # against the chain of the numbers of 0- and 1-species.
 
 test_that("simulated networks are valid and consistent with the species table", {
   set.seed(1)
   sets <- list(pars_eq, pars_neq, c(0.8, 1, 0, 0.3, 0.2, 0.2, 1e6), c(0.8, 0, 0.2, 0.3, 0.3, 0.3, 10), c(2, 3, 0.1, 0.1, 0.1, 0.1, 6))
   for (pars in sets) for (soc in 1:2) for (i in 1:12) {
-    sim <- bdr_sim(pars, age = 1.5, soc = soc)
+    sim <- BDR_sim(pars, age = 1.5, soc = soc)
     tes <- sim$tes; tas <- sim$tas
-    expect_true(bdr_network_check(tes))
+    expect_true(BDR_network_check(tes))
     expect_s3_class(tes, "bdrnet"); expect_s3_class(tas, "bdrnet")
     # one tip per extant species; every tip of tes at the present
     nextant <- sum(sim$L$death_age == -1)
@@ -36,7 +36,7 @@ test_that("the divergence time of the two species of a speciation is the time of
   set.seed(2)
   found <- 0
   for (i in 1:80) {
-    sim <- bdr_sim(c(1.2, 1.5, 0.1, 0.4, 0.2, 0.2, 1e6), age = 1.5)
+    sim <- BDR_sim(c(1.2, 1.5, 0.1, 0.4, 0.2, 0.2, 1e6), age = 1.5)
     ev <- sim$events
     for (k in which(ev$event == "speciation")) {
       parent <- ev$species1[k]; child <- ev$species2[k]
@@ -52,13 +52,13 @@ test_that("the divergence time of the two species of a speciation is the time of
 
 test_that("the simulator is reproducible and 7 parameters equal 11 parameters with equal rates", {
   p7 <- c(1.0, 1.5, 0.2, 0.3, 0.4, 0.3, 8)
-  set.seed(9); a <- bdr_sim(p7, age = 1.5)
-  set.seed(9); b <- bdr_sim(p7, age = 1.5)
-  set.seed(9); d <- bdr_sim(c(p7, 0.4, 0.4, 0.3, 0.3), age = 1.5)
+  set.seed(9); a <- BDR_sim(p7, age = 1.5)
+  set.seed(9); b <- BDR_sim(p7, age = 1.5)
+  set.seed(9); d <- BDR_sim(c(p7, 0.4, 0.4, 0.3, 0.3), age = 1.5)
   expect_identical(a$newick_tes, b$newick_tes)
   expect_identical(a$newick_tes, d$newick_tes)
-  expect_error(bdr_sim(c(p7, 1), age = 1.5))
-  expect_error(bdr_sim(replace(p7, 3, -1), age = 1.5))
+  expect_error(BDR_sim(c(p7, 1), age = 1.5))
+  expect_error(BDR_sim(replace(p7, 3, -1), age = 1.5))
 })
 
 test_that("the numbers of extant species in simulations are those of the chain of the numbers of 0- and 1-species", {
@@ -66,7 +66,7 @@ test_that("the numbers of extant species in simulations are those of the chain o
   pars <- pars_neq; T <- 1.2; nsim <- 5000
   for (soc in 1:2) {
     set.seed(30 + soc)
-    n <- vapply(seq_len(nsim), function(i) { g <- bdr_sim_once(pars, T, soc); if (is.null(g)) 0L else as.integer(g$n_extant) }, 1L)
+    n <- vapply(seq_len(nsim), function(i) { g <- BDR_sim_once(pars, T, soc); if (is.null(g)) 0L else as.integer(g$n_extant) }, 1L)
     ch <- chain_species(pars, T, start = c(soc, 0), M = 16)
     for (k in 0:4) {
       pk <- sum(ch$p[rowSums(ch$st) == k]); phat <- mean(n == k)

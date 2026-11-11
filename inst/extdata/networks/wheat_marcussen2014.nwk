@@ -8,5 +8,5 @@
 # NOTE (version 1.0.0): the zero-length branches (:0) into the hybridization nodes mark parents that continue as species after the
 # hybridization (the convention of versions 0.2.9 to 0.3.3). Version 1.0.0 needs a subdivision time for every such parent
 # (the node where the continuing species separates from the subpopulation that takes part), which the source does not give.
-# bdr_network_check() therefore refuses this file in version 1.0.0; add the subdivision times to use it.
+# BDR_network_check() therefore refuses this file in version 1.0.0; add the subdivision times to use it.
 (((AA:0.8,((AABB:0.4,(AABBDD:0.4)#H3:0):0.4)#H2:0):4.7,((DD:0.4,#H3:0):5.1)#H1:0):1,((BB:0.8,#H2:0):4.7,#H1:0):1);

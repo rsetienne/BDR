@@ -33,12 +33,12 @@
 #' Convert a network to Extended Newick format
 #'
 #' @param net A network of class \code{bdrnet}, e.g. \code{sim$tes} or
-#'   \code{sim$tas} from \code{\link{bdr_sim}}.
+#'   \code{sim$tas} from \code{\link{BDR_sim}}.
 #' @param digits Number of significant digits of the branch lengths.
 #' @details The two branches into an introgression node have length zero: each starts at an attachment node on the lineage of a
 #'   subpopulation that takes part, at the age of the introgression, for example
 #'   \code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}. The two branches into a hybridization node are lineages of
-#'   positive length, for example \code{((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);}. The reader \code{\link{bdr_newick2net}} gives
+#'   positive length, for example \code{((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);}. The reader \code{\link{BDR_newick2net}} gives
 #'   the same interpretation to the lengths.
 #' @return A character string in Extended Newick format. Tips are named
 #'   \code{t<species number>}. A hybridization node (which has a child) is labeled
@@ -48,9 +48,9 @@
 #'   is written in full below its first parent and as the leaf \code{#Hi} /
 #'   \code{#LGTi} below the other.
 #' @author Rampal S. Etienne & Bart Haegeman
-#' @seealso \code{\link{bdr_sim}}
-#' @export bdr_net2newick
-bdr_net2newick <- function(net, digits = 8) {
+#' @seealso \code{\link{BDR_sim}}
+#' @export BDR_net2newick
+BDR_net2newick <- function(net, digits = 8) {
   nn <- nrow(net$nodes)
   ed <- net$edges
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)

@@ -1,7 +1,7 @@
 # bdr_read_newick.R
 #
-# Reading a network in Extended Newick format (the format written by bdr_net2newick) into a
-# bdrnet object.  This is the inverse of bdr_net2newick: branch lengths become node ages, a node
+# Reading a network in Extended Newick format (the format written by BDR_net2newick) into a
+# bdrnet object.  This is the inverse of BDR_net2newick: branch lengths become node ages, a node
 # with the label #H<k> becomes a hybridization node and a node with the label #LGT<k> becomes an
 # introgression node (the zero-length dummy leaf that marks it is removed).  A branch of length zero
 # into an introgression node marks an attachment: the lineage at its start continues, and the
@@ -10,8 +10,8 @@
 #' Read a network in Extended Newick format
 #'
 #' Converts a network written in Extended Newick format (Cardona, Rossello & Valiente 2008) to a
-#' network of class \code{bdrnet}, the class that \code{\link{bdr_loglik}} and \code{\link{bdr_ML}}
-#' take. It is the inverse of \code{\link{bdr_net2newick}}.
+#' network of class \code{bdrnet}, the class that \code{\link{BDR_loglik}} and \code{\link{BDR_ML}}
+#' take. It is the inverse of \code{\link{BDR_net2newick}}.
 #'
 #' @details
 #' The branch lengths must be times, in the same unit for the whole network. The age of a node is
@@ -25,7 +25,7 @@
 #' the other. An introgression node is written with a zero-length dummy leaf, for example
 #' \code{(i1:0)#LGT1:0}; the dummy leaf only marks the event, is not a species and is removed.
 #'
-#' The lineages of the network are lineages of subpopulations (see \code{\link{bdr_loglik}}). A branching
+#' The lineages of the network are lineages of subpopulations (see \code{\link{BDR_loglik}}). A branching
 #' node is the subdivision of a population (the divergence time of the two new species is the time of the subdivision).
 #' The two branches into a hybridization node are the lineages of the two subpopulations that take part; they have a
 #' \emph{positive length}: they begin at the node where the lineage began (the subdivision, for a subpopulation of
@@ -46,8 +46,8 @@
 #'
 #' Tips at age 0 are extant species. A tip with a positive age is given the node type
 #' \code{"extinct"}; such a network (like \code{sim$tas}) cannot be used in
-#' \code{\link{bdr_loglik}}, which needs extant species only. The reader does not check the
-#' other requirements of the likelihood (use \code{\link{bdr_network_check}}).
+#' \code{\link{BDR_loglik}}, which needs extant species only. The reader does not check the
+#' other requirements of the likelihood (use \code{\link{BDR_network_check}}).
 #'
 #' @param text A character string with the Extended Newick text, or the path of a file that
 #'   contains it.
@@ -57,24 +57,24 @@
 #' @param tol Relative tolerance (relative to the age of the root) for the ages of reticulation
 #'   nodes along their two paths, for the age of the root and for ages of tips that are set to 0.
 #' @return A network of class \code{bdrnet}, with the same elements as \code{sim$tes} from
-#'   \code{\link{bdr_sim}}. A node with a branch of length zero to an introgression node gets the type
+#'   \code{\link{BDR_sim}}. A node with a branch of length zero to an introgression node gets the type
 #'   \code{"attachment"}, any other branching node the type \code{"subdivision"}.
 #' @author Rampal S. Etienne & Bart Haegeman
-#' @seealso \code{\link{bdr_net2newick}}, \code{\link{bdr_network_check}},
-#'   \code{\link{bdr_ML}}
+#' @seealso \code{\link{BDR_net2newick}}, \code{\link{BDR_network_check}},
+#'   \code{\link{BDR_ML}}
 #' @references Cardona, G., Rossello, F. & Valiente, G. (2008). Extended Newick: it is time for a
 #'   standard representation of phylogenetic networks. IEEE/ACM Transactions on Computational
 #'   Biology and Bioinformatics 5: 454-463.
 #' @examples
 #' # a hybridization (the hybrid species is H): the lineages of both parents end in the hybrid node
-#' net <- bdr_newick2net("((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);")
+#' net <- BDR_newick2net("((A:2,(H:1)#H1:1):1,(B:2,#H1:1):1);")
 #' net
 #' net$reticulations
-#' bdr_net2newick(net)
+#' BDR_net2newick(net)
 #' # an introgression between two species that both continue
-#' bdr_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
-#' @export bdr_newick2net
-bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
+#' BDR_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")
+#' @export BDR_newick2net
+BDR_newick2net <- function(text, age = NULL, tol = 1e-6) {
   if (!is.character(text) || length(text) < 1 || anyNA(text)) {
     stop("text must be a character string with an Extended Newick network, or the path of a file that contains one")
   }
@@ -217,7 +217,7 @@ bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
   zero_e <- which(el <= tol * rootage & tabulate(et, nbins = n)[et] >= 2)
   nage[ef[zero_e]] <- nage[et[zero_e]]
 
-  # ---- the network: nodes in topological order (root first), node types, and bdr_make_net ----
+  # ---- the network: nodes in topological order (root first), node types, and BDR_make_net ----
   newpos <- integer(n); newpos[ord] <- seq_len(n)
   indeg <- tabulate(et, nbins = n); outdeg <- tabulate(ef, nbins = n)
   type <- rep("subdivision", n)
@@ -230,5 +230,5 @@ bdr_newick2net <- function(text, age = NULL, tol = 1e-6) {
                       label = ifelse(outdeg[ord] == 0 & indeg[ord] == 1, lab[ord], ""),
                       stringsAsFactors = FALSE)
   edges <- data.frame(from = newpos[ef], to = newpos[et])
-  bdr_make_net(list(nodes = nodes, edges = edges), rootage, extant_only = FALSE)
+  BDR_make_net(list(nodes = nodes, edges = edges), rootage, extant_only = FALSE)
 }

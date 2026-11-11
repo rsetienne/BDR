@@ -1,3 +1,73 @@
+# BDR 1.0.10
+
+* **New vignette `BDR-introduction`** (`vignette("BDR-introduction", package = "BDR")`). It explains the model in plain words, shows how to simulate with `BDR_sim()` (both `dd_type`s; plots of the network of
+  the extant species and of all lineages; the effect of the carrying capacity and of the reticulation rates), how to read and write networks, what the likelihood is, and then follows one example from
+  start to end: a network with 9 species is simulated, its parameters are estimated by maximum likelihood (`BDR_ML()`, four parameters free) and with the neural network (`BDR_NN()`, all seven), and the two are compared
+  with the truth; a second network with 91 species is estimated with the neural network only; and 60 simulated networks show how close the neural network gets to known parameters. It has 13 figures (network plots,
+  slices of the likelihood, the two plots of `BDR_NN()`, posteriors against ML and truth, truth against estimate) and builds in about 7 seconds.
+  The parts that are too slow to run while the vignette is built, or that need the trained models, which are not in the package, are read from `inst/extdata/BDR_vignette_results.rds` (about 0.3 MB): the maximum likelihood fit
+  (about 6 minutes), the slices of the likelihood, the likelihood for several values of `nmax`, the neural-network results and the 60-network test. The script that makes this file, `inst/extdata/BDR_vignette_precompute.R`, uses only functions of the package
+  and fixed seeds; the vignette says so. If a trained model has been downloaded on the computer that builds the vignette, the `BDR_NN()` calls of the vignette are run live with it instead of being read from the file.
+  The packages knitr and rmarkdown are added to `Suggests` and `VignetteBuilder: knitr` to `DESCRIPTION`. Not a validation: the 60-network test uses parameters drawn from ranges that were chosen for the vignette, not from the prior of the trained models.
+* **R CMD check warning "Missing link or links in documentation object 'bdr_ML.Rd': '[DDD]{optimizer}'" removed.** DDD exports the function `optimizer` but has no help page with that name, so the link could not be resolved. The two links to it in the help page
+  of `BDR_ML()` are removed (the text still names `DDD::optimizer` as plain code).
+* **R CMD check warning "Found '__sprintf_chk', possibly from 'sprintf' (C), Object: 'bdr_odeint.o'" removed.** The function `integrate_adaptive()` of Boost.odeint, which the solver called, contains a check for repeatedly failing steps that calls `std::sprintf`
+  to build its error message. `src/odeint_helper.h` now has its own loop (`integrate_adaptive_loop()`), a line-by-line copy of what `integrate_adaptive()` does for a controlled stepper (the same trial steps, the same step-size control, the same limit of 500 failed trials for one step),
+  with a fixed error message. Evidence that nothing changes: for 12 simulated networks (6 for each `dd_type`, 5 to 9 tips), 5 solvers (4 odeint steppers and `lsoda`) and 2 settings of the tolerances, 120 log-likelihoods were computed with 1.0.9 and with this version; the 116 that could be computed
+  (4 `lsoda` calls ran out of memory, in both versions, with the same message) are identical to the last bit. `nm` shows no `sprintf` in the compiled object any more. Not tested: the error path itself (500 failed attempts to find a step size); I could not make the solver reach it. If it is reached, the error is now a
+  `std::runtime_error` with the message `ODEINT::integrate: max number of iterations exceeded (500): a new step size was not found`, which R reports as an error.
+* **R CMD check note on the usage line of `BDR_sim()` (longer than 90 characters)** removed by writing the usage on several lines.
+* **Not part of the package:** `models/README.md` in the repository still used the old lower-case names (`bdr_nn_download_model`, `bdr_nn_features`, `bdr_nn_models`) after the rename of version 1.0.9; it now uses the new names.
+
+# BDR 1.0.9
+
+* **All function names now start with the upper-case prefix `BDR_`.** Before, every function started with lower-case `bdr_`, except `BDR_NN()`. This is a clean rename; the old
+  lower-case names are **gone** (no aliases). The exported functions:
+  `bdr_loglik` -> `BDR_loglik`, `bdr_ML` -> `BDR_ML`, `bdr_sim` -> `BDR_sim`, `bdr_net2newick` -> `BDR_net2newick`, `bdr_newick2net` -> `BDR_newick2net`,
+  `bdr_network_check` -> `BDR_network_check`, `bdr_selftest` -> `BDR_selftest`, `bdr_example_network_fig1_left` -> `BDR_example_network_fig1_left`,
+  `bdr_example_network_introgression` -> `BDR_example_network_introgression`, `bdr_nn_features` -> `BDR_nn_features`, `bdr_nn_download_model` -> `BDR_nn_download_model`
+  (`BDR_NN()` keeps its name). The 100-odd internal functions and constants that start with `bdr_` (for example `bdr_sim_tes`, `bdr_loglik_net`, `bdr_nn_build_model`, `bdr_nn_posterior`,
+  `bdr_dd_types`) are renamed in the same way (`BDR_sim_tes`, ...: replace the prefix `bdr_` by `BDR_`), also in the C++ code. Not renamed: the S3 classes (`bdrnet`, `bdrsim`, `bdr_nn`,
+  `bdr_nn_model`; the class `bdr_nn_model` is stored in the trained model files, which therefore keep working), the names of files, and the options (`BDR.model_dir`). The rename changes no result: with the same seeds, the code before and after the rename gives
+  identical simulated networks, Newick strings, log-likelihoods, summary numbers, log-densities of the trained networks and posterior draws (compared number by number; the 600 and the 30,000 networks per model
+  that the training script simulates were also identical between BDR 1.0.6 and this version), and all tests pass. The posterior draws of `BDR_NN()` differ from those of 1.0.8 for the other reasons in the next two entries. The entries of this file below this one use the names that were valid then. Scripts that call the old names (for example the training and check scripts of the neural network)
+  must be changed to the new names; the scripts delivered with this version are.
+* **BDR_NN(): the posterior draws are restricted to the region that the prior can reach, so the draws, medians and intervals are always finite numbers.** The check of the two
+  trained models on 2 million new networks each found some networks (one of the 50,000 random networks that were kept for the population model, none for the species model; one of the 2,000 networks with the highest loss for the species model; the count over all 2 million is on the cluster) for which an interval end was `Inf` or `0`. They are networks far outside the training
+  networks (for example one of the 69 summary numbers is 180 standard deviations from its training mean); for them one member of the ensemble (member 3 in both networks that were examined) gives mixture
+  components whose standard deviation is thousands of times too large, so that `exp(z)` overflows. For a model with a lognormal prior a draw is now discarded, and replaced by a
+  new draw, if the logarithm of one of its parameters is not finite or is more than 8 prior standard deviations from the centre of the prior (the prior density there is about
+  1e-14 of its maximum, so the true posterior has no mass in that region). If the acceptance is so small that this cannot be done in 10 rounds, the rest is filled by repeating
+  accepted draws, or, if there are none, by moving draws onto the edge of the region. In addition `exp()` is never applied beyond +-700, so no draw is `Inf` or `0`. A model with the
+  old log-uniform prior is not changed (its draws cannot overflow).
+* **BDR_NN(): K can no longer be below the number of tips minus 1.** The number of species at the present cannot exceed K by one or more (the rates of speciation and of hybridization are 0
+  when the number of species is at least K), and in the 100,000 check networks (50,000 per model) the true K was never below tips - 1. But the trained networks describe the posterior by
+  mixtures of normal distributions, which cannot have a sharp edge: on 10,000 check networks per model, 1.7% (species) and 1.6% (population) of the draws of K were below tips - 1 (at least one draw in
+  96% and 87% of the networks), the lowest 5% of the posterior of K held too little of the true values (0.037 and 0.032 instead of 0.05 of them fell below the 5% quantile) and the 90% interval of K
+  covered 0.911 and 0.911 instead of 0.898 (in the 2-million check 0.911 and 0.913). The edge is smoothed, so mass that belongs just above tips - 1 lies just below it. A draw of K that is less than
+  a factor of 2.7 (1 natural-log unit) below tips - 1 is now mirrored in the edge (log K becomes 2 log(tips - 1) - log K); a draw further below is discarded and replaced by a new draw. Result on the
+  same 10,000 networks per model: the 90% interval of K covers 0.904 (species) and 0.903 (population), the share below the 5% quantile is 0.044 and 0.041, and the 50% interval changes by at most 0.2 percentage points (0.488 and 0.502 instead of 0.490 and 0.504; the median of K moved by at most 0.013 in log10); the Kolmogorov-Smirnov distance of the ranks of K from uniform is 0.021 (species; before 0.019) and 0.013 (population; before 0.020).
+  Simply discarding and redrawing all draws below tips - 1 was tried as well and over-corrects (the share below the 25% quantile of the posterior of K became 0.280 instead of 0.250 for the species model),
+  which is why the draws are mirrored. The lower end of the 90% interval of K rises by more than 0.01 (log10) for 11% (species) and 9% (population) of the networks, by 0.0009 at the median, at most 0.07.
+  What is left of the over-coverage of K (0.5 to 0.6 percentage points, and more for large networks: 0.919 for 191 to 1000 tips) is a property of the trained networks and can only be removed by training
+  (for example with ln(K - (tips - 1)) as the predicted quantity, which has a sharp edge by construction).
+* **New element `share_outside` and a new warning.** `BDR_NN()` returns `share_outside`, the share of the first `n_draws` draws that was discarded because they were outside the region that the prior
+  can reach (not counting K below tips - 1), and warns when it is above 1%: the ensemble is then unreliable for this network, whatever the intervals look like. In 10,000 random check networks per model
+  the share was never above 0.3% (no false warning); for the two networks that had infinite intervals it is 17%.
+* **Nothing changes for an ordinary network, except for the lower end of K.** For the six other parameters the draws are those of 1.0.8 for the same seed (the random numbers used are the same) unless
+  a draw is outside the region or K is more than a factor of 2.7 below tips - 1. On 10,000 random check networks per model the coverage of the six parameters did not change (the fourth decimal);
+  for 88% (species) and 90% (population) of the networks the ranks of the true values were identical, for the others at most 4 of the 1,000 ranks were different.
+* **The address of the trained models.** `BDR_nn_download_model()` now fetches `https://raw.githubusercontent.com/rsetienne/BDR/master/models/<file>` and, if the file is not there
+  (for example when the models are only on the branch `develop`), `.../develop/models/<file>`. No tag is used. A file is kept only if its md5 checksum is the one stored in the
+  package, so a branch that moves cannot give a wrong file. (`https://github.com/rsetienne/BDR/models/<file>` is not a file address on GitHub; the web page of a file is
+  `github.com/rsetienne/BDR/blob/<branch>/models/<file>`, the file itself is at `raw.githubusercontent.com`.) The error message lists every address that was tried.
+* **Package structure.** The source tree has the folder `models/` (the two trained models, `MD5SUMS`, `README.md`) and `.Rbuildignore` has the line `^models$`, so `R CMD build` leaves the
+  models out of the package (the package stays small) while the repository keeps them.
+* **Tests**: `test-bdr-nn-draws.R` (a member with a standard deviation of 1500 ln-units: finite draws inside the region, `share_outside` about the share of that member, the warning,
+  all members bad, an old-prior model unchanged, exactly the 1.0.8 draws when nothing is outside, K below tips - 1: draws just below the edge mirrored and the others unchanged, draws far below replaced); `test-bdr-nn-download.R` has new tests of the default address and the order
+  master then develop (with a simulated fetch, no internet).
+* The trained models (`BDR_NN_*_v3.rds`), the likelihood, the simulator, the summary numbers and `BDR_ML()` are unchanged from 1.0.8.
+
 # BDR 1.0.8
 
 * **The trained models are downloaded, not shipped.** The trained models of `BDR_NN()` (5.3 MB each) are not part of the package, so that the package stays small (a package on CRAN

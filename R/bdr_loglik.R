@@ -32,7 +32,7 @@
 #' parent, two children) if both new subpopulations have sampled descendants; a hybridization is a node with two parents
 #' of \emph{positive} branch length and one child, if the hybrid has sampled descendants; an introgression is two attachment
 #' nodes, one on each lineage, joined by branches of length \emph{zero} to a node without child, if both lineages that
-#' take part have sampled descendants. See \code{\link{bdr_newick2net}}. Everything else (subdivisions of which only one
+#' take part have sampled descendants. See \code{\link{BDR_newick2net}}. Everything else (subdivisions of which only one
 #' subpopulation has sampled descendants, losses of subpopulations, extinctions, hybridizations of which the hybrid has no sampled
 #' descendants, introgressions with a lineage without sampled descendants) is unseen and summed over.
 #'
@@ -86,7 +86,7 @@
 #'     conditioning (default: \code{nmax = pars2[1]}). The largest number of species of that process is
 #'     \code{nmax_cond + S + missnumspec}, or the carrying capacity \code{K} if that is smaller; it grows
 #'     adaptively until the probability mass that leaves the truncation is below 1e-6. If that limit is
-#'     reached first, a warning of class \code{bdr_cond_truncation} is given: the probability of the
+#'     reached first, a warning of class \code{BDR_cond_truncation} is given: the probability of the
 #'     conditioning event, and hence the conditioned likelihood, is then only approximate (the error is of
 #'     the order of twice the lost mass). The cost of the conditioning grows steeply with \code{nmax_cond}
 #'     (the number of states is of the order of the fourth power of the largest number of species).
@@ -94,7 +94,7 @@
 #'     tracked lineages (a single lineage has 2 configurations, a pair of lineages 5; default 10). A network that
 #'     needs more is refused with an error that says so.
 #' @param net A phylogenetic network of class \code{bdrnet} with the extant species
-#'   only, e.g. \code{sim$tes} from \code{\link{bdr_sim}}. A hybridization is a node with
+#'   only, e.g. \code{sim$tes} from \code{\link{BDR_sim}}. A hybridization is a node with
 #'   two parents (branches of positive length) and one child; an introgression is a node with two parents (branches of length
 #'   zero, from attachment nodes) and no child; see Details.
 #' @param missnumspec Integer, total number of missing species (unsampled but
@@ -127,16 +127,16 @@
 #'   density of one labeled configuration of the network (as in DDD, where the
 #'   phylogeny likelihood treats the crown lineages as labeled).
 #' @author Rampal S. Etienne & Bart Haegeman
-#' @seealso \code{\link{bdr_ML}}, \code{\link{bdr_sim}}
+#' @seealso \code{\link{BDR_ML}}, \code{\link{BDR_sim}}
 #' @references Etienne, R.S. & B. Haegeman. Birth-death-reticulation model
 #'   (in preparation).
-#' @export bdr_loglik
-bdr_loglik <- function(pars1, pars2, net,
+#' @export BDR_loglik
+BDR_loglik <- function(pars1, pars2, net,
                        missnumspec = 0L,
-                       methode     = bdr_methods,
+                       methode     = BDR_methods,
                        root_state  = c("all0", "uniform"),
                        lineage_types = c("exact", "pooled"),
-                       dd_type     = bdr_dd_types,
+                       dd_type     = BDR_dd_types,
                        rhs         = c("tables", "direct")) {
   methode <- match.arg(methode)
   rhs <- match.arg(rhs)
@@ -144,16 +144,16 @@ bdr_loglik <- function(pars1, pars2, net,
   lineage_types <- match.arg(lineage_types)
   dd_type <- match.arg(dd_type)
   if (!inherits(net, "bdrnet")) {
-    stop("net must be a network of class 'bdrnet' (e.g. sim$tes from bdr_sim())")
+    stop("net must be a network of class 'bdrnet' (e.g. sim$tes from BDR_sim())")
   }
-  bdr_loglik_net(pars1, pars2, net, missnumspec, root_state, methode, lineage_types, dd_type, rhs)
+  BDR_loglik_net(pars1, pars2, net, missnumspec, root_state, methode, lineage_types, dd_type, rhs)
 }
 
 
 # -----------------------------------------------------------------------
 # Parameter transformation helpers (identical to DDD)
 # -----------------------------------------------------------------------
-bdr_transform_pars <- function(pars) {
+BDR_transform_pars <- function(pars) {
   trpars <- sign(pars) * pars / (sign(pars) + pars)
   trpars[pars == 0]    <- 0
   trpars[pars == Inf]  <- 1
@@ -161,7 +161,7 @@ bdr_transform_pars <- function(pars) {
   trpars
 }
 
-bdr_untransform_pars <- function(trpars) {
+BDR_untransform_pars <- function(trpars) {
   pars <- sign(trpars) * trpars / (sign(trpars) - trpars)
   pars[trpars == 0]  <- 0
   pars[trpars == 1]  <- Inf
@@ -173,11 +173,11 @@ bdr_untransform_pars <- function(trpars) {
 # -----------------------------------------------------------------------
 # Wrapper used by optimizer (analogous to dd_loglik_choosepar in DDD)
 # -----------------------------------------------------------------------
-bdr_loglik_choosepar <- function(trparsopt, trparsfix,
+BDR_loglik_choosepar <- function(trparsopt, trparsfix,
                                   idparsopt, idparsfix,
                                   pars2, net,
                                   missnumspec = 0L,
-                                  methode     = bdr_methods[1],
+                                  methode     = BDR_methods[1],
                                   root_state  = "all0",
                                   lineage_types = "exact",
                                   dd_type = "population",
@@ -185,15 +185,15 @@ bdr_loglik_choosepar <- function(trparsopt, trparsfix,
   # Assemble full parameter vector from optimized + fixed parts
   np      <- length(idparsopt) + length(idparsfix)
   allpars <- numeric(np)
-  allpars[idparsopt] <- bdr_untransform_pars(trparsopt)
+  allpars[idparsopt] <- BDR_untransform_pars(trparsopt)
   if (length(idparsfix) > 0) {
-    allpars[idparsfix] <- bdr_untransform_pars(trparsfix)
+    allpars[idparsfix] <- BDR_untransform_pars(trparsfix)
   }
 
   # Guard against infinite carrying capacity
   K <- allpars[7]
   if (K > 1e7) allpars[7] <- Inf
 
-  bdr_loglik(pars1 = allpars, pars2 = pars2, net = net, missnumspec = missnumspec,
+  BDR_loglik(pars1 = allpars, pars2 = pars2, net = net, missnumspec = missnumspec,
              methode = methode, root_state = root_state, lineage_types = lineage_types, dd_type = dd_type, rhs = rhs)
 }

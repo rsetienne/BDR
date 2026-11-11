@@ -7,7 +7,7 @@
 \method{plot}{bdrsim}(x, which = c("both", "tes", "tas"), ...)
 }
 \arguments{
-\item{x}{A \code{bdrsim} object from \code{\link{bdr_sim}}.}
+\item{x}{A \code{bdrsim} object from \code{\link{BDR_sim}}.}
 
 \item{which}{\code{"both"} (default), \code{"tes"} (extant species only) or
 \code{"tas"} (all species, extinct ones marked with a cross).}

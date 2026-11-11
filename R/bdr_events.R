@@ -17,7 +17,7 @@
 
 # the type bit of the lineage at position j of entity i (1 if the lineage is a 1-species: it has a hidden partner or is a
 # member of a pending pair), whether it is a member of a pending pair, and the digit of the other lineage of the pair
-bdr_lin_info <- function(tb, ents, lin) {
+BDR_lin_info <- function(tb, ents, lin) {
   i <- which(vapply(ents, function(e) lin %in% e, TRUE))
   if (length(i) != 1) stop("internal error: lineage ", lin, " is not tracked")
   j <- match(lin, ents[[i]]); d <- tb$dig[[i]]
@@ -35,7 +35,7 @@ bdr_lin_info <- function(tb, ents, lin) {
 # Finish an event: the entities `ents` (lineage ids) with the digits `digs` (one vector per entity, over the states of
 # the old table `tb`), the weight vector w and the number of unobserved 0-species added dn0.  Entities without an event ahead
 # (no lineage in ebound) are pooled.  Returns the new state vector, the new entities and the new table description.
-bdr_finish <- function(tb, Q, w, ents, digs, dn0, ebound, nmax) {
+BDR_finish <- function(tb, Q, w, ents, digs, dn0, ebound, nmax) {
   keep <- vapply(ents, function(l) any(ebound[l]), TRUE)
   da0 <- 0L; dq <- 0L; dL <- 0L
   for (i in which(!keep)) {
@@ -46,9 +46,9 @@ bdr_finish <- function(tb, Q, w, ents, digs, dn0, ebound, nmax) {
   ents2 <- ents[keep]; digs2 <- digs[keep]
   rad2 <- vapply(ents2, function(e) if (length(e) == 1) 2L else 5L, 1L)
   L2 <- tb$L + dL
-  dst <- bdr_dst(rad2, L2, nmax, digs2, tb$a0 + da0, tb$q + dq, tb$n0 + dn0, tb$n1, tb$d)
+  dst <- BDR_dst(rad2, L2, nmax, digs2, tb$a0 + da0, tb$q + dq, tb$n0 + dn0, tb$n1, tb$d)
   val <- Q * w
-  Q2 <- numeric(bdr_state_dim(rad2, L2, nmax))
+  Q2 <- numeric(BDR_state_dim(rad2, L2, nmax))
   ok <- which(val > 0 & is.finite(val) & !is.na(dst))
   if (length(ok)) {
     s <- rowsum(val[ok], dst[ok], reorder = FALSE)
@@ -59,21 +59,21 @@ bdr_finish <- function(tb, Q, w, ents, digs, dn0, ebound, nmax) {
 }
 
 # the number of states for the entities with radices rad
-bdr_state_dim <- function(rad, L, nmax) {
-  as.integer(bdr_nconf(rad) * bdr_pool_table(L)$n * bdr_npairs(nmax))
+BDR_state_dim <- function(rad, L, nmax) {
+  as.integer(BDR_nconf(rad) * BDR_pool_table(L)$n * BDR_npairs(nmax))
 }
 
 # the rate of a hybridization / introgression for the number of 1-species among the two parties (vector)
-bdr_pair_rate <- function(s, r00, r01, r11) ifelse(s == 0L, r00, ifelse(s == 1L, r01, r11))
+BDR_pair_rate <- function(s, r00, r01, r11) ifelse(s == 0L, r00, ifelse(s == 1L, r01, r11))
 
-bdr_event <- function(ev, Q, ents, L, pars, nmax, ebound, dd_type = "population") {
-  tb <- bdr_state_table(vapply(ents, function(e) if (length(e) == 1) 2L else 5L, 1L), L, nmax)
-  r <- bdr_rates_vec(pars, if (dd_type == "species") tb$nsp0 + tb$nsp1 else tb$N, dd_type)   # N before the event
+BDR_event <- function(ev, Q, ents, L, pars, nmax, ebound, dd_type = "population") {
+  tb <- BDR_state_table(vapply(ents, function(e) if (length(e) == 1) 2L else 5L, 1L), L, nmax)
+  r <- BDR_rates_vec(pars, if (dd_type == "species") tb$nsp0 + tb$nsp1 else tb$N, dd_type)   # N before the event
   digs <- tb$dig
   dn0 <- 0L
   if (ev$type == "D") {                                   # ---- subdivision node
     c0 <- ev$consumed
-    inf <- bdr_lin_info(tb, ents, c0)
+    inf <- BDR_lin_info(tb, ents, c0)
     w <- r$ls * (inf$t == 0L & !inf$pend)                  # the lineage must be a lone 0-species
     i <- inf$i
     if (inf$single) {
@@ -83,16 +83,16 @@ bdr_event <- function(ev, Q, ents, L, pars, nmax, ebound, dd_type = "population"
       ents2[[i]] <- setdiff(ents[[i]], c0); digs2[[i]] <- as.integer(inf$other)
     }
     ents2 <- c(ents2, list(ev$produced)); digs2 <- c(digs2, list(rep(4L, tb$d)))
-    return(bdr_finish(tb, Q, w, ents2, digs2, dn0, ebound, nmax))
+    return(BDR_finish(tb, Q, w, ents2, digs2, dn0, ebound, nmax))
   }
   cons <- ev$consumed
-  inf <- lapply(cons, function(x) bdr_lin_info(tb, ents, x))
+  inf <- lapply(cons, function(x) BDR_lin_info(tb, ents, x))
   same <- inf[[1]]$i == inf[[2]]$i                          # both lineages belong to one pair
   s <- inf[[1]]$t + inf[[2]]$t
   valid <- rep(TRUE, tb$d)
   if (same) valid <- !inf[[1]]$pend                         # the two members of a pending pair are one species
   if (ev$type == "H") {                                    # ---- hybridization node
-    w <- bdr_pair_rate(s, r$eh00, r$eh01, r$eh11) * (0.5)^s * valid
+    w <- BDR_pair_rate(s, r$eh00, r$eh01, r$eh11) * (0.5)^s * valid
     ents2 <- ents; digs2 <- digs
     dn0 <- rep(0L, tb$d)
     drop <- integer(0)
@@ -108,13 +108,13 @@ bdr_event <- function(ev, Q, ents, L, pars, nmax, ebound, dd_type = "population"
     drop <- unique(drop)
     if (length(drop)) { ents2 <- ents2[-drop]; digs2 <- digs2[-drop] }
     ents2 <- c(ents2, list(ev$produced)); digs2 <- c(digs2, list(rep(0L, tb$d)))
-    return(bdr_finish(tb, Q, w, ents2, digs2, dn0, ebound, nmax))
+    return(BDR_finish(tb, Q, w, ents2, digs2, dn0, ebound, nmax))
   }
   # ---- introgression node: the hosts go on as g1, g2
-  w <- bdr_pair_rate(s, r$ei00, r$ei01, r$ei11) * (0.5)^s * valid
+  w <- BDR_pair_rate(s, r$ei00, r$ei01, r$ei11) * (0.5)^s * valid
   ents2 <- ents
   for (k in 1:2) {
     i <- inf[[k]]$i; ents2[[i]][inf[[k]]$j] <- ev$produced[k]
   }
-  bdr_finish(tb, Q, w, ents2, digs, dn0, ebound, nmax)
+  BDR_finish(tb, Q, w, ents2, digs, dn0, ebound, nmax)
 }

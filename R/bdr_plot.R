@@ -45,7 +45,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   isintro <- indeg >= 2 & outdeg == 0
   isatt <- nodes$type == "attachment"
   kids_e <- split(seq_len(nrow(ed)), factor(ed$from, levels = seq_len(nn)))
-  tree_edge <- bdr_plot_tree_edge(net = x)
+  tree_edge <- BDR_plot_tree_edge(net = x)
   tree_kids <- lapply(seq_len(nn), function(v) {
     ke <- kids_e[[v]]; ke <- ke[tree_edge[ed$to[ke]] == ke]; ch <- ed$to[ke]; ch[!isintro[ch]]
   })
@@ -105,7 +105,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
 #' Plots the network of the extant species (\code{tes}) and of all species
 #' including extinct ones (\code{tas}) side by side.
 #'
-#' @param x A \code{bdrsim} object from \code{\link{bdr_sim}}.
+#' @param x A \code{bdrsim} object from \code{\link{BDR_sim}}.
 #' @param which \code{"both"} (default), \code{"tes"} (extant species only) or
 #'   \code{"tas"} (all species, extinct ones marked with a cross).
 #' @param ... Passed on to \code{\link{plot.bdrnet}}.
@@ -128,7 +128,7 @@ plot.bdrsim <- function(x, which = c("both", "tes", "tas"), ...) {
 # The incoming branch under which each node is placed in the plot (NA for the root).
 # For a reticulation node the choice alternates with the node number: it is
 # arbitrary on purpose, because a reticulation has no direction.
-bdr_plot_tree_edge <- function(net) {
+BDR_plot_tree_edge <- function(net) {
   ed <- net$edges; nn <- nrow(net$nodes)
   tree_edge <- rep(NA_integer_, nn)
   for (v in seq_len(nn)) {

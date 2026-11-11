@@ -9,7 +9,7 @@
 // where t runs over the terms of the equation, S[i, t] is the state that feeds state i in term t (the
 // source: the destination state shifted back by the shift of the term, as in DDD where xx[(2:(lx+1))-1] is
 // the source of state n) and C[i, t] is the coefficient of the term at that source state.  In R the
-// matrices S and C are built by bdr_rhs_setup() (likelihood) and bdr_cond_rhs_setup() (conditioning),
+// matrices S and C are built by BDR_rhs_setup() (likelihood) and BDR_cond_rhs_setup() (conditioning),
 // and passed as vectors with the column-major layout of matrix(., nrow = d).  Entries with a zero
 // coefficient (sources outside the state space, marked by the index d + 1) are dropped here, so the
 // right-hand side visits only the nonzero terms and the state vector needs no padding.
@@ -26,23 +26,23 @@
 
 using namespace Rcpp;
 
-// A right-hand side: the tables version (bdr_rhs) or the direct version (bdr_rhs_direct, below).
-class bdr_rhs_base
+// A right-hand side: the tables version (BDR_rhs) or the direct version (BDR_rhs_direct, below).
+class BDR_rhs_base
 {
 public:
-  virtual ~bdr_rhs_base() {}
+  virtual ~BDR_rhs_base() {}
   virtual size_t size() const = 0;
   virtual void operator()(const std::vector<double>& x, std::vector<double>& dx, double t) const = 0;
 };
 
-class bdr_rhs : public bdr_rhs_base
+class BDR_rhs : public BDR_rhs_base
 {
 public:
-  bdr_rhs(const NumericVector& dg_, const IntegerVector& S_, const NumericVector& C_)
+  BDR_rhs(const NumericVector& dg_, const IntegerVector& S_, const NumericVector& C_)
   {
     d = static_cast<size_t>(dg_.size());
     if (d == 0 || S_.size() != C_.size() || (static_cast<size_t>(S_.size()) % d) != 0) {
-      throw std::runtime_error("bdr_rhs: inconsistent dimensions of dg, S and C");
+      throw std::runtime_error("BDR_rhs: inconsistent dimensions of dg, S and C");
     }
     const size_t nt = static_cast<size_t>(S_.size()) / d;
     dg.assign(dg_.begin(), dg_.end());
@@ -58,7 +58,7 @@ public:
       const double c = C_[i + t * d];
       if (c == 0.0) continue;
       const int s = S_[i + t * d] - 1;                     // 1-based in R
-      if (s < 0 || static_cast<size_t>(s) >= d) throw std::runtime_error("bdr_rhs: source index out of range");
+      if (s < 0 || static_cast<size_t>(s) >= d) throw std::runtime_error("BDR_rhs: source index out of range");
       col[pos[i]] = static_cast<size_t>(s); val[pos[i]] = c; ++pos[i];
     }
   }
@@ -84,26 +84,26 @@ private:
 
 
 // ---------------------------------------------------------------------------------------------------------------
-// THE DIRECT RIGHT-HAND SIDE (new in 1.0.2, option rhs = "direct" of bdr_loglik).
+// THE DIRECT RIGHT-HAND SIDE (new in 1.0.2, option rhs = "direct" of BDR_loglik).
 //
-// It evaluates the same equation as bdr_rhs, but it does not build or store the tables S and C (one index and one
+// It evaluates the same equation as BDR_rhs, but it does not build or store the tables S and C (one index and one
 // coefficient for every state and every term).  The index and the coefficient are computed from the state itself, which
 // is described by three small numbers:  state = ((pool * NR + code) * np + pair), with
 //   pool  the composition (a0, q) of the L pooled lineages                           (tables of size npool)
 //   code  the digits of the tracked entities, in mixed radix (entity 1 fastest)     (tables of size NR)
 //   pair  the numbers (n0, n1) of unobserved 0- and 1-species                       (tables of size np)
 // Everything that depends on the pool and on the code only is computed once per (pool, code) and not once per state;
-// the tracked terms are kept as short lists per code.  The equation is the one of bdr_terms() (R/bdr_terms.R), term by term
+// the tracked terms are kept as short lists per code.  The equation is the one of BDR_terms() (R/bdr_terms.R), term by term
 // (the comments name the terms of that file), in "scatter" form: every state adds its contribution to the states that it
 // feeds.  Memory: the state vector, its derivative and the small tables only.
 // ---------------------------------------------------------------------------------------------------------------
-class bdr_rhs_direct : public bdr_rhs_base
+class BDR_rhs_direct : public BDR_rhs_base
 {
 public:
-  bdr_rhs_direct(const IntegerVector& rad_, int L_, int nmax_, const NumericVector& pars_, bool species_)
+  BDR_rhs_direct(const IntegerVector& rad_, int L_, int nmax_, const NumericVector& pars_, bool species_)
     : L(L_), nmax(nmax_), species(species_)
   {
-    if (pars_.size() != 11) throw std::runtime_error("bdr_rhs_direct: pars must have 11 elements");
+    if (pars_.size() != 11) throw std::runtime_error("BDR_rhs_direct: pars must have 11 elements");
     lam = pars_[0]; ls0 = pars_[1]; mu = pars_[2]; mus = pars_[3]; eh11 = pars_[4]; ei11 = pars_[5]; K = pars_[6];
     eh01 = pars_[7]; eh00 = pars_[8]; ei01 = pars_[9]; ei00 = pars_[10];
     m = rad_.size();
@@ -115,7 +115,7 @@ public:
     // pairs (n0, n1) with n0 + n1 <= nmax: n0 is the row, n1 varies fastest
     pn0.reserve(np); pn1.reserve(np);
     for (int a = 0; a <= nmax; ++a) for (int b = 0; b <= nmax - a; ++b) { pn0.push_back(a); pn1.push_back(b); }
-    // the pooled compositions (a0, q): q outer, a0 inner (as bdr_pool_table)
+    // the pooled compositions (a0, q): q outer, a0 inner (as BDR_pool_table)
     lkq = L / 2 + 1;
     lk.assign(static_cast<size_t>(L + 1) * lkq, -1);
     for (int qq = 0; qq <= L / 2; ++qq) for (int a = 0; a <= L - 2 * qq; ++a) {
@@ -276,7 +276,7 @@ private:
 
 
 // ---------------------------------------------------------------------------------------------------------------
-// THE NODE STEP, DIRECT (new in 1.0.2, rhs = "direct").  The step of bdr_event() (R/bdr_events.R) without vectors of the length of the
+// THE NODE STEP, DIRECT (new in 1.0.2, rhs = "direct").  The step of BDR_event() (R/bdr_events.R) without vectors of the length of the
 // state space in R.  R describes the event for every CODE of the tracked entities (a table of the length NR of the number of
 // configurations): which rate it uses (`kind`), the factor of the weight (`fac`), the code of the entities after the event
 // (`code2`), and the changes of the pooled composition (`da0`, `dq`) and of the number of unobserved 0-species (`dn0`).  This function
@@ -285,11 +285,11 @@ private:
 // hybridization of two 0-species, a 0- and a 1-species, two 1-species, 5-7 the same for introgression.
 // ---------------------------------------------------------------------------------------------------------------
 // [[Rcpp::export]]
-NumericVector bdr_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, int nmax, NumericVector pars, bool species,
+NumericVector BDR_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, int nmax, NumericVector pars, bool species,
                               IntegerVector Zc, IntegerVector Hpc, IntegerVector Qtc, IntegerVector kind, NumericVector fac,
                               IntegerVector code2, IntegerVector da0, IntegerVector dq, IntegerVector dn0)
 {
-  if (pars.size() != 11) throw std::runtime_error("bdr_event_apply: pars must have 11 elements");
+  if (pars.size() != 11) throw std::runtime_error("BDR_event_apply: pars must have 11 elements");
   const double ls0 = pars[1], eh11 = pars[4], ei11 = pars[5], K = pars[6], eh01 = pars[7], eh00 = pars[8], ei01 = pars[9],
                ei00 = pars[10];
   const size_t np = static_cast<size_t>((nmax + 1) * (nmax + 2) / 2);
@@ -303,7 +303,7 @@ NumericVector bdr_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, i
   std::vector<int> pa0, pq, lk1, pa02, pq2, lk2;
   make_pool(L, pa0, pq, lk1); make_pool(L2, pa02, pq2, lk2);
   const size_t npool = pa0.size(), npool2 = pa02.size();
-  if (static_cast<size_t>(Q.size()) != npool * static_cast<size_t>(NR) * np) throw std::runtime_error("bdr_event_apply: wrong length of Q");
+  if (static_cast<size_t>(Q.size()) != npool * static_cast<size_t>(NR) * np) throw std::runtime_error("BDR_event_apply: wrong length of Q");
   NumericVector out(npool2 * static_cast<size_t>(NR2) * np);            // zero
   double* o = out.begin();
   for (size_t pj = 0; pj < npool; ++pj) {
@@ -349,27 +349,27 @@ NumericVector bdr_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, i
 
 // Create the right-hand side once; the external pointer is reused for all segments of a likelihood.
 // [[Rcpp::export]]
-SEXP bdr_rhs_create(NumericVector dg, IntegerVector S, NumericVector C)
+SEXP BDR_rhs_create(NumericVector dg, IntegerVector S, NumericVector C)
 {
-  XPtr<bdr_rhs_base> ptr(new bdr_rhs(dg, S, C), true);
+  XPtr<BDR_rhs_base> ptr(new BDR_rhs(dg, S, C), true);
   return ptr;
 }
 
 // The direct right-hand side (no tables): the entities with radices `rad` (2: single lineage, 5: pair), L pooled lineages,
 // at most nmax unobserved species, the 11 parameters, and the type of diversity dependence (species = TRUE).
 // [[Rcpp::export]]
-SEXP bdr_rhs_direct_create(IntegerVector rad, int L, int nmax, NumericVector pars, bool species)
+SEXP BDR_rhs_direct_create(IntegerVector rad, int L, int nmax, NumericVector pars, bool species)
 {
-  XPtr<bdr_rhs_base> ptr(new bdr_rhs_direct(rad, L, nmax, pars, species), true);
+  XPtr<BDR_rhs_base> ptr(new BDR_rhs_direct(rad, L, nmax, pars, species), true);
   return ptr;
 }
 
 // Evaluate the right-hand side (for testing against the R version).
 // [[Rcpp::export]]
-NumericVector bdr_rhs_eval(SEXP ptr, NumericVector x)
+NumericVector BDR_rhs_eval(SEXP ptr, NumericVector x)
 {
-  XPtr<bdr_rhs_base> rhs(ptr);
-  if (static_cast<size_t>(x.size()) != rhs->size()) throw std::runtime_error("bdr_rhs_eval: wrong length of x");
+  XPtr<BDR_rhs_base> rhs(ptr);
+  if (static_cast<size_t>(x.size()) != rhs->size()) throw std::runtime_error("BDR_rhs_eval: wrong length of x");
   std::vector<double> xv(x.begin(), x.end()), dx(x.size(), 0.0);
   (*rhs)(xv, dx, 0.0);
   return NumericVector(dx.begin(), dx.end());
@@ -379,11 +379,11 @@ NumericVector bdr_rhs_eval(SEXP ptr, NumericVector x)
 // "odeint::runge_kutta_cash_karp54", "odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_dopri5",
 // "odeint::bulirsch_stoer").
 // [[Rcpp::export]]
-NumericVector bdr_integrate_odeint(SEXP ptr, NumericVector ry, double t0, double t1,
+NumericVector BDR_integrate_odeint(SEXP ptr, NumericVector ry, double t0, double t1,
                                    double atol, double rtol, std::string stepper)
 {
-  XPtr<bdr_rhs_base> rhs(ptr);
-  if (static_cast<size_t>(ry.size()) != rhs->size()) throw std::runtime_error("bdr_integrate_odeint: wrong length of ry");
+  XPtr<BDR_rhs_base> rhs(ptr);
+  if (static_cast<size_t>(ry.size()) != rhs->size()) throw std::runtime_error("BDR_integrate_odeint: wrong length of ry");
   std::vector<double> y(ry.begin(), ry.end());
   if (t1 > t0) {
     odeint_helper::integrate(stepper, std::ref(*rhs), y, t0, t1, 0.1 * (t1 - t0), atol, rtol);

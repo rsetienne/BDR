@@ -17,7 +17,7 @@
 #
 # A quantity that does not exist (no hybridization in the network) is set to 0; the two yes/no flags tell the network.
 
-bdr_nn_feature_names <- function() {
+BDR_nn_feature_names <- function() {
   c("logS", "n_h", "n_i", "frac_h", "frac_i", "has_h", "has_i",
     paste0("sub_q", c(0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95)),
     paste0("ltt", 1:20),
@@ -31,11 +31,11 @@ bdr_nn_feature_names <- function() {
 
 #' The 69 summary numbers of a network (input of the neural network of BDR_NN)
 #'
-#' @param net A network of class \code{bdrnet} with a crown (two lineages at the root), e.g. \code{sim$tes} from \code{bdr_sim()}.
+#' @param net A network of class \code{bdrnet} with a crown (two lineages at the root), e.g. \code{sim$tes} from \code{BDR_sim()}.
 #' @param age Crown age used to rescale the branch lengths. Default: the age of the network.
 #' @return A named numeric vector of length 69 without missing values. See the comments at the top of the source file for the groups.
-#' @export bdr_nn_features
-bdr_nn_features <- function(net, age = net$age) {
+#' @export BDR_nn_features
+BDR_nn_features <- function(net, age = net$age) {
   nd <- net$nodes; ed <- net$edges
   n <- nrow(nd); id <- match(ed$from, nd$id); to <- match(ed$to, nd$id)
   a <- nd$age / age; len <- ed$length / age                     # crown age = 1
@@ -74,6 +74,6 @@ bdr_nn_features <- function(net, age = net$age) {
          q(int, c(0, .5, 1)),
          q(hp, c(0, .5, 1)), mn(hp),
          mn(ch), if (length(ch)) max(ch) else 0, if (length(ch)) min(1, sum(ch)) else 0)
-  names(f) <- bdr_nn_feature_names()
+  names(f) <- BDR_nn_feature_names()
   f
 }

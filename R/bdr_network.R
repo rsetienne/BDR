@@ -18,12 +18,12 @@
 #' @param net A network of class \code{bdrnet} (e.g. \code{sim$tes}).
 #' @return Invisibly TRUE if valid; stops with an error message otherwise. The
 #'   likelihood requires a network of extant species only (all tips at the present), in which
-#'   a reticulation is joined to its parents as described in \code{\link{bdr_newick2net}}: the
+#'   a reticulation is joined to its parents as described in \code{\link{BDR_newick2net}}: the
 #'   two branches into a hybridization node have positive length, and the two branches into an
 #'   introgression node have length zero (they start at attachment nodes on the two lineages).
-#' @export bdr_network_check
-bdr_network_check <- function(net) {
-  if (!inherits(net, "bdrnet")) stop("net must be a network of class 'bdrnet' (e.g. sim$tes from bdr_sim())")
-  bdr_net_prepare(net)
+#' @export BDR_network_check
+BDR_network_check <- function(net) {
+  if (!inherits(net, "bdrnet")) stop("net must be a network of class 'bdrnet' (e.g. sim$tes from BDR_sim())")
+  BDR_net_prepare(net)
   invisible(TRUE)
 }

@@ -1,9 +1,9 @@
 % Written by hand in the style of roxygen2 output
-\name{bdr_nn_download_model}
-\alias{bdr_nn_download_model}
+\name{BDR_nn_download_model}
+\alias{BDR_nn_download_model}
 \title{Download a trained BDR_NN model}
 \usage{
-bdr_nn_download_model(dd_type = c("species", "population"), version = NULL, dest = NULL,
+BDR_nn_download_model(dd_type = c("species", "population"), version = NULL, dest = NULL,
   overwrite = FALSE, quiet = FALSE, base_url = NULL)
 }
 \arguments{
@@ -22,7 +22,8 @@ when a newer version of a model is saved there, older versions of that model are
 
 \item{base_url}{The address of the folder that holds the model files: an address that starts with \code{https://} (or \code{file://}) or the
 name of a local folder (for a mirror, or a copy that you made). Default: the folder \code{models} of the repository
-\url{https://github.com/rsetienne/BDR}, under the tag of the model version.}
+\url{https://github.com/rsetienne/BDR} (the file is fetched from \code{raw.githubusercontent.com}, first from the branch \code{master}, and if it is not there
+from the branch \code{develop}).}
 }
 \value{
 The name of the saved file, invisibly. \code{\link{BDR_NN}} finds the file by itself if it is in the folder of the option \code{BDR.model_dir}
@@ -36,7 +37,7 @@ the checksum that is stored in the package.
 The trained models (about 5 MB each) are not part of the package, because a package must be small. Nothing is downloaded when the package is
 installed or loaded, and \code{\link{BDR_NN}} never downloads by itself; you call this function once. The file is first saved in a temporary
 file and compared with the md5 checksum of the package; a file that does not agree is not kept and the function stops. If there is no internet
-connection or the file is not found, the function stops with a message that gives the address. The names of the files are
+connection or the file is not found, the function stops with a message that gives the addresses that were tried. The names of the files are
 \code{BDR_NN_<dd_type>_<version>.rds}; \code{\link{BDR_NN}} uses the newest version that it finds.
 }
 \seealso{
@@ -46,10 +47,10 @@ connection or the file is not found, the function stops with a message that give
 \dontrun{
 # a folder of your choice (nothing is written elsewhere); then BDR_NN finds the model by itself
 options(BDR.model_dir = file.path(tempdir(), "BDR_models"))
-bdr_nn_download_model("species")
+BDR_nn_download_model("species")
 set.seed(1)
 # a network with at least 8 tips
-net <- bdr_sim(c(10, 30, 1, 3, 0.05, 0.05, 40), age = 1.7, dd_type = "species")$tes
+net <- BDR_sim(c(10, 30, 1, 3, 0.05, 0.05, 40), age = 1.7, dd_type = "species")$tes
 BDR_NN(net, "species")
 }
 }

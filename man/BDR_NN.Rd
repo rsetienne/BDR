@@ -12,17 +12,17 @@ BDR_NN(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL
 \method{plot}{bdr_nn}(x, which = c("marginal", "pairs"), ...)
 }
 \arguments{
-\item{net}{A network of class \code{bdrnet} (for instance \code{bdr_sim(...)$tes}), a character string or file with an Extended Newick network,
+\item{net}{A network of class \code{bdrnet} (for instance \code{BDR_sim(...)$tes}), a character string or file with an Extended Newick network,
 or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips; all extant species must be in it.}
 
-\item{dd_type}{\code{"species"} or \code{"population"}: the model, as in \code{\link{bdr_loglik}}. A separately trained network exists for each.}
+\item{dd_type}{\code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_loglik}}. A separately trained network exists for each.}
 
 \item{crown_age}{Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 (the first divided by \code{crown_age}); K is not changed.}
 
-\item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{bdr_nn_download_model}} (looked for in the folder
+\item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{BDR_nn_download_model}} (looked for in the folder
 of the option \code{BDR.model_dir}, or else in the user data folder of R, \code{tools::R_user_dir("BDR", "data")}), or the model of the package (installed in \code{extdata}) if there is one.
-The trained models are not part of the package; see \code{\link{bdr_nn_download_model}}.}
+The trained models are not part of the package; see \code{\link{BDR_nn_download_model}}.}
 
 \item{n_draws}{Number of posterior draws.}
 
@@ -42,7 +42,7 @@ with the training range as whole numbers); stop if the number of tips is outside
 }
 \value{
 An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
-  \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, and information on the input.
+  \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input.
 }
 \description{
 Estimates the parameters of the diversity-dependent birth-death-reticulation model from one phylogenetic network with a trained neural
@@ -51,13 +51,22 @@ a second whatever the size of the network, by base R code that reads the trained
 }
 \details{
 The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
-for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{bdr_loglik}}.
+for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{BDR_loglik}}.
 All rates are per crown age. The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate
 in [0.1, 100] and the subdivision rate in [1, 1000], mu in [0.01, 10], mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates. Models trained with a
 lognormal prior have the same bounds as the central 95\% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
 can take any positive value. The posterior is relative to the prior of the model file; it is in the \code{prior} element of the result.
-The summary numbers of the network are computed by \code{\link{bdr_nn_features}}.
+The summary numbers of the network are computed by \code{\link{BDR_nn_features}}.
 
-The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{bdr_nn_download_model}}; \code{BDR_NN} never downloads by itself.
+For a model with a lognormal prior the posterior draws are restricted to the region that the prior can reach: a draw is discarded (and replaced by a new one) if the
+logarithm of one of its parameters is more than 8 prior standard deviations from the centre of the prior, or is not finite. The prior density there is about 1e-14 of its
+maximum, so the true posterior has no mass in the discarded region, but the neural network can put mass there, mostly for a network that is far from the training networks
+(one member of the ensemble then sometimes gives a very wide component, whose draws cannot even be written as a number). K cannot be below the number of tips minus 1
+(the number of species cannot exceed K by one or more, and in 100,000 check networks the true K was never below it), but a mixture of normal distributions has no sharp edge: it smooths the edge, so that
+some mass that belongs just above tips - 1 lies just below it. A draw of K that is less than a factor of 2.7 (1 natural-log unit) below tips - 1 is therefore mirrored in that edge (log K becomes 2 log(tips - 1)
+minus log K), which puts the mass back where it came from; a draw further below is discarded and replaced by a new one. \code{share_outside} is the share of the first
+\code{n_draws} draws that was outside the region that the prior can reach (draws below K = tips - 1 are not counted: they are common and harmless); a warning is given when it is above 1\%. The draws, the medians and the intervals are finite numbers.
+
+The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{BDR_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 }
-\seealso{\code{\link{bdr_nn_download_model}}, \code{\link{bdr_nn_features}}}
+\seealso{\code{\link{BDR_nn_download_model}}, \code{\link{BDR_nn_features}}}

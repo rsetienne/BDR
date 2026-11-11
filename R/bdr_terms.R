@@ -21,7 +21,7 @@
 # be a node).  Introgressions in which a hidden subpopulation takes part change nothing and are left out.
 
 # the lineage slots of the tracked entities: for slot k the entity ent[k] and the member mem[k] (0: a single lineage)
-bdr_slots <- function(rad) {
+BDR_slots <- function(rad) {
   ent <- integer(0); mem <- integer(0)
   for (i in seq_along(rad)) {
     if (rad[i] == 2) { ent <- c(ent, i); mem <- c(mem, 0L) } else { ent <- c(ent, i, i); mem <- c(mem, 1L, 2L) }
@@ -31,14 +31,14 @@ bdr_slots <- function(rad) {
 
 # the bit of slot k in every state: 1 if the lineage is a 1-species with a hidden partner, 0 if it is lone, NA if the lineage
 # is a member of a pending pair
-bdr_slot_bit <- function(tb, sl, k) {
+BDR_slot_bit <- function(tb, sl, k) {
   d <- tb$dig[[sl$ent[k]]]
   if (sl$mem[k] == 0L) return(d)
   ifelse(d == 4L, NA_integer_, if (sl$mem[k] == 1L) d %% 2L else d %/% 2L)
 }
 
 # the digit of the entity of slot k after the bit of the slot is set to `to` (valid where the bit is not NA)
-bdr_slot_set <- function(tb, sl, k, to) {
+BDR_slot_set <- function(tb, sl, k, to) {
   d <- tb$dig[[sl$ent[k]]]
   if (sl$mem[k] == 0L) return(rep(as.integer(to), length(d)))
   w <- if (sl$mem[k] == 1L) 1L else 2L
@@ -46,11 +46,11 @@ bdr_slot_set <- function(tb, sl, k, to) {
   as.integer(d + (to - b) * w)
 }
 
-bdr_terms <- function(rad, L, pars, nmax, dd_type = "population") {
-  tb <- bdr_state_table(rad, L, nmax); d <- tb$d
+BDR_terms <- function(rad, L, pars, nmax, dd_type = "population") {
+  tb <- BDR_state_table(rad, L, nmax); d <- tb$d
   n0 <- tb$n0; n1 <- tb$n1; a0 <- tb$a0; q <- tb$q; hs <- tb$hs
   Z <- tb$Z; Hp <- tb$Hp; Qt <- tb$Qt; s0 <- tb$nsp0; s1 <- tb$nsp1
-  r <- bdr_rates_vec(pars, if (dd_type == "species") s0 + s1 else tb$N, dd_type)   # N: species or subpopulations
+  r <- BDR_rates_vec(pars, if (dd_type == "species") s0 + s1 else tb$N, dd_type)   # N: species or subpopulations
   ch2 <- function(x) x * (x - 1) / 2
   visint <- r$ei00 * ch2(Z) + r$ei01 * Z * (Hp / 2 + Qt) + r$ei11 * (ch2(Hp) / 4 + Hp * Qt / 2 + ch2(Qt))
   diag <- -(r$ls * s0 + (r$mus + r$lam) * s1 + r$mu * (s0 + s1) +
@@ -61,7 +61,7 @@ bdr_terms <- function(rad, L, pars, nmax, dd_type = "population") {
   add <- function(coef, cond = NULL, newdig = NULL, da0 = 0, dq = 0, dn0 = 0, dn1 = 0) {
     dg <- tb$dig
     if (length(newdig)) for (nm in names(newdig)) dg[[as.integer(nm)]] <- newdig[[nm]]
-    dst <- bdr_dst(tb$rad, L, nmax, dg, a0 + da0, q + dq, n0 + dn0, n1 + dn1, d)
+    dst <- BDR_dst(tb$rad, L, nmax, dg, a0 + da0, q + dq, n0 + dn0, n1 + dn1, d)
     if (!is.null(cond)) dst[is.na(cond) | !cond] <- NA
     terms[[length(terms) + 1]] <<- list(coef = rep_len(coef, d), dst = dst)
   }
@@ -85,11 +85,11 @@ bdr_terms <- function(rad, L, pars, nmax, dd_type = "population") {
     add(r$lam * q, dq = -1, da0 = 2)                     # completion of a pending pooled pair
   }
   # ---- tracked lineages
-  sl <- bdr_slots(rad); K <- length(sl$ent)
-  bits <- lapply(seq_len(K), function(k) bdr_slot_bit(tb, sl, k))
+  sl <- BDR_slots(rad); K <- length(sl$ent)
+  bits <- lapply(seq_len(K), function(k) BDR_slot_bit(tb, sl, k))
   for (k in seq_len(K)) {
     b <- bits[[k]]; e <- as.character(sl$ent[k])
-    to0 <- bdr_slot_set(tb, sl, k, 0L); to1 <- bdr_slot_set(tb, sl, k, 1L)
+    to0 <- BDR_slot_set(tb, sl, k, 0L); to1 <- BDR_slot_set(tb, sl, k, 1L)
     add(2 * r$ls, cond = b == 0L, newdig = setNames(list(to1), e))                              # hidden subdivision
     add(r$mus / 2, cond = b == 1L, newdig = setNames(list(to0), e))                            # loss of the hidden partner
     add(r$lam, cond = b == 1L, newdig = setNames(list(to0), e), dn0 = 1)                       # completion
@@ -102,7 +102,7 @@ bdr_terms <- function(rad, L, pars, nmax, dd_type = "population") {
     if (sl$ent[k] == sl$ent[l]) {                                                              # the two members of one pair
       nd <- list(as.integer(tb$dig[[sl$ent[k]]] - 3L)); names(nd) <- as.character(sl$ent[k])  # (b1, b2) = (1, 1) -> (0, 0)
     } else {
-      nd <- list(bdr_slot_set(tb, sl, k, 0L), bdr_slot_set(tb, sl, l, 0L))
+      nd <- list(BDR_slot_set(tb, sl, k, 0L), BDR_slot_set(tb, sl, l, 0L))
       names(nd) <- c(as.character(sl$ent[k]), as.character(sl$ent[l]))
     }
     add(r$eh11 / 4, cond = cond, newdig = nd, dn0 = 1)

@@ -3,7 +3,7 @@
 # for the process of species numbers, with the ancestry of the crown lineages (a hybrid descends from both of its parents).
 
 cond_p <- function(pars, age, soc, M, cond, nmax = 12) {
-  exp(bdr_cond_logprob(pars, age, soc, S = M, missnumspec = 0, nmax = nmax, cond = cond, root_state = "all0",
+  exp(BDR_cond_logprob(pars, age, soc, S = M, missnumspec = 0, nmax = nmax, cond = cond, root_state = "all0",
                        methode = "odeint::runge_kutta_fehlberg78"))
 }
 
@@ -33,13 +33,13 @@ test_that("the conditioned likelihood is the unconditioned likelihood divided by
   mu <- 0.2; eh <- 0.4; ei <- 0.3; T <- 1.7
   pars <- c(0.5, 0, mu, 0.3, eh, ei, 10)
   net <- crown_net(T)
-  l0 <- bdr_loglik(pars, bdr_test_pars2(6, cond = 0), net)
+  l0 <- BDR_loglik(pars, BDR_test_pars2(6, cond = 0), net)
   expect_equal(l0, -(2 * mu + eh + ei) * T, tolerance = 1e-8)
   pcrown <- exp(-(2 * mu + eh) * T) + integrate(function(s) eh * exp(-(2 * mu + eh) * s) * exp(-mu * (T - s)), 0, T)$value
-  expect_equal(bdr_loglik(pars, bdr_test_pars2(6, cond = 1), net), l0 - log(pcrown), tolerance = 1e-6)
+  expect_equal(BDR_loglik(pars, BDR_test_pars2(6, cond = 1), net), l0 - log(pcrown), tolerance = 1e-6)
   # cond = 2: two extant species and a crown that survives: the probability is that of the state (n0 = 2) of the chain
   # without births: neither crown lineage goes extinct and they do not hybridize
-  expect_equal(bdr_loglik(pars, bdr_test_pars2(6, cond = 2), net), l0 - log(exp(-(2 * mu + eh) * T)), tolerance = 1e-6)
+  expect_equal(BDR_loglik(pars, BDR_test_pars2(6, cond = 2), net), l0 - log(exp(-(2 * mu + eh) * T)), tolerance = 1e-6)
 })
 
 test_that("the conditioning probabilities are the frequencies of survival in simulations", {

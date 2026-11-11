@@ -5,7 +5,7 @@
 # which are made of one subpopulation (0-species) or two (1-species).  It is written from the description of the
 # model, independently of the likelihood.
 #
-# EVENTS (rates as in bdr_pars11 / bdr_rates_vec; dd_type = "population": N = number of subpopulations of all species and only the
+# EVENTS (rates as in BDR_pars11 / BDR_rates_vec; dd_type = "population": N = number of subpopulations of all species and only the
 # subdivision depends on N; dd_type = "species": N = number of species and the completion and the hybridization of two 1-species
 # depend on N: the events that increase the number of species)
 #   subdivision of a 0-species   lambda_s(N) = lambda_s0 max(0, 1 - N/K)   0 -> 1: the lineage of its
@@ -32,8 +32,8 @@
 # -----------------------------------------------------------------------
 # One forward simulation; returns the complete (unpruned) graph
 # -----------------------------------------------------------------------
-bdr_sim_once_R <- function(pars, age, soc, dd_type = "population") {
-  pars <- bdr_pars11(pars)
+BDR_sim_once_R <- function(pars, age, soc, dd_type = "population") {
+  pars <- BDR_pars11(pars)
   node_age <- numeric(0); node_type <- character(0); node_label <- character(0)
   edge_from <- integer(0); edge_to <- integer(0)
   new_node <- function(a, type, label = "") {
@@ -105,8 +105,8 @@ bdr_sim_once_R <- function(pars, age, soc, dd_type = "population") {
     if (length(alive) == 0) return(NULL)               # complete extinction
     two <- alive[vapply(alive, nsub, 1L) == 2L]; one <- setdiff(alive, two)
     n0 <- length(one); n1 <- length(two)
-    N <- bdr_dd_count(dd_type, n0, n1)                    # subpopulations ("population") or species ("species")
-    r <- bdr_rates(pars, N, dd_type)
+    N <- BDR_dd_count(dd_type, n0, n1)                    # subpopulations ("population") or species ("species")
+    r <- BDR_rates(pars, N, dd_type)
     rates <- c(subd  = r$ls  * n0,
                loss  = r$mus * n1,
                compl = r$lam * n1,
@@ -195,18 +195,18 @@ bdr_sim_once_R <- function(pars, age, soc, dd_type = "population") {
 
 
 # -----------------------------------------------------------------------
-# C++ versions (src/bdr_sim.cpp).  bdr_sim_once() and bdr_make_net() use them by default (engine = "cpp"); the R versions
-# bdr_sim_once_R() and bdr_make_net_R() above are the reference that the tests compare them with.
+# C++ versions (src/bdr_sim.cpp).  BDR_sim_once() and BDR_make_net() use them by default (engine = "cpp"); the R versions
+# BDR_sim_once_R() and BDR_make_net_R() above are the reference that the tests compare them with.
 # -----------------------------------------------------------------------
-bdr_node_types <- c("root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled")
+BDR_node_types <- c("root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled")
 
-# One forward simulation; returns the complete (unpruned) graph as bdr_sim_once_R() does, or NULL if all species went extinct.
+# One forward simulation; returns the complete (unpruned) graph as BDR_sim_once_R() does, or NULL if all species went extinct.
 # time_limit: seconds; the simulation stops with an error when it is exceeded.
-bdr_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp", "R"), time_limit = Inf) {
+BDR_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp", "R"), time_limit = Inf) {
   engine <- match.arg(engine)
-  if (engine == "R") return(bdr_sim_once_R(pars, age, soc, dd_type))
-  bdr_check_dd_type(dd_type)
-  r <- bdr_sim_graph_cpp(as.numeric(bdr_pars11(pars)), age, as.integer(soc), dd_type == "species", time_limit, TRUE)
+  if (engine == "R") return(BDR_sim_once_R(pars, age, soc, dd_type))
+  BDR_check_dd_type(dd_type)
+  r <- BDR_sim_graph_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", time_limit, TRUE)
   if (r$status == 2L) stop("The time limit was exceeded")
   if (r$status == 1L) return(NULL)
   list(
@@ -221,29 +221,29 @@ bdr_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp
   )
 }
 
-# Graph -> network (see bdr_make_net_R)
-bdr_make_net <- function(g, age, extant_only, engine = c("cpp", "R")) {
+# Graph -> network (see BDR_make_net_R)
+BDR_make_net <- function(g, age, extant_only, engine = c("cpp", "R")) {
   engine <- match.arg(engine)
-  if (engine == "R") return(bdr_make_net_R(g, age, extant_only))
-  code <- match(g$nodes$type, bdr_node_types) - 1L; code[is.na(code)] <- 99L
-  r <- bdr_make_net_cpp(code, as.integer(g$edges$from), as.integer(g$edges$to), extant_only)
+  if (engine == "R") return(BDR_make_net_R(g, age, extant_only))
+  code <- match(g$nodes$type, BDR_node_types) - 1L; code[is.na(code)] <- 99L
+  r <- BDR_make_net_cpp(code, as.integer(g$edges$from), as.integer(g$edges$to), extant_only)
   nd <- g$nodes[r$ids, , drop = FALSE]; nd$id <- seq_along(r$ids); rownames(nd) <- NULL
-  bdr_net_assemble(nd, r$from, r$to, age)
+  BDR_net_assemble(nd, r$from, r$to, age)
 }
 
 # A bdrnet from a table of nodes (id, age, type, label, ...) and the edges in the ids of that table
-bdr_net_assemble <- function(nd, from, to, age) {
+BDR_net_assemble <- function(nd, from, to, age) {
   ed <- data.frame(from = from, to = to)
   ed$length <- nd$age[ed$from] - nd$age[ed$to]
   indeg <- tabulate(ed$to, nbins = nrow(nd))
   ed$reticulate <- indeg[ed$to] >= 2
   net <- structure(list(nodes = nd, edges = ed, age = age, root = 1L), class = "bdrnet")
-  net$reticulations <- bdr_retic_table(net)
+  net$reticulations <- BDR_retic_table(net)
   net
 }
 
-# Table of the reticulation nodes of a network (vectorized; the same table as bdr_retic_table_R)
-bdr_retic_table <- function(net) {
+# Table of the reticulation nodes of a network (vectorized; the same table as BDR_retic_table_R)
+BDR_retic_table <- function(net) {
   nd <- net$nodes; ed <- net$edges; nn <- nrow(nd)
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)
   v <- which(indeg >= 2)
@@ -265,14 +265,14 @@ bdr_retic_table <- function(net) {
 # history.  It is the fast path used to train BDR_NN: no table of species, no log of events, no network of all lineages.
 # Returns a list with status "ok" (then tes and the counts), "no surviving clade" (in maxtries attempts), "time limit" (seconds, over all attempts) or
 # "too many species" (max_species > 0 and more than that many species were alive at some moment; used to skip draws with huge networks early).
-bdr_sim_tes <- function(pars, age = 1, soc = 2, dd_type = bdr_dd_types, maxtries = 1000, time_limit = Inf, max_species = 0) {
+BDR_sim_tes <- function(pars, age = 1, soc = 2, dd_type = BDR_dd_types, maxtries = 1000, time_limit = Inf, max_species = 0) {
   dd_type <- match.arg(dd_type)
-  if (!bdr_pars_ok(pars)) stop("pars must be 7 or 11 non-negative numbers (K > 0)")
+  if (!BDR_pars_ok(pars)) stop("pars must be 7 or 11 non-negative numbers (K > 0)")
   if (!soc %in% c(1, 2)) stop("soc must be 1 (stem age) or 2 (crown age)")
-  r <- bdr_sim_tes_cpp(as.numeric(bdr_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit, max_species)
+  r <- BDR_sim_tes_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit, max_species)
   if (r$status != 0L) return(list(status = c("no surviving clade", "time limit", "too many species")[r$status], tries = r$tries, nevents = r$nevents))
   nd <- data.frame(id = seq_along(r$nodes$age), age = r$nodes$age, type = r$nodes$type, label = r$nodes$label, stringsAsFactors = FALSE)
-  c(list(status = "ok", tes = bdr_net_assemble(nd, r$from, r$to, age)),
+  c(list(status = "ok", tes = BDR_net_assemble(nd, r$from, r$to, age)),
     r[c("tries", "n_hyb_history", "n_hyb_visible", "n_intro_history", "n_intro_visible", "n_extant", "nevents", "nodes_full")])
 }
 
@@ -283,7 +283,7 @@ bdr_sim_tes <- function(pars, age = 1, soc = 2, dd_type = bdr_dd_types, maxtries
 # In the observed network a subdivision node is kept only if both of its lineages have sampled descendants (otherwise it has
 # one parent and one child and is suppressed); an introgression is kept only if both attachments are kept.
 # -----------------------------------------------------------------------
-bdr_make_net_R <- function(g, age, extant_only) {
+BDR_make_net_R <- function(g, age, extant_only) {
   nodes <- g$nodes; ef <- g$edges$from; et <- g$edges$to
   n <- nrow(nodes)
   keep <- rep(TRUE, n)
@@ -317,16 +317,16 @@ bdr_make_net_R <- function(g, age, extant_only) {
   indeg <- tabulate(ed$to, nbins = nrow(nd))
   ed$reticulate <- indeg[ed$to] >= 2
   net <- structure(list(nodes = nd, edges = ed, age = age, root = 1L), class = "bdrnet")
-  net$reticulations <- bdr_retic_table_R(net)
+  net$reticulations <- BDR_retic_table_R(net)
   net
 }
 
-# Table of the reticulation nodes of a network (loop version, kept as the reference of bdr_retic_table).
+# Table of the reticulation nodes of a network (loop version, kept as the reference of BDR_retic_table).
 #   type     "hybridization" (the node has one child, the hybrid) or "introgression" (no child);
 #            decided by the shape of the network only
 #   parent_1/parent_2   the two parent nodes (a reticulation has no direction)
 #   child, child_label  the node below a hybridization (the label if it is a tip)
-bdr_retic_table_R <- function(net) {
+BDR_retic_table_R <- function(net) {
   nd <- net$nodes; ed <- net$edges; nn <- nrow(nd)
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)
   v <- which(indeg >= 2)
@@ -353,7 +353,7 @@ bdr_retic_table_R <- function(net) {
 #'
 #' Forward-in-time (Gillespie) simulation of the birth-death-reticulation model of version 1.0.x, in the style
 #' of \code{DDD::dd_sim}. The model, the rates and the diversity-dependence (\code{dd_type}) are the same as in
-#' \code{\link{bdr_loglik}}.
+#' \code{\link{BDR_loglik}}.
 #'
 #' @details The simulation follows the subpopulations, which are the lineages of the network, and the species, which
 #'   consist of one subpopulation (0-species) or two (1-species). A subdivision of a 0-species is a node of the
@@ -368,8 +368,8 @@ bdr_retic_table_R <- function(net) {
 #'   the two, chosen at random, of a 1-species). The network of the extant species (\code{tes}) is the genealogy of the
 #'   sampled lineages: a subdivision is a node if both new subpopulations have sampled descendants, a hybridization
 #'   is seen if the hybrid has sampled descendants, and an introgression is seen if both lineages that take part
-#'   have sampled descendants. This is the observation model of the likelihood (\code{\link{bdr_loglik}}).
-#' @param pars Vector of 7 or 11 parameters, as in \code{\link{bdr_loglik}}: lambda, lambda_s0, mu, mu_s,
+#'   have sampled descendants. This is the observation model of the likelihood (\code{\link{BDR_loglik}}).
+#' @param pars Vector of 7 or 11 parameters, as in \code{\link{BDR_loglik}}: lambda, lambda_s0, mu, mu_s,
 #'   eta_h, eta_i, K and, optionally, the four other reticulation rates. With 7 parameters, all hybridization
 #'   rates are equal and all introgression rates are equal.
 #' @param age Crown age (\code{soc = 2}) or stem age (\code{soc = 1}).
@@ -377,7 +377,7 @@ bdr_retic_table_R <- function(net) {
 #'   \code{dd_sim}; 1: start with a single species at the stem age.
 #' @param dd_type The type of diversity dependence: \code{"population"} (default; the number of subpopulations decreases the
 #'   subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species decreases the completion rate and
-#'   the rate of the hybridization of two 1-species); see \code{\link{bdr_loglik}}.
+#'   the rate of the hybridization of two 1-species); see \code{\link{BDR_loglik}}.
 #' @param maxtries Maximum number of attempts to obtain a simulation in which
 #'   the clade survives (for \code{soc = 2}: both crown lineages have extant
 #'   descendants, as in \code{dd_sim}).
@@ -401,34 +401,34 @@ bdr_retic_table_R <- function(net) {
 #'   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
 #'   \item{dd_type}{the type of diversity dependence that was used}
 #' @author Rampal S. Etienne & Bart Haegeman
-#' @seealso \code{\link{bdr_loglik}}, \code{\link{bdr_net2newick}},
+#' @seealso \code{\link{BDR_loglik}}, \code{\link{BDR_net2newick}},
 #'   \code{\link{plot.bdrnet}}
 #' @examples
 #' set.seed(1)
-#' sim <- bdr_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6)
+#' sim <- BDR_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6)
 #' sim$newick_tes
 #' plot(sim)
-#' @export bdr_sim
-bdr_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = bdr_dd_types, engine = c("cpp", "R")) {
+#' @export BDR_sim
+BDR_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = BDR_dd_types, engine = c("cpp", "R")) {
   dd_type <- match.arg(dd_type); engine <- match.arg(engine)
-  if (!bdr_pars_ok(pars)) {
+  if (!BDR_pars_ok(pars)) {
     stop("pars must be 7 or 11 non-negative numbers (K > 0): lambda, lambda_s0, mu, mu_s, eta_h, eta_i, K and, optionally, eta_h_01, eta_h_00, eta_i_01, eta_i_00")
   }
   if (!soc %in% c(1, 2)) stop("soc must be 1 (stem age) or 2 (crown age)")
   if (!is.numeric(age) || length(age) != 1 || age <= 0) stop("age must be a positive number")
   for (tr in seq_len(maxtries)) {
-    g <- bdr_sim_once(pars, age, soc, dd_type, engine = engine)
+    g <- BDR_sim_once(pars, age, soc, dd_type, engine = engine)
     if (is.null(g)) next
-    tes <- bdr_make_net(g, age, extant_only = TRUE, engine = engine)
+    tes <- BDR_make_net(g, age, extant_only = TRUE, engine = engine)
     rootdeg <- sum(tes$edges$from == tes$root)
     if (rootdeg < soc) next          # a crown lineage left no sampled descendants
-    tas <- bdr_make_net(g, age, extant_only = FALSE, engine = engine)
+    tas <- BDR_make_net(g, age, extant_only = FALSE, engine = engine)
     out <- list(tes = tes, tas = tas,
-                newick_tes = bdr_net2newick(tes), newick_tas = bdr_net2newick(tas),
+                newick_tes = BDR_net2newick(tes), newick_tas = BDR_net2newick(tas),
                 L = g$L, events = g$events,
-                reticulations = bdr_species_reticulations(g, tes, tas),
-                brts = bdr_node_ages(tes, "branching"),
-                rts  = bdr_node_ages(tes, "reticulation"), dd_type = dd_type)
+                reticulations = BDR_species_reticulations(g, tes, tas),
+                brts = BDR_node_ages(tes, "branching"),
+                rts  = BDR_node_ages(tes, "reticulation"), dd_type = dd_type)
     class(out) <- "bdrsim"
     return(out)
   }
@@ -437,7 +437,7 @@ bdr_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = bdr_dd_types, 
 
 # All hybridizations and introgressions of the simulation, in terms of species, and whether they
 # are visible in the network of extant species (tes) and in the network of all lineages (tas).
-bdr_species_reticulations <- function(g, tes, tas) {
+BDR_species_reticulations <- function(g, tes, tas) {
   rl <- g$retic
   nm <- function(x) ifelse(is.na(x), NA_character_, paste0("t", x))
   if (is.data.frame(rl)) {
@@ -463,7 +463,7 @@ bdr_species_reticulations <- function(g, tes, tas) {
 
 # ages of branching (out-degree >= 2, attachment nodes excluded: they are not subdivisions) or
 # reticulation (in-degree >= 2) nodes
-bdr_node_ages <- function(net, which = c("branching", "reticulation")) {
+BDR_node_ages <- function(net, which = c("branching", "reticulation")) {
   which <- match.arg(which)
   nn <- nrow(net$nodes)
   outdeg <- tabulate(net$edges$from, nbins = nn)
@@ -484,7 +484,7 @@ print.bdrnet <- function(x, ...) {
 
 #' @export
 print.bdrsim <- function(x, ...) {
-  cat("bdr_sim result\n  extant species network (tes): "); print(x$tes)
+  cat("BDR_sim result\n  extant species network (tes): "); print(x$tes)
   cat("  all lineages network (tas):   "); print(x$tas)
   r <- x$reticulations
   cat("  hybridizations:", sum(r$type == "hybridization"), " introgressions:", sum(r$type == "introgression"),
