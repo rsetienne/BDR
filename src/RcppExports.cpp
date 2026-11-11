@@ -125,8 +125,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // bdr_sim_tes_cpp
-List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit);
-RcppExport SEXP _BDR_bdr_sim_tes_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP) {
+List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species);
+RcppExport SEXP _BDR_bdr_sim_tes_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP max_speciesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -136,7 +136,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type species_dd(species_ddSEXP);
     Rcpp::traits::input_parameter< double >::type maxtries(maxtriesSEXP);
     Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
-    rcpp_result_gen = Rcpp::wrap(bdr_sim_tes_cpp(pars11, age, soc, species_dd, maxtries, time_limit));
+    Rcpp::traits::input_parameter< double >::type max_species(max_speciesSEXP);
+    rcpp_result_gen = Rcpp::wrap(bdr_sim_tes_cpp(pars11, age, soc, species_dd, maxtries, time_limit, max_species));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -149,7 +150,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_BDR_bdr_integrate_odeint", (DL_FUNC) &_BDR_bdr_integrate_odeint, 7},
     {"_BDR_bdr_sim_graph_cpp", (DL_FUNC) &_BDR_bdr_sim_graph_cpp, 6},
     {"_BDR_bdr_make_net_cpp", (DL_FUNC) &_BDR_bdr_make_net_cpp, 4},
-    {"_BDR_bdr_sim_tes_cpp", (DL_FUNC) &_BDR_bdr_sim_tes_cpp, 6},
+    {"_BDR_bdr_sim_tes_cpp", (DL_FUNC) &_BDR_bdr_sim_tes_cpp, 7},
     {NULL, NULL, 0}
 };
 

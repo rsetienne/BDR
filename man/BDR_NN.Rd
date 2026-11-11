@@ -20,7 +20,9 @@ or an \code{ape} tree of class \code{phylo}. The network must have a crown (two 
 \item{crown_age}{Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 (the first divided by \code{crown_age}); K is not changed.}
 
-\item{model}{The trained model: a file (.rds) or a model object. Default: the model of the package (installed in \code{extdata}) if there is one.}
+\item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{bdr_nn_download_model}} (looked for in the folder
+of the option \code{BDR.model_dir}, or else in the user data folder of R, \code{tools::R_user_dir("BDR", "data")}), or the model of the package (installed in \code{extdata}) if there is one.
+The trained models are not part of the package; see \code{\link{bdr_nn_download_model}}.}
 
 \item{n_draws}{Number of posterior draws.}
 
@@ -28,7 +30,8 @@ or an \code{ape} tree of class \code{phylo}. The network must have a crown (two 
 
 \item{seed}{Optional seed of the random number generator.}
 
-\item{check}{Give warnings if the network or the posterior is outside what the training covers; stop if the number of tips is outside 8 to 1000.}
+\item{check}{Give warnings if the network or the posterior is outside what the training covers (summary numbers that are logarithms of counts are compared
+with the training range as whole numbers); stop if the number of tips is outside 8 to 1000.}
 
 \item{x}{A \code{bdr_nn} object.}
 
@@ -49,7 +52,12 @@ a second whatever the size of the network, by base R code that reads the trained
 \details{
 The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
 for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{bdr_loglik}}.
-All rates are per crown age. The prior is log-uniform on K in [10, 1000], the first rate in [0.1, 100] and the second in [1, 1000], mu in [0.01, 10],
-mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates; the posterior is relative to this prior.
+All rates are per crown age. The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate
+in [0.1, 100] and the subdivision rate in [1, 1000], mu in [0.01, 10], mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates. Models trained with a
+lognormal prior have the same bounds as the central 95\% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
+can take any positive value. The posterior is relative to the prior of the model file; it is in the \code{prior} element of the result.
 The summary numbers of the network are computed by \code{\link{bdr_nn_features}}.
+
+The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{bdr_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 }
+\seealso{\code{\link{bdr_nn_download_model}}, \code{\link{bdr_nn_features}}}

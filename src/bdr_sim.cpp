@@ -46,6 +46,7 @@ public:
   double age;
   int soc;
   bool logev;
+  double max_species = 0;       // 0: no limit; otherwise run() stops with status 3 as soon as more than this many species are alive
   // the graph
   std::vector<double> nage; std::vector<unsigned char> ntype; std::vector<char> lk; std::vector<int> li;
   std::vector<int> ef, et;
@@ -98,7 +99,7 @@ public:
     }
   }
 
-  // One forward simulation.  Returns 0: the present was reached; 1: all species went extinct; 2: the deadline passed.
+  // One forward simulation.  Returns 0: the present was reached; 1: all species went extinct; 2: the deadline passed; 3: more than max_species species.
   int run(bool use_deadline, const std::chrono::steady_clock::time_point& deadline) {
     reset();
     int root = new_node(age, N_ROOT);
@@ -107,6 +108,7 @@ public:
     for (;;) {
       int n0 = (int)zero.size(), n1 = (int)one.size();
       if (n0 + n1 == 0) return 1;
+      if (max_species > 0 && n0 + n1 > max_species) return 3;
       if ((++cnt & 4095) == 0) {
         if (use_deadline && std::chrono::steady_clock::now() > deadline) return 2;
         if ((cnt & 262143) == 0) Rcpp::checkUserInterrupt();
@@ -307,10 +309,10 @@ List bdr_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, b
 
 // Simulate until the clade survives (soc = 2: both crown lineages have sampled descendants) and return the network of the sampled extant
 // species (tes) and counts of the reticulations of the history.  Status: 0 = done, 1 = no surviving clade in maxtries attempts, 2 = time limit
-// (in seconds, over all attempts).
+// (in seconds, over all attempts), 3 = more than max_species species were alive at some moment (max_species > 0; the attempt is not repeated).
 // [[Rcpp::export]]
-List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit) {
-  Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = false;
+List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species = 0) {
+  Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = false; S.max_species = max_species;
   bool use_dl = R_FINITE(time_limit);
   auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds((long long)(use_dl ? time_limit * 1e6 : 0));
   double tries = 0; double nev_total = 0;
@@ -319,6 +321,7 @@ List bdr_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd,
     int st = S.run(use_dl, deadline);
     nev_total += S.nevents;
     if (st == 2) return List::create(_["status"] = 2, _["tries"] = tries, _["nevents"] = nev_total);
+    if (st == 3) return List::create(_["status"] = 3, _["tries"] = tries, _["nevents"] = nev_total);   // too many species (max_species): the network would be larger than the window of interest
     if (st == 1) continue;
     NetOut o; make_net(S.ntype, S.ef, S.et, true, o);
     if (!o.keep[0]) continue;                                    // no sampled descendants at all

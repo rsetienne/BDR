@@ -29,7 +29,7 @@ bdr_make_net_cpp <- function(ntype, ef, et, extant_only) {
     .Call(`_BDR_bdr_make_net_cpp`, ntype, ef, et, extant_only)
 }
 
-bdr_sim_tes_cpp <- function(pars11, age, soc, species_dd, maxtries, time_limit) {
-    .Call(`_BDR_bdr_sim_tes_cpp`, pars11, age, soc, species_dd, maxtries, time_limit)
+bdr_sim_tes_cpp <- function(pars11, age, soc, species_dd, maxtries, time_limit, max_species = 0) {
+    .Call(`_BDR_bdr_sim_tes_cpp`, pars11, age, soc, species_dd, maxtries, time_limit, max_species)
 }
 

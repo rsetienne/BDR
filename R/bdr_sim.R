@@ -263,13 +263,14 @@ bdr_retic_table <- function(net) {
 
 # Simulation until the clade survives, returning only the network of the sampled extant species (tes) and the numbers of reticulations in the
 # history.  It is the fast path used to train BDR_NN: no table of species, no log of events, no network of all lineages.
-# Returns a list with status "ok" (then tes and the counts), "no surviving clade" (in maxtries attempts) or "time limit" (seconds, over all attempts).
-bdr_sim_tes <- function(pars, age = 1, soc = 2, dd_type = bdr_dd_types, maxtries = 1000, time_limit = Inf) {
+# Returns a list with status "ok" (then tes and the counts), "no surviving clade" (in maxtries attempts), "time limit" (seconds, over all attempts) or
+# "too many species" (max_species > 0 and more than that many species were alive at some moment; used to skip draws with huge networks early).
+bdr_sim_tes <- function(pars, age = 1, soc = 2, dd_type = bdr_dd_types, maxtries = 1000, time_limit = Inf, max_species = 0) {
   dd_type <- match.arg(dd_type)
   if (!bdr_pars_ok(pars)) stop("pars must be 7 or 11 non-negative numbers (K > 0)")
   if (!soc %in% c(1, 2)) stop("soc must be 1 (stem age) or 2 (crown age)")
-  r <- bdr_sim_tes_cpp(as.numeric(bdr_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit)
-  if (r$status != 0L) return(list(status = c("no surviving clade", "time limit")[r$status], tries = r$tries, nevents = r$nevents))
+  r <- bdr_sim_tes_cpp(as.numeric(bdr_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit, max_species)
+  if (r$status != 0L) return(list(status = c("no surviving clade", "time limit", "too many species")[r$status], tries = r$tries, nevents = r$nevents))
   nd <- data.frame(id = seq_along(r$nodes$age), age = r$nodes$age, type = r$nodes$type, label = r$nodes$label, stringsAsFactors = FALSE)
   c(list(status = "ok", tes = bdr_net_assemble(nd, r$from, r$to, age)),
     r[c("tries", "n_hyb_history", "n_hyb_visible", "n_intro_history", "n_intro_visible", "n_extant", "nevents", "nodes_full")])

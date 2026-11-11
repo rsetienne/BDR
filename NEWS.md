@@ -1,3 +1,51 @@
+# BDR 1.0.8
+
+* **The trained models are downloaded, not shipped.** The trained models of `BDR_NN()` (5.3 MB each) are not part of the package, so that the package stays small (a package on CRAN
+  may not be larger than 5 MB). They are in the folder `models/` of the GitHub repository (`BDR_NN_species_v3.rds`, `BDR_NN_population_v3.rds`); the folder is listed in `.Rbuildignore`, so
+  it is not in the package that `R CMD build` makes. The new function `bdr_nn_download_model(dd_type)` copies a model to your computer, once, when you ask for it.
+* **Written to follow the CRAN policy.** Nothing is downloaded when the package is installed or loaded, in the examples or in the tests, and `BDR_NN()` never downloads by itself.
+  Nothing is written to a folder that you did not choose: the folder is the argument `dest`, or the option `BDR.model_dir`, or, only in an interactive session and after you have
+  answered yes, the user data folder of R (`tools::R_user_dir("BDR", "data")`); in a non-interactive session without `dest` and without the option the function stops. The file is
+  first saved in a temporary file and compared with the md5 checksum that is stored in the package (a file that differs is not kept); the address must start with `https://` (or be a
+  local folder or a `file://` address, for a mirror); the option `timeout` is raised only while the function runs. If there is no connection or the file is not there, the function
+  stops with a message that says what to do; `BDR_NN()` without a model gives a message that names the function. The address is a tag of the repository (`models-v3`), which does not move.
+* **`BDR_NN(model = NULL)`** now looks for the newest `BDR_NN_<dd_type>_v<n>.rds` in the folder of the option `BDR.model_dir` or else in the user data folder of R (a model in
+  `extdata`, as in older versions, is still used first). A model file given with `model =` works as before. `DESCRIPTION` now lists `tools` and `utils` in `Imports` and the repository in `URL`.
+* **Tests**: `test-bdr-nn-download.R` (no internet needed): the list of models and its checksums; the choice of the folder (given, option, interactive yes or no, non-interactive stop);
+  copy from a local folder and from a `file://` address; a wrong checksum, a missing file and an `http://` address are refused and leave nothing behind; a file that is already there is
+  recognised and not replaced without `overwrite = TRUE`; `options(timeout)` is restored; `BDR_NN()` finds a downloaded model by itself and gives a clear message when there is none.
+* The model, the likelihood, the simulator, the summary numbers, the posterior and `bdr_ML()` are unchanged from 1.0.7.
+
+# BDR 1.0.7
+
+* **BDR_NN(): no false warning "outside the range of the training networks" for networks with 8 tips.** The limits of the training range are stored in the model
+  file as they were read from single-precision training files; the lower limit of `logS`, log(8), is stored as 2.07944154739, which is 5.7e-9 *above* log(8) in double
+  precision, and the rule (tolerance 1e-9) flagged every network with exactly 8 tips (about 5% of the training networks have 8 tips). Only the warning was wrong; the
+  posterior was not affected. The upper limit (1,000 tips) is stored above log(1000) and was never affected.
+* **Counts are compared as whole numbers.** 23 of the 69 summary numbers are the logarithm of a count: `logS` (tips), `ltt1` to `ltt20` (lineages), `n_h` (1 + hybridizations)
+  and `n_i` (1 + introgressions). The new internal function `bdr_nn_outside_range()` recovers the count by rounding `exp(x)` (`expm1(x)` for `n_h` and `n_i`) and compares it with
+  the whole-number limits recovered from the model file in the same way, so no tolerance is needed and no rounding of a stored limit can matter. The recovery is exact as long
+  as the single-precision error of the stored limit is below 0.25 of a count (counts up to several hundred thousand; the limits of the models trained so far are 1,000 to
+  240,000); a number with a larger limit is compared like the others. The other 46 numbers (times, branch lengths, fractions, yes/no flags) are real numbers and are compared
+  with the stored limits and the tolerance of 1e-9 as before. The warning text is unchanged. Model files do not change: the limits are recovered when `BDR_NN()` is called.
+* **Tests**: `test-bdr-nn-range.R`: the 23 count numbers are logarithms of whole numbers; 8 and 1,000 tips are inside the range with single-precision limits (and 7 and 1,001
+  outside); for each of the 23 numbers and random limits, the smallest and largest count are inside and one less and one more are outside; a limit too large for single precision
+  and the real numbers behave as before; `BDR_NN()` end to end with a network of 8 tips (no range warning) and with a model whose smallest number of tips is 9 (warning for `logS`).
+* The model, the likelihood, the simulator, the summary numbers, the posterior and `bdr_ML()` are unchanged from 1.0.6. No trained model is part of the package yet.
+
+# BDR 1.0.6
+
+* **BDR_NN(): models with a lognormal prior.** A model file can now carry its prior (element `prior`, made by `bdr_nn_lognormal_prior()`): every parameter has a
+  lognormal prior, so it can take any positive value; the bounds of the old log-uniform prior are the central 95% interval (meanlog = log(sqrt(L U)),
+  sdlog = log(U / L) / 3.92). The network then estimates log(parameter) directly (no logit transform, no lower edge of K at the number of tips). `BDR_NN()` returns the
+  prior in the element `prior`, warns when most of the posterior sits in the far tails of the prior (instead of at the edges of a range), and `plot()` draws the lognormal
+  prior density. Model files without a `prior` field (the models trained with 1.0.5) work exactly as before.
+* **bdr_sim_tes(max_species = )** (internal fast path): stops a simulation as soon as more than `max_species` species are alive and returns the status
+  `"too many species"`. It is used to skip draws that would give networks far above the window of interest (1,000 tips) early, which matters for the long tail of a lognormal prior on K.
+  The default (0) means no limit and the simulation is unchanged (same seed, same network).
+* **Tests**: `test-bdr-nn-lognormal.R`: the lognormal prior and its transform, the old transform unchanged, the species cap, `BDR_NN()` with a lognormal model.
+* The model, the likelihood, the simulator (apart from the cap) and `bdr_ML()` are unchanged from 1.0.5.
+
 # BDR 1.0.5
 
 * **BDR_NN(): neural posterior estimation** of the parameters from one network, for `dd_type = "species"` and `"population"`. The answer is a posterior

@@ -15,6 +15,9 @@
 #   eta_tilde = eta * K.  The prior is log-uniform on the ranges below; K lies between max(10, S - 1) and 1000 (S = number of tips: the
 #   number of species or subpopulations can exceed K by less than one, because it is an integer).  Each log10(theta) is put as a fraction
 #   u of its range and z = log(u / (1 - u)).
+#   Since 1.0.6 a model can instead have a LOGNORMAL prior (model$prior, see bdr_nn_lognormal_prior()): every parameter has support from 0 to infinity,
+#   [L, U] is its central 95% interval (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92) and z = log(theta).  Models without a 'prior' field are the
+#   old ones (log-uniform ranges and the logit transform) and work as before.
 
 bdr_nn_dd_names <- list(species    = c("lambda_0", "lambda_s", "mu", "mu_s", "eta_h", "eta_i", "K"),
                         population = c("lambda", "lambda_s0", "mu", "mu_s", "eta_h", "eta_i", "K"))
@@ -29,15 +32,26 @@ bdr_nn_edges <- function(S) {
   list(lo = lo, hi = matrix(bdr_nn_prior_hi, 7, length(S)))
 }
 
-# theta (n x 7, on the natural scale) -> z (n x 7) for networks with S tips (S has length n)
-bdr_nn_to_z <- function(theta, S) {
-  theta <- matrix(theta, ncol = 7); e <- bdr_nn_edges(rep_len(S, nrow(theta)))
+# The lognormal prior of a model: [L, U] is the central 95% interval of every parameter (3.92 = 2 x 1.96)
+bdr_nn_lognormal_prior <- function(L = c(0.1, 1, 0.01, 0.01, 0.001, 0.001, 10), U = c(100, 1000, 10, 100, 10, 10, 1000)) {
+  stopifnot(length(L) == 7, length(U) == 7, all(L > 0), all(U > L))
+  list(type = "lognormal", L = L, U = U, meanlog = log(sqrt(L * U)), sdlog = log(U / L) / 3.92)
+}
+bdr_nn_is_lognormal <- function(prior) !is.null(prior) && identical(prior$type, "lognormal")
+
+# theta (n x 7, on the natural scale) -> z (n x 7) for networks with S tips (S has length n); prior = model$prior (NULL: the old log-uniform ranges and logit transform)
+bdr_nn_to_z <- function(theta, S, prior = NULL) {
+  theta <- matrix(theta, ncol = 7)
+  if (bdr_nn_is_lognormal(prior)) { z <- log(theta); colnames(z) <- bdr_nn_par_names; return(z) }
+  e <- bdr_nn_edges(rep_len(S, nrow(theta)))
   u <- (log10(theta) - t(e$lo)) / (t(e$hi) - t(e$lo)); u <- pmin(pmax(u, 1e-7), 1 - 1e-7)
   z <- log(u / (1 - u)); colnames(z) <- bdr_nn_par_names; z
 }
 # z (n x 7) -> theta (n x 7) for ONE network with S tips
-bdr_nn_from_z <- function(z, S) {
-  z <- matrix(z, ncol = 7); e <- bdr_nn_edges(S); u <- stats::plogis(z)
+bdr_nn_from_z <- function(z, S, prior = NULL) {
+  z <- matrix(z, ncol = 7)
+  if (bdr_nn_is_lognormal(prior)) { th <- exp(z); colnames(th) <- bdr_nn_par_names; return(th) }
+  e <- bdr_nn_edges(S); u <- stats::plogis(z)
   th <- 10^(matrix(e$lo[, 1], nrow(z), 7, byrow = TRUE) + u * matrix(e$hi[, 1] - e$lo[, 1], nrow(z), 7, byrow = TRUE))
   colnames(th) <- bdr_nn_par_names; th
 }
@@ -104,7 +118,7 @@ bdr_nn_sample_i <- function(fw, i, n, D = 7) {
 #' Not needed by users of \code{BDR_NN}. \code{dir} holds the standardization files and the member directories written by \code{train_mdn.py};
 #' \code{ref} is the matrix (n x 69) of the (raw) features of the training networks, used for the warnings about networks outside the training range.
 #' @keywords internal
-bdr_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL) {
+bdr_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL, prior = NULL) {
   members <- list.files(dir, "^member[0-9]+$", full.names = TRUE); members <- members[order(as.integer(sub("member", "", basename(members))))]
   mem <- lapply(members, bdr_nn_read_member)
   x_mean <- bdr_nn_read_f32(file.path(dir, "x_mean.bin")); x_sd <- bdr_nn_read_f32(file.path(dir, "x_sd.bin"))
@@ -115,14 +129,15 @@ bdr_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL) {
   model <- list(version = 1L, dd_type = dd_type, feature_names = bdr_nn_feature_names(), x_mean = x_mean, x_sd = x_sd, z_mean = z_mean, z_sd = z_sd,
                 members = mem, ref = list(min = apply(ref, 2, min), max = apply(ref, 2, max), V = V, lam = lam, thr = unname(stats::quantile(d2, 0.999)), n = nrow(ref)),
                 info = utils::modifyList(list(created = as.character(Sys.time()), package_version = as.character(utils::packageVersion("BDR"))), info))
+  if (!is.null(prior)) model$prior <- prior            # a lognormal prior (bdr_nn_lognormal_prior()); without it: the old log-uniform ranges
   class(model) <- "bdr_nn_model"
   if (!is.null(file)) saveRDS(model, file, compress = "xz")
   model
 }
 bdr_nn_load_model <- function(model, dd_type) {
   if (is.null(model)) {
-    model <- system.file("extdata", paste0("BDR_NN_", dd_type, ".rds"), package = "BDR")
-    if (!nzchar(model)) stop("No trained model for dd_type = '", dd_type, "' is installed with the package. Give the model file with the argument 'model'.")
+    model <- bdr_nn_find_model(dd_type)             # a model in the package (older versions) or a downloaded model (bdr_nn_download_model)
+    if (!nzchar(model)) stop(bdr_nn_no_model_message(dd_type), call. = FALSE)
   }
   if (is.character(model)) { if (!file.exists(model)) stop("model file not found: ", model); model <- readRDS(model) }
   if (!inherits(model, "bdr_nn_model")) stop("'model' is not a BDR_NN model (see bdr_nn_build_model)")
@@ -136,8 +151,33 @@ bdr_nn_posterior <- function(model, F, S, n_draws = 1000) {
   fw <- lapply(model$members, function(m) bdr_nn_forward(m, Xs))
   lapply(seq_len(nrow(F)), function(i) {
     zs <- bdr_nn_sample_i(fw, i, n_draws, D = 7)
-    bdr_nn_from_z(sweep(sweep(zs, 2, model$z_sd, "*"), 2, model$z_mean, "+"), S[i])
+    bdr_nn_from_z(sweep(sweep(zs, 2, model$z_sd, "*"), 2, model$z_mean, "+"), S[i], model$prior)
   })
+}
+
+# ---- the range check of BDR_NN: is a summary number outside the range of the training networks? ------------------------------------
+# The limits are stored in the model file (ref$min, ref$max).  They were read from single-precision training files, so a limit that is the logarithm of a
+# whole number is rounded in the 8th digit: the smallest number of tips, log(8), is stored as 2.07944154739, which is 5.7e-9 ABOVE log(8) = 2.07944154168.
+# Before 1.0.7 the rule had a tolerance of 1e-9 and flagged every network with exactly 8 tips as "outside the range" (a false warning; the posterior was not affected).
+# 23 of the 69 numbers are the logarithm of a COUNT: logS = log(tips), ltt1 ... ltt20 = log(lineages), n_h = log(1 + hybridizations), n_i = log(1 + introgressions).
+# For these the count is recovered by rounding exp(x) (expm1(x) for n_h and n_i) and compared as a whole number with the whole-number limits recovered from the
+# model file in the same way: no tolerance, no rounding problem.  The recovery is exact while the single-precision error of the stored limit, count * 2^-24 * |x|,
+# is below 0.25 (counts up to several hundred thousand; the limits of the models trained so far are 1,000 to 240,000); a number with a larger limit is compared like
+# the others.  The other 46 numbers (times, branch lengths, fractions, yes/no flags) are real numbers: compared with the stored limits and an absolute tolerance
+# of 1e-9, as before.  F: n x 69 matrix (or one network as a vector); the result is a logical n x 69 matrix, TRUE where a number is outside the range.
+bdr_nn_count_features <- function() list(log = c("logS", paste0("ltt", 1:20)), log1p = c("n_h", "n_i"))
+bdr_nn_outside_range <- function(F, ref, tol = 1e-9) {
+  F <- matrix(F, ncol = 69); out <- sweep(F, 2, ref$min - tol, "<") | sweep(F, 2, ref$max + tol, ">")
+  nm <- bdr_nn_feature_names(); cf <- bdr_nn_count_features()
+  for (type in names(cf)) {
+    j <- match(cf[[type]], nm); inv <- if (type == "log") exp else expm1
+    lo <- inv(ref$min[j]); hi <- inv(ref$max[j])
+    ok <- hi * 2^-24 * abs(ref$max[j]) < 0.25                 # the stored limits can be rounded to whole numbers
+    j <- j[ok]; if (!length(j)) next
+    cnt <- round(inv(F[, j, drop = FALSE]))
+    out[, j] <- sweep(cnt, 2, round(lo[ok]), "<") | sweep(cnt, 2, round(hi[ok]), ">")
+  }
+  out
 }
 
 #' Neural posterior estimation of the parameters of the birth-death-reticulation model
@@ -151,17 +191,25 @@ bdr_nn_posterior <- function(model, F, S, n_draws = 1000) {
 #' @param dd_type \code{"species"} or \code{"population"}: the model, as in \code{\link{bdr_loglik}}. A separately trained network exists for each.
 #' @param crown_age Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 #'   (the first divided by \code{crown_age}); K is not changed.
-#' @param model The trained model: a file (.rds) or a model object. Default: the model of the package (installed in \code{extdata}) if there is one.
+#' @param model The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{bdr_nn_download_model}} (looked for in the folder
+#'   of the option \code{BDR.model_dir}, or else in the user data folder of R, \code{tools::R_user_dir("BDR", "data")}), or the model of the package (installed in \code{extdata}) if there is one.
+#'   The trained models are not part of the package; see \code{\link{bdr_nn_download_model}}.
 #' @param n_draws Number of posterior draws.
 #' @param level Credible level of the intervals (default 0.95).
 #' @param seed Optional seed of the random number generator.
-#' @param check Give warnings if the network or the posterior is outside what the training covers.
+#' @param check Give warnings if the network or the posterior is outside what the training covers (summary numbers that are logarithms of counts are compared
+#'   with the training range as whole numbers); stop if the number of tips is outside 8 to 1000.
 #' @return An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
 #'   \code{draws} (posterior draws per crown age), \code{features} (the 69 numbers), \code{warnings}, and information on the input.
 #' @details The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
 #'   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{bdr_loglik}}.
-#'   The prior is log-uniform on K in [10, 1000], the first rate in [0.1, 100] and the second in [1, 1000] (per crown age), mu in [0.01, 10], mu_s in [0.01, 100],
-#'   and eta * K in [0.001, 10] for both reticulation rates; the posterior is relative to this prior.
+#'   The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
+#'   subdivision rate in [1, 1000] (per crown age), mu in [0.01, 10], mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates. Models trained with a
+#'   lognormal prior have the same bounds as the central 95% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
+#'   can take any positive value. The posterior is relative to the prior of the model file; it is in the \code{prior} element of the result.
+#'
+#'   The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{bdr_nn_download_model}}; \code{BDR_NN} never downloads by itself.
+#' @seealso \code{\link{bdr_nn_download_model}}, \code{\link{bdr_nn_features}}
 #' @export BDR_NN
 BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL, n_draws = 10000, level = 0.95, seed = NULL, check = TRUE) {
   dd_type <- match.arg(dd_type); model <- bdr_nn_load_model(model, dd_type)
@@ -178,7 +226,7 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   if (is.null(crown_age)) crown_age <- net$age
   f <- bdr_nn_features(net); wrn <- character(0)
   if (check) {
-    out <- which(f < model$ref$min - 1e-9 | f > model$ref$max + 1e-9)
+    out <- which(bdr_nn_outside_range(f, model$ref)[1, ])         # counts (tips, lineages, hybridizations, introgressions) are compared as whole numbers, see bdr_nn_outside_range
     if (length(out)) wrn <- c(wrn, paste0("the network is outside the range of the training networks for ", length(out), " of the 69 summary numbers (",
                                           paste(utils::head(names(f)[out], 5), collapse = ", "), if (length(out) > 5) ", ...", "): the posterior may be unreliable"))
     xs <- (f - model$x_mean) / model$x_sd; d2 <- sum((as.numeric(xs %*% model$ref$V))^2 / model$ref$lam)
@@ -188,7 +236,14 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   eta_h <- th[, "eta_tilde_h"] / th[, "K"]; eta_i <- th[, "eta_tilde_i"] / th[, "K"]
   nm <- bdr_nn_dd_names[[dd_type]]
   draws <- cbind(th[, 1:4], eta_h, eta_i, th[, "K"], eta_tilde_h = th[, "eta_tilde_h"], eta_tilde_i = th[, "eta_tilde_i"]); colnames(draws) <- c(nm, "eta_tilde_h", "eta_tilde_i")
-  if (check) {
+  if (check && bdr_nn_is_lognormal(model$prior)) {          # lognormal prior: no edges; warn when most of the posterior sits in the far tails of the prior
+    pr <- model$prior; u <- stats::pnorm((log(th) - rep(pr$meanlog, each = nrow(th))) / rep(pr$sdlog, each = nrow(th))); pn <- c(nm[1:4], "eta_tilde_h", "eta_tilde_i", "K")
+    for (j in 1:7) {
+      lowm <- mean(u[, j] < 0.01); highm <- mean(u[, j] > 0.99)
+      if (lowm > 0.1) wrn <- c(wrn, sprintf("more than 10%% of the posterior of %s (%.0f%%) is in the lowest 1%% of its prior: not determined by the data, or below what the prior allows", pn[j], 100 * lowm))
+      if (highm > 0.1) wrn <- c(wrn, sprintf("more than 10%% of the posterior of %s (%.0f%%) is in the highest 1%% of its prior: not determined by the data, or above what the prior allows", pn[j], 100 * highm))
+    }
+  } else if (check) {
     e <- bdr_nn_edges(S); u <- (log10(th) - t(e$lo)[rep(1, nrow(th)), ]) / (t(e$hi)[rep(1, nrow(th)), ] - t(e$lo)[rep(1, nrow(th)), ])
     pn <- c(nm[1:4], "eta_tilde_h", "eta_tilde_i")
     for (j in 1:6) {
@@ -205,7 +260,7 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   tab$median_per_time <- tab$median * fac; tab$mean_per_time <- tab$mean * fac; tab$lower_per_time <- tab$lower * fac; tab$upper_per_time <- tab$upper * fac
   p_noh <- mean(draws[, "eta_tilde_h"] < 0.01)
   structure(list(summary = tab, draws = draws, features = f, warnings = wrn, dd_type = dd_type, level = level, crown_age = crown_age, network_age = net$age, tips = S,
-                 p_eta_tilde_h_below_0.01 = p_noh, model_info = model$info), class = "bdr_nn")
+                 p_eta_tilde_h_below_0.01 = p_noh, model_info = model$info, prior = model$prior), class = "bdr_nn")
 }
 
 #' @export
@@ -232,7 +287,17 @@ summary.bdr_nn <- function(object, ...) object$summary
 plot.bdr_nn <- function(x, which = c("marginal", "pairs"), ...) {
   which <- match.arg(which); d <- x$draws[, c(1:4, 8, 9, 7)]; colnames(d)[5:6] <- c("eta_tilde_h", "eta_tilde_i")
   if (which == "pairs") { graphics::pairs(log10(d), pch = ".", ...); return(invisible(x)) }
-  e <- bdr_nn_edges(x$tips); op <- graphics::par(mfrow = c(2, 4), mar = c(4, 3, 2, 1)); on.exit(graphics::par(op))
+  op <- graphics::par(mfrow = c(2, 4), mar = c(4, 3, 2, 1)); on.exit(graphics::par(op))
+  if (bdr_nn_is_lognormal(x$prior)) {                         # lognormal prior: the prior density (dashed) is a normal density on the log10 scale
+    pr <- x$prior
+    for (j in 1:7) {
+      m <- pr$meanlog[j] / log(10); s <- pr$sdlog[j] / log(10); xj <- log10(d[, j]); rng <- range(m + c(-3.5, 3.5) * s, stats::quantile(xj, c(0.001, 0.999))); xj <- xj[xj >= rng[1] & xj <= rng[2]]
+      graphics::hist(xj, breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = colnames(d)[j], xlab = paste0("log10 ", colnames(d)[j]), ylab = "", col = "grey80", border = "white")
+      xx <- seq(rng[1], rng[2], length.out = 200); graphics::lines(xx, stats::dnorm(xx, m, s), lty = 2)
+    }
+    return(invisible(x))
+  }
+  e <- bdr_nn_edges(x$tips)
   for (j in 1:7) {
     rng <- c(e$lo[j, 1], e$hi[j, 1])
     graphics::hist(log10(d[, j]), breaks = seq(rng[1], rng[2], length.out = 41), freq = FALSE, xlim = rng, main = colnames(d)[j],
