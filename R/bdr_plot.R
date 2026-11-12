@@ -46,7 +46,8 @@
 #'   lineage that takes part in an introgression (an attachment node) to the introgression node is a
 #'   vertical line at the age of the introgression; the lineage itself stays straight.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
-#'   highest position of the reticulation line of every hybridization.
+#'   highest position of the reticulation line of every hybridization. The attribute \code{"squares"} is a data frame with the node number and the
+#'   position of the square marker of every introgression.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export
 plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
@@ -271,7 +272,10 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   }
 
   graphics::points(xpos[hyb_nodes], y[hyb_nodes], pch = 16, col = col.retic, cex = 0.9)
-  graphics::points(xpos[isintro], y[isintro], pch = 15, col = col.retic, cex = 0.9)
+  # The square markers of the introgressions.  The nodes are chosen with which(): xpos and y are longer than nn (the end points of the hybridizing subpopulations come after
+  # the nn nodes), and a TRUE/FALSE index of length nn would be recycled over them and draw extra squares.  The markers are drawn from this data frame, which is also returned.
+  squares <- data.frame(node = which(isintro)); squares$x <- xpos[squares$node]; squares$y <- y[squares$node]
+  graphics::points(squares$x, squares$y, pch = 15, col = col.retic, cex = 0.9)
   tips <- which(nodes$type %in% c("tip", "extinct", "unsampled"))
   ext <- nodes$type[tips] != "tip"
   graphics::points(xpos[tips][ext], y[tips][ext], pch = 4, col = col.extinct, cex = 0.9)
@@ -285,6 +289,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   }
   out <- data.frame(id = nodes$id, x = xpos[seq_len(nn)], y = y[seq_len(nn)])
   attr(out, "bars") <- bars
+  attr(out, "squares") <- squares
   invisible(out)
 }
 

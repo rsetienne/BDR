@@ -1,5 +1,18 @@
 # Plots of networks (plot.bdrnet) and the Greek-letter labels of the plots.
 
+# A plot must not give warnings, messages or printed output.  This is expect_silent() with a better failure message: it lists the text and
+# the call of every warning and message, so that a failure on another version of R shows what the noise is.
+expect_plot_silent <- function(expr) {
+  noise <- character(0)
+  note <- function(kind) function(cnd) {
+    noise <<- c(noise, paste0(kind, ": ", conditionMessage(cnd), "  [call: ", paste(deparse(conditionCall(cnd), nlines = 1L), collapse = ""), "]"))
+    if (kind == "warning") invokeRestart("muffleWarning") else invokeRestart("muffleMessage")
+  }
+  printed <- utils::capture.output(withCallingHandlers(expr, warning = note("warning"), message = note("message")))
+  all_noise <- c(noise, printed)
+  testthat::expect_true(length(all_noise) == 0L, info = paste(c("noise of the plot:", all_noise), collapse = "\n"))
+}
+
 test_that("the labels of the plots are expressions with Greek letters", {
   lab <- BDR:::BDR_param_label(c("lambda", "lambda_s0", "mu_s", "eta_h", "eta_tilde_i", "K"))
   expect_type(lab, "expression")
@@ -19,11 +32,11 @@ test_that("plot.bdrnet draws hybridizations and introgressions and returns the c
     expect_equal(nrow(xy), nrow(net$nodes))
     expect_false(anyNA(xy$x)); expect_false(anyNA(xy$y))
     expect_s3_class(attr(xy, "bars"), "data.frame")
-    expect_silent(plot(net, reorder = FALSE))
+    expect_plot_silent(plot(net, reorder = FALSE))
   }
   set.seed(141)
   sim <- BDR_sim(c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30), age = 5, dd_type = "species")
-  expect_silent(plot(sim, which = "both"))
+  expect_plot_silent(plot(sim, which = "both"))
   # many random networks, with both kinds of diversity dependence and with and without extinct lineages: no error, finite coordinates
   for (sd in 1:12) {
     set.seed(sd)
@@ -103,5 +116,26 @@ test_that("a hybrid is moved to the middle of its line when the place is free, a
   expect_true(all(xy2$y[b2$node] >= b2$ymin - 1e-9 & xy2$y[b2$node] <= b2$ymax + 1e-9))
   expect_lte(sum(abs(xy2$y[b2$node] - (b2$ymin + b2$ymax) / 2) < 1e-9), 1)    # not both can be in the middle
   # the legend does not hide a branch: the lowest row is above the legend (room is made under the tree)
-  expect_silent(plot(net2))
+  expect_plot_silent(plot(net2))
+})
+
+test_that("exactly one square marker is drawn for every introgression, also when the network has hybridizations", {
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  # The vectors of coordinates are longer than the number of nodes when the network has hybridizations (every hybridizing subpopulation has an end point).  Once a TRUE/FALSE
+  # index of length 'number of nodes' was recycled over them and extra squares were drawn: 57 of 600 random networks had one or two too many.
+  n_intro <- function(net) { ed <- net$edges; nn <- nrow(net$nodes); sum(tabulate(ed$to, nbins = nn) >= 2 & tabulate(ed$from, nbins = nn) == 0) }
+  tested_both <- 0L
+  for (sd in 1:60) {
+    set.seed(sd)
+    s <- BDR_sim(c(1, 5, 0.3, 0.5, 0.05, 0.05, 40), age = 4, dd_type = if (sd %% 2) "species" else "population")
+    for (w in c("tes", "tas")) {
+      net <- s[[w]]; xy <- plot(net); sq <- attr(xy, "squares")
+      expect_s3_class(sq, "data.frame")
+      expect_equal(nrow(sq), n_intro(net))
+      expect_equal(sq$x, xy$x[sq$node]); expect_equal(sq$y, xy$y[sq$node])     # the squares are drawn at the coordinates of their nodes
+      if (n_intro(net) > 0 && nrow(attr(xy, "bars")) > 0) tested_both <- tested_both + 1L
+    }
+  }
+  expect_gt(tested_both, 5L)             # the loop did contain networks with both kinds of reticulation
+  expect_equal(nrow(attr(plot(BDR_example_network_introgression()), "squares")), 1L)
 })

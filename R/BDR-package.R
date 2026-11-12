@@ -7,4 +7,5 @@
 
 #' @useDynLib BDR, .registration = TRUE
 #' @importFrom Rcpp sourceCpp
+#' @importFrom stats setNames
 NULL
