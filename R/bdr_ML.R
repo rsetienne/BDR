@@ -53,7 +53,7 @@
 #' @param tol Optimization tolerances: c(reltolx, reltolf, abstolx).
 #'   Default: c(1e-3, 1e-4, 1e-6).
 #' @param tolint Tolerances of the ODE solver: c(abstolint, reltolint).
-#'   Default: c(1e-10, 1e-8).
+#'   Default: c(1e-10, 1e-8). \code{methode = "uniformization"} uses the relative tolerance only; see \code{\link{BDR_loglik}}.
 #' @param maxiter Maximum number of optimization iterations.
 #'   Default: \code{1000 * round(1.25^length(idparsopt))}.
 #' @param changeloglikifnoconv If TRUE, set loglik to \code{-Inf} when
@@ -61,8 +61,9 @@
 #' @param optimmethod Optimization method passed to \code{DDD::optimizer}.
 #'   Default: \code{"simplex"}.
 #' @param num_cycles Number of optimization cycles. Default: 1.
-#' @param methode The method to solve the ODE: an odeint stepper (default
-#'   \code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"}, \code{"analytical"},
+#' @param methode The method to compute the dynamics between two nodes: \code{"uniformization"} (the default
+#'   since version 1.0.16), an odeint stepper (\code{"odeint::runge_kutta_fehlberg78"}, the default up to version 1.0.15,
+#'   as in DDD), \code{"lsoda"}, \code{"analytical"},
 #'   \code{"scipy::dop853"} or \code{"scipy::expm_multiply"} (the last two need Python;
 #'   see \code{\link{BDR_python_available}}); see \code{\link{BDR_loglik}}.
 #' @param root_state Initial state at the root, "all0" (default) or
@@ -72,8 +73,8 @@
 #'   (default 10); see \code{\link{BDR_loglik}}.
 #' @param dd_type The type of diversity dependence, \code{"population"} (default) or \code{"species"}; see
 #'   \code{\link{BDR_loglik}}.
-#' @param rhs How the right-hand side of the ODE is evaluated, \code{"tables"} (default) or \code{"direct"} (needs far less memory);
-#'   see \code{\link{BDR_loglik}}.
+#' @param rhs How the right-hand side of the equation is evaluated: \code{"auto"} (default), \code{"direct"} (needs far less
+#'   memory, and is faster since version 1.0.16) or \code{"tables"}; see \code{\link{BDR_loglik}}.
 #' @param verbose Print parameters and loglikelihood at each evaluation.
 #'   Default: FALSE.
 #' @return A data.frame with columns:
@@ -110,7 +111,7 @@ BDR_ML <- function(
     lineage_types = "exact",
     max_tracked  = 10,
     dd_type      = BDR_dd_types,
-    rhs          = c("tables", "direct"),
+    rhs          = c("auto", "direct", "tables"),
     verbose      = FALSE
 ) {
   # ---- Validate ------------------------------------------------------------

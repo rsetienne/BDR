@@ -127,7 +127,9 @@ BDR_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:
     if (!all(v[setdiff(1:4, act)] == 0)) next                    # not in the restricted state space
     y0[idx[BDR_cond_lin(matrix(v, 1), cap, act)]] <- y0[idx[BDR_cond_lin(matrix(v, 1), cap, act)]] + w[j]
   }
-  if (startsWith(methode, "odeint::")) {                           # the same right-hand side in C++ (bdr_odeint.cpp)
+  if (methode == "uniformization") {                               # the same right-hand side in C++, by uniformization
+    p <- BDR_integrate_unif(BDR_rhs_create(op$dg, op$S, op$C), y0, age, rtol)
+  } else if (startsWith(methode, "odeint::")) {                    # the same right-hand side in C++ (bdr_odeint.cpp)
     p <- BDR_integrate_odeint(BDR_rhs_create(op$dg, op$S, op$C), y0, 0, age, atol, rtol, methode)
   } else if (startsWith(methode, "scipy::")) {                     # the same arrays in Python (bdr_python.R)
     p <- BDR_py_propagate(BDR_py_operator(op$dg, op$S, op$C), y0, age, atol, rtol, methode)

@@ -13,7 +13,7 @@ BDR_loglik(
   root_state = c("all0", "uniform"),
   lineage_types = c("exact", "pooled"),
   dd_type = BDR_dd_types,
-  rhs = c("tables", "direct")
+  rhs = c("auto", "direct", "tables")
 )
 }
 \arguments{
@@ -43,8 +43,11 @@ option for applications to observed networks, in which the type of a species is 
   (\code{nmax + S}, or the carrying capacity \code{K} if that is smaller). \code{cond = 3} of DDD
   (conditioning on the number of species without the age) is not implemented.
 \cr \code{pars2[3]} = verbose, print parameters and loglik (1) or not (0)
-\cr \code{pars2[4]} = abstolint, absolute tolerance of the ODE solver (default 1e-14)
-\cr \code{pars2[5]} = reltolint, relative tolerance of the ODE solver (default 1e-10)
+\cr \code{pars2[4]} = abstolint, absolute tolerance of the ODE solver (default 1e-14; not used by
+  \code{methode = "uniformization"})
+\cr \code{pars2[5]} = reltolint, relative tolerance of the ODE solver (default 1e-10). For
+  \code{methode = "uniformization"} it is the relative error of the sum that is allowed for every interval between
+  two nodes (values between 1e-16 and 1e-3 are used; the smallest value costs about a fifth more time than 1e-10)
 \cr \code{pars2[6]} = nmax_cond, maximum number of unobserved species in the process used for the
   conditioning (default: \code{nmax = pars2[1]}). The largest number of species of that process is
   \code{nmax_cond + S + missnumspec}, or the carrying capacity \code{K} if that is smaller; it grows
@@ -66,10 +69,16 @@ zero, from attachment nodes) and no child; see Details.}
 extant). A missing species can be a 0-species or a 1-species at the
 present: the likelihood sums over all numbers of each kind that add up to \code{missnumspec}. Default is 0.}
 
-\item{methode}{How the dynamics between two nodes are computed. The right-hand side of the ODE is
+\item{methode}{How the dynamics between two nodes are computed. The equation between two nodes is linear with a constant
+matrix. \code{"uniformization"} (the default; new in version 1.0.16) writes its solution as a sum of products of
+that matrix with the state, weighted with Poisson probabilities; the terms are computed in C++ and all numbers that
+are added are positive, so there is no step size to choose and no loss of digits. It needs several times fewer
+evaluations of the right-hand side than the other methods, and the sum stops when the rest is below the relative
+tolerance \code{pars2[5]} (the absolute tolerance \code{pars2[4]} is not used).
+The other methods solve the same equation as an ODE. The right-hand side is
 written in the style of \code{DDD::dd_loglik_rhs} (shifted copies of the state vector, no matrix) and
 solved with C++ code (Rcpp) and a stepper of Boost.odeint, as in DDD:
-\code{"odeint::runge_kutta_fehlberg78"} (default), \code{"odeint::runge_kutta_cash_karp54"},
+\code{"odeint::runge_kutta_fehlberg78"} (the default up to version 1.0.15), \code{"odeint::runge_kutta_cash_karp54"},
 \code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}. \code{"lsoda"} solves the same
 equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the generator matrix and uses a
 matrix exponential. \code{"scipy::dop853"} and \code{"scipy::expm_multiply"} (new in version 1.0.15) give
@@ -77,9 +86,9 @@ the same arrays to Python, where SciPy solves the equation with \code{scipy.inte
 DOP853) or computes the action of the matrix exponential with \code{scipy.sparse.linalg.expm_multiply}
 (this one works to rounding error and does not use the tolerances \code{atol} and \code{rtol}). The SciPy
 methods need the R package \pkg{reticulate}, Python, NumPy and SciPy; see \code{\link{BDR_python_available}}.
-They also solve the equations for the conditioning (\code{cond}). They cannot be combined with
-\code{rhs = "direct"}. All methods give the same likelihood (differences of about 1e-10); the odeint
-methods are the default, and \code{"analytical"} serves as a reference.}
+The equations for the conditioning (\code{cond}) are solved with the same method (with \code{deSolve::ode} for
+\code{"lsoda"} and \code{"analytical"}). All methods give the same likelihood
+(differences of about 1e-10 with the default tolerances); \code{"analytical"} serves as a reference.}
 
 \item{root_state}{Initial state at the root: \code{"all0"} (default) means
 all root lineages are 0-species; \code{"uniform"} puts equal probability
@@ -92,12 +101,17 @@ lineages as exchangeable, is not available in version 1.0.x.)}
 subdivision rate, as in versions 1.0.0 and 1.0.1) or \code{"species"} (the number of species \code{N} decreases the completion
 rate and the rate of the hybridization of two 1-species); see Details.}
 
-\item{rhs}{How the right-hand side of the ODE is evaluated (only with the odeint methods): \code{"tables"} (default) builds, for
-every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them;
-\code{"direct"} (new in 1.0.2) computes them from the state itself and stores nothing, and it also carries out the
+\item{rhs}{How the right-hand side of the equation is evaluated. \code{"direct"} computes the index and the coefficient of
+every term from the state itself and stores nothing per state, and it also carries out the
 transition at the nodes of the network in C++, from a table with one row per configuration of the tracked lineages, so that
-R holds no vector with an element per state (the tables need about 12 to 28 bytes for every state and every term, and R
-vectors per state: gigabytes for networks of 20 tips). Both give the same likelihood (up to the tolerance of the ODE solver).}
+R holds no vector with an element per state other than the state vector. It is available for \code{"uniformization"}
+and the odeint methods. \code{"tables"} builds in R, for
+every state and every term of the equation, the index of the state that feeds it and the coefficient, and stores them
+(the tables need about 12 to 28 bytes for every state and every term, and R vectors per state: gigabytes for networks of
+20 tips); the methods \code{"lsoda"}, \code{"analytical"} and \code{"scipy::..."} need them. \code{"auto"} (the default
+since version 1.0.16) is \code{"direct"} where it is available and \code{"tables"} otherwise (up to version 1.0.15
+the default was \code{"tables"}). Both give the same likelihood (up to the tolerance of the solver). In version 1.0.16 the
+direct right-hand side was rewritten: it is now faster than the tables.}
 }
 \value{
 The log-likelihood (a single numeric value; \code{-Inf} if the

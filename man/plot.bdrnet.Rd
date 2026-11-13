@@ -26,7 +26,8 @@
 
 \item{col.retic}{Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.}
 
-\item{col.extinct}{Color of extinct and unsampled tips and their labels.}
+\item{col.extinct}{Color of the labels of the ends that are not sampled tips: the extinctions (crosses) and the unsampled
+subpopulations of extant species. The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.}
 
 \item{cex}{Text size of the tip labels.}
 
@@ -41,7 +42,8 @@ order in the drawing changes, not the network. For very large networks the order
 \value{
 Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
   highest position of the reticulation line of every hybridization. The attribute \code{"squares"} is a data frame with the node number and the
-  position of the square marker of every introgression.
+  position of the square marker of every introgression. The attribute \code{"crosses"} is a data frame with the node number, the position and
+  the kind (\code{"extinct species"} or \code{"lost subpopulation"}) of every cross, and the attribute \code{"legend"} holds the entries of the legend.
 }
 \description{
 Plot a phylogenetic network
@@ -57,6 +59,16 @@ Every branch is drawn along its normal route: it leaves its subdivision as an or
   between its parents. Reticulations have no direction. The branch of length zero from the
   lineage that takes part in an introgression (an attachment node) to the introgression node is a
   vertical line at the age of the introgression; the lineage itself stays straight.
+
+  \strong{Crosses and labels.} A cross marks an extinction: the end of a lineage before the present. It is drawn with a thick
+  line in the color of the branches, and the legend has one entry for it. In the networks of \code{\link{BDR_sim}} (the element
+  \code{tas}) every label is a letter and a number. \code{t} is followed by the number of a species: at the present it is the tip
+  of an extant species, and at a cross it is the extinction of that species. The extinction of a species with two subpopulations
+  ends both subpopulations at the same moment, so it has two crosses with the same label. \code{x} is followed by the number of a
+  subpopulation that went extinct while its species lives on (the event with rate \code{mu_s}); it ends in a cross.
+  \code{u} is followed by the number of a subpopulation of an extant species with two subpopulations that is not the sampled
+  one. It is alive, so it ends at the present without a cross; its label has the color \code{col.extinct}, like the labels at
+  the crosses, to tell it from the sampled tips.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

@@ -387,7 +387,13 @@ BDR_retic_table_R <- function(net) {
 #'   \item{tes}{network of the extant species only (a \code{bdrnet}); its element
 #'     \code{reticulations} is a table of its reticulation nodes (hybridizations have a child,
 #'     introgressions have none; a reticulation has no direction)}
-#'   \item{tas}{network of all lineages, including extinct and unsampled ones (a \code{bdrnet})}
+#'   \item{tas}{network of all lineages, including extinct and unsampled ones (a \code{bdrnet}). The labels of the ends of
+#'     its lineages are a letter and a number. \code{t} and the number of a species: a tip at the present if the species is extant;
+#'     the end of a lineage at an earlier time if the species went extinct (the extinction of a species with two subpopulations
+#'     ends both at the same moment, so there are two ends with the same label). \code{x} and the number of a subpopulation
+#'     that went extinct while its species lives on. \code{u} and the number of a subpopulation of an extant species with two
+#'     subpopulations that is not the sampled one; it ends at the present. The species numbers are those of the
+#'     table \code{L}. \code{plot()} draws a cross at every extinction; see \code{\link{plot.bdrnet}}.}
 #'   \item{newick_tes, newick_tas}{the same networks in Extended Newick format}
 #'   \item{L}{table of species: parents, mode of origin, birth and death ages
 #'     (death age -1 for extant species, as in \code{dd_sim}); the birth age of a species that originates in a speciation is the

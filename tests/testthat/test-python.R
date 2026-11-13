@@ -16,9 +16,9 @@ test_that("BDR_python_available() answers TRUE or FALSE and says why", {
   expect_true(is.character(attr(ok, "message")) && length(attr(ok, "message")) == 1)
 })
 
-test_that("the SciPy methods are listed, and the default method has not changed", {
+test_that("the SciPy methods are listed, and they are not the default method", {
   expect_true(all(py_methods %in% BDR_methods))
-  expect_equal(BDR_methods[1], "odeint::runge_kutta_fehlberg78")
+  expect_false(BDR_methods[1] %in% py_methods)            # (the default is "uniformization" since 1.0.16; see test-uniformization.R)
   expect_equal(formals(BDR_loglik)$methode, quote(BDR_methods))
 })
 

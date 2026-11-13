@@ -33,6 +33,8 @@ stored <- readRDS(system.file("extdata", "BDR_vignette_results.rds", package = "
 n_tips   <- function(net) sum(net$nodes$type == "tip")
 n_retic  <- function(net) { r <- net$reticulations; if (is.null(r)) 0L else nrow(r) }
 fmt      <- function(x, d = 3) formatC(signif(x, d), digits = d, format = "g")
+# a duration that is stored in minutes, in words: seconds if it is short
+dur      <- function(m) if (m < 1.5) paste(signif(60 * m, 2), "seconds") else paste(round(m), "minutes")
 ratio_fmt <- function(x, d = 2) formatC(signif(x, d), digits = d, format = "fg", big.mark = ",")
 count_of <- function(k, n) if (k == n) paste("all", n) else paste(k, "of the", n)
 # Labels with Greek letters for the figures: greek("lambda_s0") is the label lambda[s0], greek("eta_h", log10 = TRUE) is "log10 eta[h]". K is in italics.
@@ -117,7 +119,7 @@ sim
 
 The result is a list. `sim$tes` is the network of the extant species, which is what you would observe in real data; `sim$tas` is the network of *all* lineages, including extinct species. Both can be drawn. `plot(sim)` draws both side by side, with the network of all species on the left and that of the extant species on the right:
 
-```{r sim-plot, fig.width = 7.3, fig.height = 9, fig.cap = "The simulated network. Left: everything that happened (all species); crosses mark extinct species and the subpopulations that were not sampled. Right: only the extant species (what we can observe)."}
+```{r sim-plot, fig.width = 7.3, fig.height = 9, fig.cap = "The simulated network. Left: everything that happened (all species); right: only the extant species (what we can observe). A cross marks an extinction. Every label is a letter and a number. t and the number of a species: at the present an extant species, at a cross a species that went extinct (twice, at the same age, if it had two subpopulations). x and the number of a subpopulation that went extinct while its species lives on. u and the number of a subpopulation of an extant species that was not sampled (the species is sampled through its other subpopulation); it is alive, so it has no cross."}
 plot(sim, which = "both", cex = 0.9, mar = c(4.5, 1, 3, 1))
 ```
 
@@ -202,19 +204,21 @@ plot(eta_grid, ll, type = "b", log = "x", pch = 16, ylab = "log-likelihood",
 abline(v = eta_grid[which.max(ll)], lty = 2)
 ```
 
-**What makes the exact likelihood slow.** The computation has to follow, for every lineage that still has a node ahead, whether it is a 0-species or a 1-species, and it has to count the unseen species up to `nmax`. The cost therefore grows with the number of tips, with the number of reticulations, and with `nmax`. For the `r stored$example$tips`-species network that we simulate in Section 3 (with `nmax` as in the table, on the computer that made the stored results) one evaluation takes between about one and a few seconds:
+**What the exact likelihood costs.** The computation has to follow, for every lineage that still has a node ahead, whether it is a 0-species or a 1-species, and it has to count the unseen species up to `nmax`. The cost therefore grows with the number of tips, with the number of reticulations, and with `nmax`. For the `r stored$example$tips`-species network that we simulate in Section 3 (with `nmax` as in the table, on the computer that made the stored results, with version `r stored$info$times$BDR_version` of the package) one evaluation takes between `r fmt(min(stored$nmax_table$seconds), 1)` and `r fmt(max(stored$nmax_table$seconds), 2)` seconds:
 
 ```{r nmax-table, echo = FALSE}
-knitr::kable(transform(stored$nmax_table, loglik = round(loglik, 4), seconds = round(seconds, 1)), align = "rrr",
+knitr::kable(transform(stored$nmax_table, loglik = round(loglik, 4), seconds = round(seconds, 2)), align = "rrr",
              col.names = c("nmax", "log-likelihood at the true parameters", "seconds for one evaluation"))
 ```
 
 A value of `nmax` of about the number of tips plus four is enough here (the log-likelihood for `nmax` = 13 differs from that for `nmax` = 20 by only `r fmt(abs(diff(stored$nmax_table$loglik[c(3, 5)])), 2)`), but this must be checked: with a `nmax` that is too small the result is wrong, and you get no warning. Networks that need too many configurations of lineage types are refused with an error that says so (see the argument `max_tracked`).
 
-**Other solvers, also in Python.** Between two nodes of the network the computation solves a system of linear differential equations. By default this is done by C++ code (`methode = "odeint::runge_kutta_fehlberg78"`). The argument `methode` of `BDR_loglik()` and `BDR_ML()` has other choices: `"lsoda"` (solved in R), `"analytical"` (a matrix exponential, meant as a reference) and two that use Python, `"scipy::dop853"` and `"scipy::expm_multiply"`. The Python methods hand the same equations to SciPy. They need the R package `reticulate` and a Python with the modules NumPy and SciPy; `BDR_python_available()` tells whether these are there, and nothing else in the package needs them. If Python is available on the computer that builds this document, the next chunk gives the log-likelihood of the small network with four methods:
+**How the likelihood is computed, and other solvers.** Between two nodes of the network the state of the computation follows a system of linear differential equations. By default (`methode = "uniformization"`, since version 1.0.16) its solution is computed in C++ as a sum: the state after 0, 1, 2, ... events of a clock that ticks at the largest rate of the system, each weighted with the probability of that number of ticks. All terms are positive, no step size has to be chosen, and the sum stops when the rest is smaller than the relative tolerance (`pars2[5]`, default `1e-10`). The equations are not stored: the code computes every term from the state itself (`rhs = "direct"`, which the default `rhs = "auto"` chooses), so the memory that is needed is a few times the length of the state vector.
+
+The argument `methode` of `BDR_loglik()` and `BDR_ML()` has other choices, which solve the same equations as differential equations: steppers of the C++ library Boost.odeint (for example `"odeint::runge_kutta_fehlberg78"`, the default up to version 1.0.15), `"lsoda"` (solved in R), `"analytical"` (a matrix exponential, meant as a reference) and two that use Python, `"scipy::dop853"` and `"scipy::expm_multiply"`. The Python methods hand the same equations to SciPy. They need the R package `reticulate` and a Python with the modules NumPy and SciPy; `BDR_python_available()` tells whether these are there, and nothing else in the package needs them. If Python is available on the computer that builds this document, the next chunk gives the log-likelihood of the small network with five methods:
 
 ```{r python-methods, eval = BDR_python_available()}
-meth <- c("odeint::runge_kutta_fehlberg78", "lsoda",
+meth <- c("uniformization", "odeint::runge_kutta_fehlberg78", "lsoda",
           "scipy::dop853", "scipy::expm_multiply")
 ll_meth <- sapply(meth, function(m)
   BDR_loglik(c(1, 5, 0.3, 0.5, 0.05, 0.05, 30), c(8, 0, 0), small,
@@ -223,7 +227,7 @@ data.frame(methode = meth, loglik = format(ll_meth, digits = 12),
            row.names = NULL)
 ```
 
-The methods agree to about ten digits. Which one is fastest depends on the network, on `nmax` and on the computer, so time your own network with `system.time()` before you choose.
+The methods agree to about ten digits. In timings on networks of 6 to 9 tips (see the NEWS of version 1.0.16) the default was the fastest of them and needed the least memory; the others are independent checks of it.
 
 ## 6. Estimating the parameters by maximum likelihood
 
@@ -240,7 +244,7 @@ fit_small[, c("eta_h", "loglik", "df", "conv")]
 
 `idparsopt` gives the numbers of the parameters to estimate (in the order of the parameter vector above: 5 is `eta_h`), `initparsopt` their starting values, and `idparsfix` and `parsfix` the numbers and values of the parameters that are held fixed. The result is a table with the estimates, the maximum log-likelihood (`loglik`), the number of estimated parameters (`df`) and a code `conv` that is 0 if the search converged.
 
-**The example network.** Now the real exercise. The network that we simulated in Section 3 has `r n_tips(sim$tes)` species and `r n_retic(sim$tes)` visible reticulations. With only a handful of species the likelihood carries little information, and the search is slow because every evaluation takes seconds. We therefore estimate four parameters (the subdivision rate, the two reticulation rates and the carrying capacity) and fix the other three at their true values, which is a favorable situation for ML that you will not have with real data:
+**The example network.** Now the real exercise. The network that we simulated in Section 3 has `r n_tips(sim$tes)` species and `r n_retic(sim$tes)` visible reticulations. With only a handful of species the likelihood carries little information, and a search needs hundreds of evaluations of the likelihood. We therefore estimate four parameters (the subdivision rate, the two reticulation rates and the carrying capacity) and fix the other three at their true values, which is a favorable situation for ML that you will not have with real data:
 
 ```{r ml-call, eval = FALSE}
 net <- sim$tes
@@ -252,7 +256,7 @@ fit_ml <- BDR_ML(net,
                  nmax = 16, dd_type = "species")
 ```
 
-This search took about `r round(stored$ml$minutes)` minutes on the computer that made the stored results, so the vignette shows the stored result instead of running it:
+This search took about `r dur(stored$ml$minutes)` on the computer that made the stored results (about six minutes up to version 1.0.15 of the package, which computed the likelihood in a slower way; see Section 5), so the vignette shows the stored result instead of running it:
 
 ```{r ml-result}
 fit_ml <- stored$ml$fit
@@ -365,7 +369,7 @@ With `r n_tips(net)` species, a very small network, both methods give wide uncer
 
 ## 8. A larger network: only the neural network is fast enough
 
-For a network with about a hundred species and a handful of reticulations the exact likelihood is not practical: in our tests one evaluation for a network with 11 species and two reticulations already took 10 to 28 seconds (with `nmax` from 15 to 24), and the cost grows quickly with the number of species and of reticulations. The neural network still takes a fraction of a second. We simulate such a network:
+For a network with about a hundred species and a handful of reticulations the exact likelihood is not practical. In our tests one evaluation for a network with 11 species and two reticulations took 0.5 to 1.5 seconds (with `nmax` from 15 to 24; 8 to 22 seconds up to version 1.0.15), and the cost grows quickly with the number of species and of reticulations: for the network below the computation would have to follow about 10^13^ combinations of the types of the lineages at the same time. The neural network still takes a fraction of a second. We simulate such a network:
 
 ```{r large-sim}
 pars_large <- c(lambda = 2.0, lambda_s0 = 10, mu = 0.2, mu_s = 0.5,
@@ -466,16 +470,16 @@ tr40 <- sp$ml4$trace[sp$ml4$trace$iteration == max(sp$ml4$trace$iteration) - 20,
 if (!identical(BDR_net2newick(net_pop), sp$example$newick)) net_pop <- BDR_newick2net(sp$example$newick)   # same network as in the stored results
 ```
 
-```{r pop-plot, fig.width = 7.3, fig.height = 7, fig.cap = "A network simulated with dd_type = 'population'. Left: every lineage; crosses mark extinct species and unsampled subpopulations. Right: the extant species."}
+```{r pop-plot, fig.width = 7.3, fig.height = 7, fig.cap = "A network simulated with dd_type = 'population'. Left: every lineage; right: the extant species. A cross marks an extinction. Labels: t and a number is a species (extant at the present, extinct at a cross); x and a number is a subpopulation that went extinct while its species lives on; u and a number is a subpopulation of an extant species that was not sampled."}
 plot(sim_pop, which = "both", cex = 0.9, mar = c(4.5, 1, 3, 1))
 ```
 
 The network of the extant species has `r n_tips(net_pop)` species and `r n_retic(net_pop)` visible reticulations (`r sp$example$n_hyb` hybridizations and `r sp$example$n_intro` introgression). In total `r nrow(sim_pop$reticulations)` reticulations happened, so `r nrow(sim_pop$reticulations) - sum(sim_pop$reticulations$in_tes)` left no trace in the network of the extant species.
 
-**The likelihood and `nmax`.** The exact likelihood has the same arguments as before, with `dd_type = "population"`. For this network one evaluation takes a few seconds on the computer that made the stored results, depending on `nmax`:
+**The likelihood and `nmax`.** The exact likelihood has the same arguments as before, with `dd_type = "population"`. For this network one evaluation takes between `r fmt(min(sp$nmax_table$seconds), 1)` and `r fmt(max(sp$nmax_table$seconds), 2)` seconds on the computer that made the stored results, depending on `nmax`:
 
 ```{r pop-nmax-table, echo = FALSE}
-knitr::kable(transform(sp$nmax_table, loglik = round(loglik, 4), seconds = round(seconds, 1)), align = "rrr",
+knitr::kable(transform(sp$nmax_table, loglik = round(loglik, 4), seconds = round(seconds, 2)), align = "rrr",
              col.names = c("nmax", "log-likelihood at the true parameters", "seconds for one evaluation"))
 ```
 
@@ -492,7 +496,7 @@ fit_pop_ml4 <- BDR_ML(net_pop,
                       nmax = 12, maxiter = 60, dd_type = "population")
 ```
 
-This search took about `r round(sp$ml4$minutes)` minutes on the computer that made the stored results, so the stored result is shown:
+This search took about `r dur(sp$ml4$minutes)` on the computer that made the stored results, so the stored result is shown:
 
 ```{r pop-ml4-result}
 ml4 <- sp$ml4
@@ -540,7 +544,7 @@ fit_pop_ml <- BDR_ML(net_pop,
                      nmax = 12, dd_type = "population")
 ```
 
-This search converged and took about `r round(sp$ml$minutes, 1)` minutes:
+This search converged and took about `r dur(sp$ml$minutes)`:
 
 ```{r pop-ml-result}
 fit_pop_ml <- sp$ml$fit
@@ -639,7 +643,8 @@ knitr::kable(tab, align = "lrrrrr", col.names = c("parameter", "true value", "ML
 
 ## 12. Reproducing the stored results
 
-The stored results come from two scripts in the folder `extdata` of the installed package (find one with `system.file("extdata", "BDR_vignette_precompute.R", package = "BDR")`). They use only functions of the package, with the seeds shown in this document.
+The stored results come from three scripts in the folder `extdata` of the installed package (find one with `system.file("extdata", "BDR_vignette_precompute.R", package = "BDR")`). They use only functions of the package, with the seeds shown in this document.
 
 * `BDR_vignette_precompute.R` makes the stored file with the results of Sections 5 to 9 and needs the trained model of `dd_type = "species"`. It was run with package version `r stored$info$BDR_version` and `r stored$info$R_version` on `r stored$info$date`, with the model file `r stored$info$model_file`.
 * `BDR_vignette_precompute_population.R` adds the results of Section 10 to that file and needs the trained model of `dd_type = "population"`. It was run with package version `r sp$info$BDR_version` and `r sp$info$R_version` on `r sp$info$date`, with the model file `r sp$info$model_file`.
+* `BDR_vignette_refresh_times.R` repeats the parts of both that depend on the speed of the likelihood: the tables with the time of one evaluation and the three maximum likelihood searches. It needs no trained model. It was run with package version `r stored$info$times$BDR_version` on `r stored$info$times$date`; the log-likelihoods and the estimates are the same as before, to the precision of the search.

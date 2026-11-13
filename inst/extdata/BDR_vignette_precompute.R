@@ -3,6 +3,8 @@
 # Makes the file BDR_vignette_results.rds that the vignette "BDR-introduction" reads.
 # The vignette would take too long to build (and needs the trained neural networks, which are not in the package) if it
 # did these computations itself: the maximum likelihood fit takes about 10 minutes, the slices of the likelihood a few minutes.
+# (These are the times of version 1.0.10, which made the file.  Since version 1.0.16 the likelihood is many times faster; the times
+# and the maximum likelihood searches in the file were made again with BDR_vignette_refresh_times.R.)
 # Everything here is made by the functions of the package, with the seeds given below, so the file can be made again:
 #
 #   Rscript BDR_vignette_precompute.R <folder with BDR_NN_species_v3.rds> <output file>

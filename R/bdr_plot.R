@@ -20,6 +20,28 @@
 #    branch of length zero to the introgression node is a vertical line at the age of the introgression.
 #  * The order of the branches that leave a node is chosen so that the reticulation lines are short and are crossed by few branches (see 'reorder'); it has no meaning either.
 # Branches into an introgression node are dashed in the reticulation color.
+#  * A cross marks an EXTINCTION: the end of a lineage before the present (a node of type "extinct").  It is drawn in the color of
+#    the branches with a thick line (since 1.0.16; before, the cross was gray, and the end of an unsampled subpopulation at the
+#    present had a cross too).  The legend has one entry for the cross.  The labels that BDR_sim() gives:
+#      t<number>  the species with that number: a tip at the present if the species is extant; a cross where the species went extinct
+#                 (the extinction of a species with two subpopulations ends both at the same moment: two crosses with the same label)
+#      x<number>  the subpopulation with that number, which went extinct while its species lives on (the event "loss of a
+#                 subpopulation"): a cross
+#      u<number>  the subpopulation with that number of an EXTANT species with two subpopulations that is not the sampled one: it
+#                 ends at the present, without a cross (it is alive); its label has the color col.extinct, as the labels at the crosses
+
+# What ends at every cross: "extinct species", or "lost subpopulation" for a label x<number> (the label that the simulator gives to
+# the end of a subpopulation that goes extinct while its species lives on)
+BDR_plot_end_kind <- function(label) ifelse(grepl("^x[0-9]+$", label), "lost subpopulation", "extinct species")
+
+# How a cross is drawn (also in the legend): the plotting symbol, its size and the width of its lines (the branches have width 1.4)
+BDR_plot_cross_style <- list(pch = 4, cex = 0.9, lwd = 2)
+
+# Draw the crosses (a function of its own, so that the tests can see what is drawn)
+BDR_plot_draw_crosses <- function(x, y, col) {
+  st <- BDR_plot_cross_style
+  graphics::points(x, y, pch = st$pch, col = col, cex = st$cex, lwd = st$lwd)
+}
 
 #' Plot a phylogenetic network
 #'
@@ -28,7 +50,8 @@
 #' @param show.tip.label Show tip labels.
 #' @param col.tree Color of ordinary branches (also of the two subpopulations that hybridize).
 #' @param col.retic Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.
-#' @param col.extinct Color of extinct and unsampled tips and their labels.
+#' @param col.extinct Color of the labels of the ends that are not sampled tips: the extinctions (crosses) and the unsampled
+#'   subpopulations of extant species. The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.
 #' @param cex Text size of the tip labels.
 #' @param cex.legend Text size of the legend.
 #' @param mar The margins of the plot in lines, as in \code{par("mar")}. The default \code{NULL} keeps the current margins of the
@@ -49,9 +72,20 @@
 #'   between its parents. Reticulations have no direction. The branch of length zero from the
 #'   lineage that takes part in an introgression (an attachment node) to the introgression node is a
 #'   vertical line at the age of the introgression; the lineage itself stays straight.
+#'
+#'   \strong{Crosses and labels.} A cross marks an extinction: the end of a lineage before the present. It is drawn with a thick
+#'   line in the color of the branches, and the legend has one entry for it. In the networks of \code{\link{BDR_sim}} (the element
+#'   \code{tas}) every label is a letter and a number. \code{t} is followed by the number of a species: at the present it is the tip
+#'   of an extant species, and at a cross it is the extinction of that species. The extinction of a species with two subpopulations
+#'   ends both subpopulations at the same moment, so it has two crosses with the same label. \code{x} is followed by the number of a
+#'   subpopulation that went extinct while its species lives on (the event with rate \code{mu_s}); it ends in a cross.
+#'   \code{u} is followed by the number of a subpopulation of an extant species with two subpopulations that is not the sampled
+#'   one. It is alive, so it ends at the present without a cross; its label has the color \code{col.extinct}, like the labels at
+#'   the crosses, to tell it from the sampled tips.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
 #'   highest position of the reticulation line of every hybridization. The attribute \code{"squares"} is a data frame with the node number and the
-#'   position of the square marker of every introgression.
+#'   position of the square marker of every introgression. The attribute \code{"crosses"} is a data frame with the node number, the position and
+#'   the kind (\code{"extinct species"} or \code{"lost subpopulation"}) of every cross, and the attribute \code{"legend"} holds the entries of the legend.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export
 plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
@@ -257,11 +291,17 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   }
   xlim <- c(xr[1] - 0.03 * x$age, xr[2] + (if (show.tip.label) pad else 0.03 * x$age))
   graphics::plot.window(xlim = xlim, ylim = c(ntip + 0.5, 0.5))
-  leg <- c(if (any(hyb)) "hybridization (round)", if (any(isintro)) "introgression (square, dashed)",
-           if (any(ext)) "extinct or unsampled lineage (cross)")
-  leg_lty <- c(if (any(hyb)) 1, if (any(isintro)) 2, if (any(ext)) 0)      # (line type 0: no line for the extinct entry; NA would make legend() fail when it is the only entry)
-  leg_pch <- c(if (any(hyb)) 16, if (any(isintro)) 15, if (any(ext)) 4)
-  leg_col <- c(if (any(hyb)) col.retic, if (any(isintro)) col.retic, if (any(ext)) col.extinct)
+  # the crosses: the extinctions (the ends of lineages before the present), with what went extinct (a species, or one subpopulation)
+  dead <- tips[nodes$type[tips] == "extinct"]
+  crosses <- data.frame(node = dead, x = (-nodes$age)[dead], y = rep(NA_real_, length(dead)),
+                        kind = as.character(BDR_plot_end_kind(nodes$label[dead])), stringsAsFactors = FALSE)
+  cst <- BDR_plot_cross_style
+  has_x <- length(dead) > 0
+  leg <- c(if (any(hyb)) "hybridization (round)", if (any(isintro)) "introgression (square, dashed)", if (has_x) "extinction (cross)")
+  leg_lty <- c(if (any(hyb)) 1, if (any(isintro)) 2, if (has_x) 0)         # (line type 0: no line for the entry of the cross; NA would make legend() fail when it is the only entry)
+  leg_pch <- c(if (any(hyb)) 16, if (any(isintro)) 15, if (has_x) cst$pch)
+  leg_col <- c(if (any(hyb)) col.retic, if (any(isintro)) col.retic, if (has_x) col.tree)
+  leg_ptlwd <- c(if (any(hyb)) 1, if (any(isintro)) 1, if (has_x) cst$lwd)
   if (length(leg) > 0) {            # room under the last row for the legend, so that it does not lie over a branch
     h_in <- abs(graphics::legend("bottomleft", legend = leg, plot = FALSE, cex = cex.legend)$rect$h) * graphics::par("pin")[2] / ntip      # (the y axis is reversed, so the height is negative)
     extra <- h_in * ntip / max(graphics::par("pin")[2] - h_in, 0.2 * graphics::par("pin")[2]) + 0.2
@@ -292,17 +332,22 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   # the nn nodes), and a TRUE/FALSE index of length nn would be recycled over them and draw extra squares.  The markers are drawn from this data frame, which is also returned.
   squares <- data.frame(node = which(isintro)); squares$x <- xpos[squares$node]; squares$y <- y[squares$node]
   graphics::points(squares$x, squares$y, pch = 15, col = col.retic, cex = 0.9)
-  graphics::points(xpos[tips][ext], y[tips][ext], pch = 4, col = col.extinct, cex = 0.9)
-  if (show.tip.label) {      # the label of an extinct species starts a little further to the right, so that it does not touch the cross
-    graphics::text(xpos[tips] + (0.012 + 0.02 * ext) * x$age, y[tips], nodes$label[tips], adj = 0, cex = cex,
+  # The crosses of the extinctions (of a species, or of one subpopulation of a species that lives on): in the color of the branches,
+  # with a thick line.  The end of an unsampled subpopulation of an extant species is at the present and has no cross.
+  crosses$y <- y[crosses$node]
+  BDR_plot_draw_crosses(crosses$x, crosses$y, col.tree)
+  if (show.tip.label) {      # the label at a cross starts a little further to the right, so that it does not touch the cross
+    graphics::text(xpos[tips] + (0.012 + 0.02 * (nodes$type[tips] == "extinct")) * x$age, y[tips], nodes$label[tips], adj = 0, cex = cex,
                    col = ifelse(ext, col.extinct, "black"))
   }
   if (length(leg) > 0) {
-    graphics::legend("bottomleft", legend = leg, lty = leg_lty, pch = leg_pch, col = leg_col, bty = "n", cex = cex.legend)
+    graphics::legend("bottomleft", legend = leg, lty = leg_lty, pch = leg_pch, col = leg_col, pt.lwd = leg_ptlwd, bty = "n", cex = cex.legend)
   }
   out <- data.frame(id = nodes$id, x = xpos[seq_len(nn)], y = y[seq_len(nn)])
   attr(out, "bars") <- bars
   attr(out, "squares") <- squares
+  attr(out, "crosses") <- crosses
+  attr(out, "legend") <- leg
   invisible(out)
 }
 
@@ -313,7 +358,8 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
 #'
 #' @param x A \code{bdrsim} object from \code{\link{BDR_sim}}.
 #' @param which \code{"both"} (default), \code{"tes"} (extant species only) or
-#'   \code{"tas"} (all species, extinct ones marked with a cross).
+#'   \code{"tas"} (all species; an extinction is marked with a cross, see the section on crosses and labels of
+#'   \code{\link{plot.bdrnet}}).
 #' @param ... Passed on to \code{\link{plot.bdrnet}}.
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @export

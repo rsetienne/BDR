@@ -26,7 +26,7 @@ BDR_ML(
   lineage_types = "exact",
   max_tracked = 10,
   dd_type = BDR_dd_types,
-  rhs = c("tables", "direct"),
+  rhs = c("auto", "direct", "tables"),
   verbose = FALSE
 )
 }
@@ -81,7 +81,7 @@ Default: 0.}
 Default: c(1e-3, 1e-4, 1e-6).}
 
 \item{tolint}{Tolerances of the ODE solver: c(abstolint, reltolint).
-Default: c(1e-10, 1e-8).}
+Default: c(1e-10, 1e-8). \code{methode = "uniformization"} uses the relative tolerance only; see \code{\link{BDR_loglik}}.}
 
 \item{maxiter}{Maximum number of optimization iterations.
 Default: \code{1000 * round(1.25^length(idparsopt))}.}
@@ -94,8 +94,9 @@ Default: \code{"simplex"}.}
 
 \item{num_cycles}{Number of optimization cycles. Default: 1.}
 
-\item{methode}{The method to solve the ODE: an odeint stepper (default
-\code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"}, \code{"analytical"},
+\item{methode}{The method to compute the dynamics between two nodes: \code{"uniformization"} (the default
+since version 1.0.16), an odeint stepper (\code{"odeint::runge_kutta_fehlberg78"}, the default up to version 1.0.15,
+as in DDD), \code{"lsoda"}, \code{"analytical"},
 \code{"scipy::dop853"} or \code{"scipy::expm_multiply"} (the last two need Python;
 see \code{\link{BDR_python_available}}); see \code{\link{BDR_loglik}}.}
 
@@ -110,8 +111,8 @@ see \code{\link{BDR_python_available}}); see \code{\link{BDR_loglik}}.}
 \item{dd_type}{The type of diversity dependence, \code{"population"} (default) or \code{"species"}; see
 \code{\link{BDR_loglik}}.}
 
-\item{rhs}{How the right-hand side of the ODE is evaluated, \code{"tables"} (default) or \code{"direct"} (needs far less memory);
-see \code{\link{BDR_loglik}}.}
+\item{rhs}{How the right-hand side of the equation is evaluated: \code{"auto"} (default), \code{"direct"} (needs far less
+memory, and is faster since version 1.0.16) or \code{"tables"}; see \code{\link{BDR_loglik}}.}
 
 \item{verbose}{Print parameters and loglikelihood at each evaluation.
 Default: FALSE.}

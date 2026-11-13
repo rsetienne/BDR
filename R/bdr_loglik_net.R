@@ -32,16 +32,23 @@
 # one with probability 1/2); a pending pair cannot be at the present.
 
 # The methods to propagate the state between two nodes (argument `methode`):
+#   "uniformization" (new in 1.0.16, the default) the right-hand side in C++ (bdr_odeint.cpp); the solution over the
+#                interval is a sum of products of the matrix of the equation with the state, weighted with Poisson
+#                probabilities (see BDR_integrate_unif in bdr_odeint.cpp).  No step size, no negative numbers; it needs
+#                several times fewer evaluations of the right-hand side than the odeint steppers
 #   "odeint::..." the right-hand side in C++ (bdr_odeint.cpp), solved with a stepper of Boost.odeint, as in
-#                DDD: "odeint::runge_kutta_fehlberg78" (the default, as in DDD), "odeint::runge_kutta_cash_karp54",
+#                DDD: "odeint::runge_kutta_fehlberg78" (the default up to 1.0.15, as in DDD), "odeint::runge_kutta_cash_karp54",
 #                "odeint::runge_kutta_dopri5", "odeint::bulirsch_stoer"
 #   "lsoda"      deSolve::ode with the same right-hand side written in R
 #   "analytical" matrix exponential of the generator matrix (a reference; slow for larger problems)
 #   "scipy::..." (new in 1.0.15) the same arrays as a SciPy sparse matrix in Python, through the R package reticulate
 #                (bdr_python.R, inst/python/bdr_scipy.py): "scipy::dop853" (scipy.integrate.solve_ivp, DOP853) and
 #                "scipy::expm_multiply" (scipy.sparse.linalg.expm_multiply)
-BDR_methods <- c("odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_cash_karp54", "odeint::runge_kutta_dopri5",
+BDR_methods <- c("uniformization", "odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_cash_karp54", "odeint::runge_kutta_dopri5",
                  "odeint::bulirsch_stoer", "lsoda", "analytical", "scipy::dop853", "scipy::expm_multiply")
+
+# The methods that are computed in C++ (they can use rhs = "direct")
+BDR_cpp_method <- function(methode) methode == "uniformization" || startsWith(methode, "odeint::")
 
 # Generator matrix (dQ/dt = A Q); used with a matrix exponential (methode = "analytical")
 BDR_generator <- function(rad, L, pars, nmax, dd_type = "population") {
@@ -84,19 +91,21 @@ BDR_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE, dd_type = "population
        })
 }
 
-# The direct right-hand side (rhs = "direct", new in 1.0.2): the same equation, evaluated without the tables S and C (see
-# bdr_odeint.cpp); the index and the coefficient of every term are computed from the state itself.  Only the odeint methods
-# can use it.  BDR_state_dim() gives the number of states without building the state table.
+# The direct right-hand side (rhs = "direct", new in 1.0.2, rewritten in 1.0.16): the same equation, evaluated without the
+# tables S and C (see bdr_odeint.cpp).  Only the methods in C++ (uniformization and the odeint methods) can use it; for them it
+# is the default since 1.0.16 (rhs = "auto").  BDR_state_dim() gives the number of states without building the state table.
 BDR_rhs_setup_direct <- function(rad, L, pars, nmax, dd_type = "population") {
   list(d = BDR_state_dim(rad, L, nmax),
        ptr = BDR_rhs_direct_create(as.integer(rad), as.integer(L), as.integer(nmax), BDR_pars11(pars), dd_type == "species"))
 }
 
 # Propagate Q over a time dt.  op is a generator matrix (methode = "analytical") or the result of
-# BDR_rhs_setup (other methods; for the methods "scipy::..." with py = TRUE).
+# BDR_rhs_setup or BDR_rhs_setup_direct (other methods; for the methods "scipy::..." with py = TRUE).
+# The uniformization uses rtol as the relative error that is allowed (atol is not used).
 BDR_propagate <- function(Q, op, dt, atol = 1e-14, rtol = 1e-10, methode = "lsoda") {
   if (dt <= 0) return(Q)
   if (methode == "analytical") return(pmax(as.numeric(Matrix::expm(Matrix::Matrix(op * dt)) %*% Q), 0))
+  if (methode == "uniformization") return(pmax(BDR_integrate_unif(op$ptr, Q, dt, rtol), 0))
   if (startsWith(methode, "odeint::")) return(pmax(BDR_integrate_odeint(op$ptr, Q, 0, dt, atol, rtol, methode), 0))
   if (startsWith(methode, "scipy::")) return(pmax(BDR_py_propagate(op$pyop, Q, dt, atol, rtol, methode), 0))
   y <- deSolve::ode(y = Q, times = c(0, dt), func = op$rhs, parms = NULL, method = "lsoda", atol = atol, rtol = rtol)
@@ -224,10 +233,11 @@ BDR_plan <- function(prep) {
 #' @return The log-likelihood.
 #' @keywords internal
 BDR_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "all0", methode = BDR_methods[1],
-                           lineage_types = "exact", dd_type = "population", rhs = "tables") {
+                           lineage_types = "exact", dd_type = "population", rhs = "auto") {
   dd_type <- BDR_check_dd_type(dd_type)
-  rhs <- match.arg(rhs, c("tables", "direct"))
   methode <- match.arg(methode, BDR_methods)
+  rhs <- match.arg(rhs, c("auto", "direct", "tables"))
+  if (rhs == "auto") rhs <- if (BDR_cpp_method(methode)) "direct" else "tables"
   if (startsWith(methode, "scipy::")) BDR_py_module()      # stops with a message if Python, NumPy or SciPy is not usable
   lineage_types <- match.arg(lineage_types, c("exact", "pooled"))
   nmax    <- as.integer(round(pars2[1]))
@@ -240,7 +250,7 @@ BDR_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
   maxtrk <- if (length(pars2) >= 7 && !is.na(pars2[7])) as.integer(round(pars2[7])) else 10L   # cost limit (bits)
   if (!BDR_pars_ok(pars1)) return(-Inf)
   if (lineage_types == "pooled") stop("lineage_types = \"pooled\" is not available in this version")
-  if (rhs == "direct" && !startsWith(methode, "odeint::")) stop("rhs = \"direct\" needs one of the odeint methods (methode = \"odeint::...\")")
+  if (rhs == "direct" && !BDR_cpp_method(methode)) stop("rhs = \"direct\" needs methode = \"uniformization\" or one of the odeint methods (methode = \"odeint::...\")")
   prep <- BDR_net_prepare(net)
   plan <- BDR_plan(prep)
   if (plan$max_conf > 2^maxtrk) {
@@ -252,7 +262,7 @@ BDR_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
     key <- paste(paste(rad, collapse = ""), L)
     if (is.null(genv[[key]])) genv[[key]] <- if (rhs == "direct") BDR_rhs_setup_direct(rad, L, pars1, nmax, dd_type) else
       if (methode == "analytical") BDR_generator(rad, L, pars1, nmax, dd_type) else
-      BDR_rhs_setup(rad, L, pars1, nmax, cpp = startsWith(methode, "odeint::"), dd_type = dd_type,
+      BDR_rhs_setup(rad, L, pars1, nmax, cpp = BDR_cpp_method(methode), dd_type = dd_type,
                     py = startsWith(methode, "scipy::"))
     genv[[key]]
   }

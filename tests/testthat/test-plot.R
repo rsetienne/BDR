@@ -170,6 +170,77 @@ test_that("plot.bdrnet: the margins are only changed when asked for and are rest
   expect_lt((usr_long[2] - 0) / (usr_long[2] - usr_long[1]), 0.6)
 })
 
+test_that("a cross marks an extinction: black and thick, one legend entry, and none at an unsampled subpopulation of an extant species", {
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  set.seed(141)
+  sim <- BDR_sim(c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30), age = 5, dd_type = "species")
+  nd <- sim$tas$nodes
+  # what is drawn: the function that draws the crosses is replaced by one that keeps its arguments
+  rec <- new.env(); rec$calls <- list()
+  testthat::local_mocked_bindings(BDR_plot_draw_crosses = function(x, y, col) rec$calls[[length(rec$calls) + 1]] <- list(x = x, y = y, col = col))
+  xy <- plot(sim$tas)
+  cr <- attr(xy, "crosses")
+  expect_s3_class(cr, "data.frame")
+  expect_setequal(cr$node, which(nd$type == "extinct"))                           # one cross for every extinction ...
+  expect_gt(sum(nd$type == "unsampled"), 0)                                       # ... and none for the unsampled subpopulations of this simulation
+  expect_false(any(cr$node %in% which(nd$type == "unsampled")))
+  expect_true(all(nd$age[cr$node] > 0))                                           # an extinction is before the present
+  expect_equal(cr$x, xy$x[cr$node]); expect_equal(cr$y, xy$y[cr$node])            # at the end of its lineage
+  expect_length(rec$calls, 1L)
+  expect_equal(rec$calls[[1]]$col, "black")                                       # the color of the branches, not gray
+  expect_equal(rec$calls[[1]]$x, cr$x); expect_equal(rec$calls[[1]]$y, cr$y)
+  plot(sim$tas, col.tree = "blue", col.extinct = "gray45")
+  expect_equal(rec$calls[[2]]$col, "blue")                                        # it follows col.tree, not col.extinct
+  expect_gt(BDR_plot_cross_style$lwd, 1.4)                                        # thicker than the branches (width 1.4)
+  expect_equal(BDR_plot_cross_style$pch, 4)
+  # what went extinct, from the label that the simulator gives: a species (t) or one subpopulation of a species that lives on (x)
+  lab <- nd$label[cr$node]
+  expect_true(all(cr$kind[grepl("^x[0-9]+$", lab)] == "lost subpopulation"))
+  expect_true(all(cr$kind[grepl("^t[0-9]+$", lab)] == "extinct species"))
+  expect_true(all(c("extinct species", "lost subpopulation") %in% cr$kind))        # this simulation has both
+  expect_equal(BDR_plot_end_kind(c("t2", "x7", "Homo")), c("extinct species", "lost subpopulation", "extinct species"))
+  # the legend: one entry for the cross, whatever went extinct; no entry without an extinction
+  leg <- attr(xy, "legend")
+  expect_equal(sum(grepl("cross", leg)), 1L)
+  expect_true("extinction (cross)" %in% leg)
+  expect_false(any(grepl("subpopulation|unsampled|species", leg)))
+  leg_tes <- attr(plot(sim$tes), "legend")
+  expect_false(any(grepl("extinction", leg_tes)))                                  # no cross in the network of the extant species
+  expect_equal(nrow(attr(plot(sim$tes), "crosses")), 0L)
+  # a network that was read from text, with a tip that is not at the present
+  xy2 <- plot(BDR_newick2net("((A:1,B:0.4):1,C:2);"))
+  expect_equal(attr(xy2, "crosses")$kind, "extinct species")
+  expect_true("extinction (cross)" %in% attr(xy2, "legend"))
+})
+
+test_that("the labels of a simulated network: t is a species, x a subpopulation that went extinct, u an unsampled subpopulation of an extant species", {
+  pars <- c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30)
+  n_two <- 0L
+  for (seed in 1:25) for (dd in c("species", "population")) {
+    set.seed(seed); sim <- BDR_sim(pars, age = 5, dd_type = dd)
+    nd <- sim$tas$nodes; L <- sim$L
+    # the tips at the present are the extant species, one tip each
+    tp <- nd[nd$type == "tip", ]
+    expect_false(anyDuplicated(tp$label) > 0)
+    expect_true(all(grepl("^t[0-9]+$", tp$label)))
+    expect_true(all(L$death_age[match(as.integer(sub("^t", "", tp$label)), L$species)] == -1))
+    # an extinct species ends where the species table says; if it had two subpopulations, both end there with the same label
+    ex <- nd[nd$type == "extinct" & grepl("^t[0-9]+$", nd$label), ]
+    for (lb in unique(ex$label)) {
+      a <- ex$age[ex$label == lb]
+      expect_true(length(a) %in% 1:2)
+      expect_equal(a, rep(L$death_age[L$species == as.integer(sub("^t", "", lb))], length(a)))
+      if (length(a) == 2) n_two <- n_two + 1L
+    }
+    # the other ends before the present are subpopulations that went extinct (x); the other ends at the present are unsampled (u)
+    expect_true(all(grepl("^[tx][0-9]+$", nd$label[nd$type == "extinct"])))
+    expect_true(all(grepl("^u[0-9]+$", nd$label[nd$type == "unsampled"])))
+    expect_true(all(nd$age[nd$type == "unsampled"] == 0))
+    expect_true(all(nd$age[nd$type == "extinct"] > 0))
+  }
+  expect_gt(n_two, 20L)                    # the loop did contain extinctions of species with two subpopulations
+})
+
 test_that("printing a simulation uses lines that fit on a page", {
   set.seed(141)
   sim <- BDR_sim(c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30), age = 5, dd_type = "species")

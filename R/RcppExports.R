@@ -13,12 +13,24 @@ BDR_rhs_direct_create <- function(rad, L, nmax, pars, species) {
     .Call(`_BDR_BDR_rhs_direct_create`, rad, L, nmax, pars, species)
 }
 
+BDR_rhs_info <- function(ptr) {
+    .Call(`_BDR_BDR_rhs_info`, ptr)
+}
+
+BDR_rhs_counter <- function(reset = FALSE) {
+    .Call(`_BDR_BDR_rhs_counter`, reset)
+}
+
 BDR_rhs_eval <- function(ptr, x) {
     .Call(`_BDR_BDR_rhs_eval`, ptr, x)
 }
 
 BDR_integrate_odeint <- function(ptr, ry, t0, t1, atol, rtol, stepper) {
     .Call(`_BDR_BDR_integrate_odeint`, ptr, ry, t0, t1, atol, rtol, stepper)
+}
+
+BDR_integrate_unif <- function(ptr, ry, dt, eps = 1e-16) {
+    .Call(`_BDR_BDR_integrate_unif`, ptr, ry, dt, eps)
 }
 
 BDR_sim_graph_cpp <- function(pars11, age, soc, species_dd, time_limit, log_events) {

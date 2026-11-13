@@ -10,7 +10,8 @@
 \item{x}{A \code{bdrsim} object from \code{\link{BDR_sim}}.}
 
 \item{which}{\code{"both"} (default), \code{"tes"} (extant species only) or
-\code{"tas"} (all species, extinct ones marked with a cross).}
+\code{"tas"} (all species; an extinction is marked with a cross, see the section on crosses and labels of
+\code{\link{plot.bdrnet}}).}
 
 \item{...}{Passed on to \code{\link{plot.bdrnet}}.}
 }
