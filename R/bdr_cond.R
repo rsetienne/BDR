@@ -129,6 +129,8 @@ BDR_cond_solve <- function(pars, age, soc, cap, root_state, atol, rtol, act = 1:
   }
   if (startsWith(methode, "odeint::")) {                           # the same right-hand side in C++ (bdr_odeint.cpp)
     p <- BDR_integrate_odeint(BDR_rhs_create(op$dg, op$S, op$C), y0, 0, age, atol, rtol, methode)
+  } else if (startsWith(methode, "scipy::")) {                     # the same arrays in Python (bdr_python.R)
+    p <- BDR_py_propagate(BDR_py_operator(op$dg, op$S, op$C), y0, age, atol, rtol, methode)
   } else {                                                          # (a non-stiff method: no Jacobian of dimension d is needed)
     y <- deSolve::ode(y = y0, times = c(0, age), func = op$rhs, parms = NULL, method = "adams", atol = atol, rtol = rtol)
     p <- as.numeric(y[2, -1])

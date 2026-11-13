@@ -15,8 +15,8 @@
 \item{...}{Passed on to \code{\link{plot.bdrnet}}.}
 }
 \description{
-Plots the network of the extant species (\code{tes}) and of all species
-including extinct ones (\code{tas}) side by side.
+Plots the network of all species including extinct ones (\code{tas}, left) and
+the network of the extant species (\code{tes}, right) side by side.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

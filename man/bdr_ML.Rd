@@ -95,8 +95,9 @@ Default: \code{"simplex"}.}
 \item{num_cycles}{Number of optimization cycles. Default: 1.}
 
 \item{methode}{The method to solve the ODE: an odeint stepper (default
-\code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"} or \code{"analytical"};
-see \code{\link{BDR_loglik}}.}
+\code{"odeint::runge_kutta_fehlberg78"}, as in DDD), \code{"lsoda"}, \code{"analytical"},
+\code{"scipy::dop853"} or \code{"scipy::expm_multiply"} (the last two need Python;
+see \code{\link{BDR_python_available}}); see \code{\link{BDR_loglik}}.}
 
 \item{root_state}{Initial state at the root, "all0" (default) or
 "uniform"; see \code{\link{BDR_loglik}}.}

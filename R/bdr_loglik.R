@@ -106,8 +106,14 @@
 #'   \code{"odeint::runge_kutta_fehlberg78"} (default), \code{"odeint::runge_kutta_cash_karp54"},
 #'   \code{"odeint::runge_kutta_dopri5"} or \code{"odeint::bulirsch_stoer"}. \code{"lsoda"} solves the same
 #'   equation in R with \code{deSolve::ode}, and \code{"analytical"} builds the generator matrix and uses a
-#'   matrix exponential. All methods give the same likelihood (differences of about 1e-10); the odeint
-#'   methods are the fastest, and \code{"analytical"} serves as a reference.
+#'   matrix exponential. \code{"scipy::dop853"} and \code{"scipy::expm_multiply"} (new in version 1.0.15) give
+#'   the same arrays to Python, where SciPy solves the equation with \code{scipy.integrate.solve_ivp} (method
+#'   DOP853) or computes the action of the matrix exponential with \code{scipy.sparse.linalg.expm_multiply}
+#'   (this one works to rounding error and does not use the tolerances \code{atol} and \code{rtol}). The SciPy
+#'   methods need the R package \pkg{reticulate}, Python, NumPy and SciPy; see \code{\link{BDR_python_available}}.
+#'   They also solve the equations for the conditioning (\code{cond}). They cannot be combined with
+#'   \code{rhs = "direct"}. All methods give the same likelihood (differences of about 1e-10); the odeint
+#'   methods are the default, and \code{"analytical"} serves as a reference.
 #' @param root_state Initial state at the root: \code{"all0"} (default) means
 #'   all root lineages are 0-species; \code{"uniform"} puts equal probability
 #'   on every number of 1-species among the root lineages.

@@ -11,9 +11,18 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+<style>
+/* captions of figures and tables: not centered, a little indent on the left and on the right */
+p.caption, caption { text-align: left; padding-left: 2em; padding-right: 2em; }
+</style>
+
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.6, dpi = 96,
-                      fig.align = "center", out.width = "100%")
+                      fig.align = "center", out.width = "100%", par = TRUE)
+# Before every figure: larger text for the titles of the axes (the numbers on the axes keep their size).
+knitr::knit_hooks$set(par = function(before, options, envir) {
+  if (before && options$fig.show != "none") graphics::par(cex.lab = 1.3)
+})
 library(BDR)
 
 # Results that take too long to compute while the vignette is built (the maximum likelihood fit, slices of the likelihood, the
@@ -26,10 +35,10 @@ n_retic  <- function(net) { r <- net$reticulations; if (is.null(r)) 0L else nrow
 fmt      <- function(x, d = 3) formatC(signif(x, d), digits = d, format = "g")
 ratio_fmt <- function(x, d = 2) formatC(signif(x, d), digits = d, format = "fg", big.mark = ",")
 count_of <- function(k, n) if (k == n) paste("all", n) else paste(k, "of the", n)
-# Labels with Greek letters for the figures: greek("lambda_s0") is the label lambda[s0], greek("eta_h", log10 = TRUE) is "log10 eta[h]".
+# Labels with Greek letters for the figures: greek("lambda_s0") is the label lambda[s0], greek("eta_h", log10 = TRUE) is "log10 eta[h]". K is in italics.
 greek <- function(nm, log10 = FALSE) {
   known <- c(lambda = "lambda", lambda_0 = "lambda[0]", lambda_s = "lambda[s]", lambda_s0 = "lambda[s0]", mu = "mu", mu_s = "mu[s]",
-             eta = "eta", eta_h = "eta[h]", eta_i = "eta[i]")
+             eta = "eta", eta_h = "eta[h]", eta_i = "eta[i]", K = "italic(K)")
   one <- function(s) {
     t <- if (s %in% names(known)) known[[s]] else paste0("'", s, "'")
     parse(text = if (log10) paste0("log[10]~", t) else t, keep.source = FALSE)[[1]]
@@ -99,19 +108,20 @@ par(mfrow = c(1, 1))
 `BDR_sim()` simulates the process forward in time, from the crown (two species at the start, both of which must leave descendants) down to the present. You give the seven parameters, the crown age and `dd_type`. We will use these values (rates are per unit of time, the crown age is 5 units):
 
 ```{r sim}
-pars <- c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30)
+pars <- c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5,
+          eta_h = 0.006, eta_i = 0.006, K = 30)
 set.seed(141)
 sim <- BDR_sim(pars, age = 5, dd_type = "species")
 sim
 ```
 
-The result is a list. `sim$tes` is the network of the extant species, which is what you would observe in real data; `sim$tas` is the network of *all* lineages, including extinct species. Both can be drawn. `plot(sim)` draws both side by side:
+The result is a list. `sim$tes` is the network of the extant species, which is what you would observe in real data; `sim$tas` is the network of *all* lineages, including extinct species. Both can be drawn. `plot(sim)` draws both side by side, with the network of all species on the left and that of the extant species on the right:
 
-```{r sim-plot, fig.width = 9, fig.height = 5, fig.cap = "The simulated network. Left: only the extant species (what we can observe). Right: everything that happened; extinct species are marked with a cross."}
-plot(sim, which = "both")
+```{r sim-plot, fig.width = 7.3, fig.height = 9, fig.cap = "The simulated network. Left: everything that happened (all species); crosses mark extinct species and the subpopulations that were not sampled. Right: only the extant species (what we can observe)."}
+plot(sim, which = "both", cex = 0.9, mar = c(4.5, 1, 3, 1))
 ```
 
-The right panel shows how much is hidden. In this simulation `r nrow(sim$reticulations)` reticulations happened, but only `r sum(sim$reticulations$in_tes)` can be seen in the network of the extant species. The table `sim$reticulations` lists all of them:
+The left panel shows how much is hidden. In this simulation `r nrow(sim$reticulations)` reticulations happened, but only `r sum(sim$reticulations$in_tes)` can be seen in the network of the extant species. The table `sim$reticulations` lists all of them:
 
 ```{r sim-retic}
 sim$reticulations
@@ -131,9 +141,12 @@ Ks <- c(10, 25, 60)
 par(mfrow = c(1, 2), mar = c(4, 4, 2.5, 1))
 for (dd in c("population", "species")) {
   tips <- sapply(Ks, function(K)
-    replicate(20, n_tips(BDR_sim(c(1, 5, 0.2, 0.5, 0.2 / K, 0.2 / K, K), age = 6, dd_type = dd)$tes)))
-  boxplot(tips, names = Ks, xlab = "carrying capacity K", ylab = "number of extant species",
-          main = paste0("dd_type = \"", dd, "\""), ylim = c(0, max(Ks)), col = "grey85")
+    replicate(20, n_tips(BDR_sim(c(1, 5, 0.2, 0.5, 0.2 / K, 0.2 / K, K),
+                                 age = 6, dd_type = dd)$tes)))
+  boxplot(tips, names = Ks, ylab = "number of extant species",
+          xlab = expression(paste("carrying capacity ", italic(K))),
+          main = paste0("dd_type = \"", dd, "\""), ylim = c(0, max(Ks)),
+          col = "grey85")
   segments(seq_along(Ks) - 0.4, Ks, seq_along(Ks) + 0.4, Ks, lty = 2, lwd = 2)
 }
 par(mfrow = c(1, 1))
@@ -145,8 +158,10 @@ par(mfrow = c(1, 1))
 set.seed(11)
 etas <- c(0, 0.005, 0.02, 0.05)
 nret <- sapply(etas, function(e)
-  replicate(30, n_retic(BDR_sim(c(1, 5, 0.2, 0.5, e, e, 25), age = 4, dd_type = "species")$tes)))
-boxplot(nret, names = etas, xlab = expression(paste("reticulation rate (", eta[h] == eta[i], ")")), ylab = "visible reticulations", col = "grey85")
+  replicate(30, n_retic(BDR_sim(c(1, 5, 0.2, 0.5, e, e, 25), age = 4,
+                                dd_type = "species")$tes)))
+boxplot(nret, names = etas, ylab = "visible reticulations", col = "grey85",
+        xlab = expression(paste("reticulation rate (", eta[h] == eta[i], ")")))
 ```
 
 ## 4. Reading and writing networks
@@ -157,7 +172,10 @@ Networks are written in *Extended Newick* format, the usual format for networks.
 net_h <- BDR_newick2net("((A:2,#H1:1):1,((H:1)#H1:1,B:2):1);")      # a hybridization
 net_i <- BDR_newick2net("((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);")  # an introgression
 BDR_net2newick(net_h)
-par(mfrow = c(1, 2)); plot(net_h, main = "Hybridization"); plot(net_i, main = "Introgression"); par(mfrow = c(1, 1))
+par(mfrow = c(1, 2))
+plot(net_h, main = "Hybridization")
+plot(net_i, main = "Introgression")
+par(mfrow = c(1, 1))
 ```
 
 `BDR_net2newick(sim$tes)` writes a network as text, and `BDR_network_check(net)` stops with an explanation if a network breaks one of the rules of the model (for example, if it is not time-scaled: the two paths from the root to a reticulation node must have the same length). An ordinary tree is a network without reticulations: `BDR_newick2net("((A:2,B:2):3,(C:3,D:3):2);")` works, and `BDR_NN()` also accepts an `ape` tree of class `phylo`.
@@ -167,8 +185,10 @@ par(mfrow = c(1, 2)); plot(net_h, main = "Hybridization"); plot(net_i, main = "I
 The likelihood of a network is the probability density of the observed network under the model with given parameters. `BDR_loglik()` computes its logarithm exactly. It needs the parameters (`pars1`), a vector of settings (`pars2`) and the network. The first element of `pars2` is `nmax`, the largest number of unseen species that the computation keeps track of; the second is the conditioning (0: on the crown age only); the third switches progress messages on (1) or off (0).
 
 ```{r loglik-small}
-small <- BDR_example_network_fig1_left()     # the network of the left panel of the first figure
-BDR_loglik(pars1 = c(1, 5, 0.3, 0.5, 0.05, 0.05, 30), pars2 = c(8, 0, 0), net = small, dd_type = "species")
+# the network of the left panel of the first figure
+small <- BDR_example_network_fig1_left()
+BDR_loglik(pars1 = c(1, 5, 0.3, 0.5, 0.05, 0.05, 30), pars2 = c(8, 0, 0),
+           net = small, dd_type = "species")
 ```
 
 The network of this example contains a hybridization, so its likelihood is zero (log-likelihood minus infinity) if the hybridization rate is zero, and it is highest for an intermediate rate. We can see that by computing the log-likelihood for many values of the hybridization rate with the other parameters fixed:
@@ -177,7 +197,8 @@ The network of this example contains a hybridization, so its likelihood is zero 
 eta_grid <- 10^seq(-3, 0, length.out = 25)
 ll <- sapply(eta_grid, function(e)
   BDR_loglik(c(1, 5, 0.3, 0.5, e, 0.05, 30), c(8, 0, 0), small, dd_type = "species"))
-plot(eta_grid, ll, type = "b", log = "x", pch = 16, xlab = expression(paste("hybridization rate ", eta[h])), ylab = "log-likelihood")
+plot(eta_grid, ll, type = "b", log = "x", pch = 16, ylab = "log-likelihood",
+     xlab = expression(paste("hybridization rate ", eta[h])))
 abline(v = eta_grid[which.max(ll)], lty = 2)
 ```
 
@@ -190,12 +211,27 @@ knitr::kable(transform(stored$nmax_table, loglik = round(loglik, 4), seconds = r
 
 A value of `nmax` of about the number of tips plus four is enough here (the log-likelihood for `nmax` = 13 differs from that for `nmax` = 20 by only `r fmt(abs(diff(stored$nmax_table$loglik[c(3, 5)])), 2)`), but this must be checked: with a `nmax` that is too small the result is wrong, and you get no warning. Networks that need too many configurations of lineage types are refused with an error that says so (see the argument `max_tracked`).
 
+**Other solvers, also in Python.** Between two nodes of the network the computation solves a system of linear differential equations. By default this is done by C++ code (`methode = "odeint::runge_kutta_fehlberg78"`). The argument `methode` of `BDR_loglik()` and `BDR_ML()` has other choices: `"lsoda"` (solved in R), `"analytical"` (a matrix exponential, meant as a reference) and two that use Python, `"scipy::dop853"` and `"scipy::expm_multiply"`. The Python methods hand the same equations to SciPy. They need the R package `reticulate` and a Python with the modules NumPy and SciPy; `BDR_python_available()` tells whether these are there, and nothing else in the package needs them. If Python is available on the computer that builds this document, the next chunk gives the log-likelihood of the small network with four methods:
+
+```{r python-methods, eval = BDR_python_available()}
+meth <- c("odeint::runge_kutta_fehlberg78", "lsoda",
+          "scipy::dop853", "scipy::expm_multiply")
+ll_meth <- sapply(meth, function(m)
+  BDR_loglik(c(1, 5, 0.3, 0.5, 0.05, 0.05, 30), c(8, 0, 0), small,
+             dd_type = "species", methode = m))
+data.frame(methode = meth, loglik = format(ll_meth, digits = 12),
+           row.names = NULL)
+```
+
+The methods agree to about ten digits. Which one is fastest depends on the network, on `nmax` and on the computer, so time your own network with `system.time()` before you choose.
+
 ## 6. Estimating the parameters by maximum likelihood
 
 Maximum likelihood estimation searches the parameter values that give the highest likelihood. `BDR_ML()` does that with the simplex method of the package DDD. Here is a very small example that runs in a second: one hybridization rate estimated from the three-species network above, the other six parameters fixed.
 
 ```{r ml-small}
-invisible(capture.output(                       # BDR_ML prints its progress; we hide that here
+# BDR_ML prints its progress; we hide that here
+invisible(capture.output(
   fit_small <- BDR_ML(small, initparsopt = 0.05, idparsopt = 5,
                       idparsfix = c(1:4, 6:7), parsfix = c(1, 5, 0.3, 0.5, 0.05, 30),
                       nmax = 8, dd_type = "species")))
@@ -209,9 +245,9 @@ fit_small[, c("eta_h", "loglik", "df", "conv")]
 ```{r ml-call, eval = FALSE}
 net <- sim$tes
 fit_ml <- BDR_ML(net,
-                 initparsopt = c(2, 0.01, 0.01, 20),   # starting values of parameters 2, 5, 6 and 7
-                 idparsopt   = c(2, 5, 6, 7),          # lambda_s0, eta_h, eta_i, K are estimated
-                 idparsfix   = c(1, 3, 4),             # lambda, mu, mu_s are fixed ...
+                 initparsopt = c(2, 0.01, 0.01, 20),   # starting values (2, 5, 6, 7)
+                 idparsopt   = c(2, 5, 6, 7),          # lambda_s0, eta_h, eta_i, K
+                 idparsfix   = c(1, 3, 4),             # lambda, mu, mu_s: fixed ...
                  parsfix     = pars[c(1, 3, 4)],       # ... at their true values
                  nmax = 16, dd_type = "species")
 ```
@@ -233,7 +269,8 @@ par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
 for (j in unique(sl$index)) {
   d <- sl[sl$index == j, ]
   d$rel <- d$loglik - max(fit_ml$loglik, d$loglik, na.rm = TRUE)
-  plot(d$value, d$rel, log = "x", type = "b", pch = 16, ylim = c(-6, 0.3), xlab = greek(d$parameter[1]), ylab = "log-likelihood - maximum")
+  plot(d$value, d$rel, log = "x", type = "b", pch = 16, ylim = c(-6, 0.3),
+       xlab = greek(d$parameter[1]), ylab = "log-likelihood - maximum")
   abline(h = -1.92, lty = 3, col = "grey40")
   abline(v = pars[j], lwd = 2)
   abline(v = unlist(fit_ml[1, d$parameter[1]]), lty = 2)
@@ -250,7 +287,8 @@ Maximum likelihood is exact but slow, and it quickly becomes impossible for netw
 **Getting the model.** The trained models are about 5 MB each and are not part of the package. You download one once, to a folder that you choose:
 
 ```{r nn-download, eval = FALSE}
-options(BDR.model_dir = "~/BDR_models")      # a folder of your choice (the option is remembered for this session)
+# a folder of your choice (the option is remembered for this session)
+options(BDR.model_dir = "~/BDR_models")
 BDR_nn_download_model("species")             # or "population"
 ```
 
@@ -292,22 +330,25 @@ plot(fit_nn, which = "pairs")
 
 **Comparison with the truth and with maximum likelihood.** Because we simulated the network we know the true parameters, and we have the ML estimates of four of them. The figure shows the posterior of every parameter per unit of time, the truth (solid line) and the ML estimate (dashed line, only for the four parameters that were estimated).
 
-```{r nn-vs-ml, fig.width = 9, fig.height = 5.5, fig.cap = "Posterior of the neural network (density of the draws, logarithmic scale), the true value (solid vertical line) and the maximum likelihood estimate (dashed vertical line; parameters 2, 5, 6 and 7 only). Rates are per unit of time."}
+```{r nn-vs-ml, fig.width = 9, fig.height = 5.5, fig.cap = "Posterior of the neural network (density of the draws, logarithmic scale), the true value (solid vertical line) and the maximum likelihood estimate (dashed vertical line; parameters 2, 5, 6 and 7 only). For the maximum likelihood estimates the other three parameters (lambda, mu and mu_s) were fixed at their true values, so no estimate is shown for them. Rates are per unit of time."}
 dr <- fit_nn$draws[, 1:7]
-dr[, 1:6] <- dr[, 1:6] / fit_nn$crown_age                       # per unit of time instead of per crown age
+# per unit of time instead of per crown age
+dr[, 1:6] <- dr[, 1:6] / fit_nn$crown_age
 nms <- c("lambda", "lambda_s0", "mu", "mu_s", "eta_h", "eta_i", "K")
 ml_est <- unlist(fit_ml[1, nms]); ml_free <- c(2, 5, 6, 7)
 par(mfrow = c(2, 4), mar = c(4, 3, 2, 1))
 for (j in 1:7) {
   d <- density(log10(dr[, j]))
-  plot(d, main = greek(nms[j]), xlab = greek(nms[j], log10 = TRUE), ylab = "", yaxt = "n", lwd = 2)
+  plot(d, main = greek(nms[j]), xlab = greek(nms[j], log10 = TRUE),
+       ylab = "", yaxt = "n", lwd = 2)
   polygon(d, col = "grey88", border = NA); lines(d, lwd = 2)
   abline(v = log10(pars[j]), lwd = 2, col = "firebrick")
   if (j %in% ml_free) abline(v = log10(ml_est[j]), lwd = 2, lty = 2, col = "royalblue4")
 }
 plot.new()
-legend("center", c("neural network posterior", "true value", "maximum likelihood"), lwd = 2, lty = c(1, 1, 2),
-       col = c("black", "firebrick", "royalblue4"), bty = "n")
+legend("center", c("neural network posterior", "true value", "maximum likelihood"),
+       lwd = 2, lty = c(1, 1, 2), col = c("black", "firebrick", "royalblue4"),
+       bty = "n")
 par(mfrow = c(1, 1))
 ```
 
@@ -327,7 +368,8 @@ With `r n_tips(net)` species, a very small network, both methods give wide uncer
 For a network with about a hundred species and a handful of reticulations the exact likelihood is not practical: in our tests one evaluation for a network with 11 species and two reticulations already took 10 to 28 seconds (with `nmax` from 15 to 24), and the cost grows quickly with the number of species and of reticulations. The neural network still takes a fraction of a second. We simulate such a network:
 
 ```{r large-sim}
-pars_large <- c(lambda = 2.0, lambda_s0 = 10, mu = 0.2, mu_s = 0.5, eta_h = 0.0008, eta_i = 0.0008, K = 120)
+pars_large <- c(lambda = 2.0, lambda_s0 = 10, mu = 0.2, mu_s = 0.5,
+                eta_h = 0.0008, eta_i = 0.0008, K = 120)
 set.seed(1)
 sim_large <- BDR_sim(pars_large, age = 5, dd_type = "species")
 sim_large
@@ -370,10 +412,15 @@ par(mfrow = c(2, 4), mar = c(4, 4, 2.5, 1))
 for (p in c("lambda", "lambda_s", "mu", "mu_s", "eta_h", "eta_i", "K")) {
   d <- cal[cal$parameter == p, ]
   rng <- range(log10(c(d$lower, d$upper, d$truth)))
-  plot(log10(d$truth), log10(d$median), type = "n", xlim = rng, ylim = rng, xlab = bquote("true" ~ .(greek(p)[[1]]) ~ "(log10)"), ylab = "estimate (log10)",
-       main = bquote(.(greek(p)[[1]]) * ":" ~ .(sum(d$inside)) ~ "of" ~ .(nrow(d)) ~ "inside"), cex.main = 0.95)
-  segments(log10(d$truth), log10(d$lower), log10(d$truth), log10(d$upper), col = "grey60")
-  points(log10(d$truth), log10(d$median), pch = ifelse(d$inside, 16, 4), cex = 0.8, col = ifelse(d$inside, "black", "firebrick"))
+  lab <- greek(p)[[1]]
+  plot(log10(d$truth), log10(d$median), type = "n", xlim = rng, ylim = rng,
+       xlab = bquote("true" ~ .(lab) ~ "(log10)"), ylab = "estimate (log10)",
+       main = bquote(.(lab) * ":" ~ .(sum(d$inside)) ~ "of" ~ .(nrow(d)) ~ "inside"),
+       cex.main = 0.95)
+  segments(log10(d$truth), log10(d$lower), log10(d$truth), log10(d$upper),
+           col = "grey60")
+  points(log10(d$truth), log10(d$median), pch = ifelse(d$inside, 16, 4),
+         cex = 0.8, col = ifelse(d$inside, "black", "firebrick"))
   abline(0, 1, lty = 2)
 }
 par(mfrow = c(1, 1))
@@ -405,7 +452,8 @@ Sections 3 to 8 used `dd_type = "species"`. The other version of the model, `dd_
 **Simulation.** We use the seven values of Section 3 again, now with `dd_type = "population"`:
 
 ```{r pop-sim}
-pars_pop <- c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30)
+pars_pop <- c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5,
+              eta_h = 0.006, eta_i = 0.006, K = 30)
 set.seed(50)
 sim_pop <- BDR_sim(pars_pop, age = 5, dd_type = "population")
 sim_pop
@@ -418,8 +466,8 @@ tr40 <- sp$ml4$trace[sp$ml4$trace$iteration == max(sp$ml4$trace$iteration) - 20,
 if (!identical(BDR_net2newick(net_pop), sp$example$newick)) net_pop <- BDR_newick2net(sp$example$newick)   # same network as in the stored results
 ```
 
-```{r pop-plot, fig.width = 9, fig.height = 5, fig.cap = "A network simulated with dd_type = 'population'. Left: the extant species. Right: every lineage; extinct species are marked with a cross."}
-plot(sim_pop, which = "both")
+```{r pop-plot, fig.width = 7.3, fig.height = 7, fig.cap = "A network simulated with dd_type = 'population'. Left: every lineage; crosses mark extinct species and unsampled subpopulations. Right: the extant species."}
+plot(sim_pop, which = "both", cex = 0.9, mar = c(4.5, 1, 3, 1))
 ```
 
 The network of the extant species has `r n_tips(net_pop)` species and `r n_retic(net_pop)` visible reticulations (`r sp$example$n_hyb` hybridizations and `r sp$example$n_intro` introgression). In total `r nrow(sim_pop$reticulations)` reticulations happened, so `r nrow(sim_pop$reticulations) - sum(sim_pop$reticulations$in_tes)` left no trace in the network of the extant species.
@@ -437,9 +485,9 @@ The log-likelihood changes by `r fmt(abs(diff(sp$nmax_table$loglik[1:2])), 2)` b
 
 ```{r pop-ml4-call, eval = FALSE}
 fit_pop_ml4 <- BDR_ML(net_pop,
-                      initparsopt = c(2, 0.01, 0.01, 25),   # starting values of parameters 2, 5, 6 and 7
-                      idparsopt   = c(2, 5, 6, 7),          # lambda_s0, eta_h, eta_i, K are estimated
-                      idparsfix   = c(1, 3, 4),             # lambda, mu, mu_s are fixed ...
+                      initparsopt = c(2, 0.01, 0.01, 25),   # starting values (2, 5, 6, 7)
+                      idparsopt   = c(2, 5, 6, 7),          # lambda_s0, eta_h, eta_i, K
+                      idparsfix   = c(1, 3, 4),             # lambda, mu, mu_s: fixed ...
                       parsfix     = pars_pop[c(1, 3, 4)],   # ... at their true values
                       nmax = 12, maxiter = 60, dd_type = "population")
 ```
@@ -448,7 +496,8 @@ This search took about `r round(sp$ml4$minutes)` minutes on the computer that ma
 
 ```{r pop-ml4-result}
 ml4 <- sp$ml4
-data.frame(lambda_s0 = ml4$pars[["lambda_s0"]], eta_h = ml4$pars[["eta_h"]], eta_i = ml4$pars[["eta_i"]], K = ml4$pars[["K"]],
+data.frame(lambda_s0 = ml4$pars[["lambda_s0"]], eta_h = ml4$pars[["eta_h"]],
+           eta_i = ml4$pars[["eta_i"]], K = ml4$pars[["K"]],
            loglik = ml4$loglik, conv = ml4$conv)
 ```
 
@@ -465,11 +514,15 @@ knitr::kable(transform(ml4$check, loglik = round(loglik, 4)), align = "lr", col.
 ```{r pop-ml4-trace, fig.width = 9, fig.height = 3.3, fig.cap = "The path of the search with four free parameters: the estimate of the subdivision rate (logarithmic axis), of K and the log-likelihood after every iteration. Dashed lines: the true values, and the log-likelihood at the true parameters."}
 tr <- sp$ml4$trace
 par(mfrow = c(1, 3), mar = c(4, 4, 1, 1))
-plot(tr$iteration, tr$lambda_s0, type = "l", lwd = 2, log = "y", xlab = "iteration", ylab = greek("lambda_s0"))
+plot(tr$iteration, tr$lambda_s0, type = "l", lwd = 2, log = "y",
+     xlab = "iteration", ylab = greek("lambda_s0"))
 abline(h = pars_pop[2], lty = 2)
-plot(tr$iteration, tr$K, type = "l", lwd = 2, ylim = range(tr$K, pars_pop[7]), xlab = "iteration", ylab = "K")
+plot(tr$iteration, tr$K, type = "l", lwd = 2, ylim = range(tr$K, pars_pop[7]),
+     xlab = "iteration", ylab = greek("K"))
 abline(h = pars_pop[7], lty = 2)
-plot(tr$iteration, tr$loglik, type = "l", lwd = 2, ylim = range(tr$loglik, sp$ml$loglik_truth), xlab = "iteration", ylab = "log-likelihood")
+plot(tr$iteration, tr$loglik, type = "l", lwd = 2,
+     ylim = range(tr$loglik, sp$ml$loglik_truth),
+     xlab = "iteration", ylab = "log-likelihood")
 abline(h = sp$ml$loglik_truth, lty = 2)
 par(mfrow = c(1, 1))
 ```
@@ -477,11 +530,13 @@ par(mfrow = c(1, 1))
 **Maximum likelihood, second attempt.** Because the first attempt did not find a maximum at a believable value, we fix the subdivision rate at its true value as well and estimate only the two reticulation rates and `K`. This is the same number of free parameters as in the species example, with `K` and the two reticulation rates free:
 
 ```{r pop-ml-call, eval = FALSE}
+# parameters 5, 6, 7 (eta_h, eta_i, K) are estimated, with starting values 0.01, 0.01, 25;
+# parameters 1, 2, 3, 4 (lambda, lambda_s0, mu, mu_s) are fixed at their true values
 fit_pop_ml <- BDR_ML(net_pop,
-                     initparsopt = c(0.01, 0.01, 25),      # starting values of parameters 5, 6 and 7
-                     idparsopt   = c(5, 6, 7),             # eta_h, eta_i, K are estimated
-                     idparsfix   = c(1, 2, 3, 4),          # lambda, lambda_s0, mu, mu_s are fixed ...
-                     parsfix     = pars_pop[1:4],          # ... at their true values
+                     initparsopt = c(0.01, 0.01, 25),
+                     idparsopt   = c(5, 6, 7),
+                     idparsfix   = c(1, 2, 3, 4),
+                     parsfix     = pars_pop[1:4],
                      nmax = 12, dd_type = "population")
 ```
 
@@ -505,10 +560,13 @@ par(mfrow = c(2, 2), mar = c(4, 4, 2, 1))
 for (j in unique(sl$index)) {
   d <- sl[sl$index == j, ]
   d$rel <- d$loglik - max(fit_pop_ml$loglik, d$loglik, na.rm = TRUE)
-  plot(d$value, d$rel, log = "x", type = "b", pch = 16, ylim = c(-6, 0.3), xlab = greek(d$parameter[1]), ylab = "log-likelihood - maximum")
+  plot(d$value, d$rel, log = "x", type = "b", pch = 16, ylim = c(-6, 0.3),
+       xlab = greek(d$parameter[1]), ylab = "log-likelihood - maximum")
   abline(h = -1.92, lty = 3, col = "grey40")
   abline(v = pars_pop[j], lwd = 2)
-  abline(v = unlist(c(fit_pop_ml[1, c("lambda", "lambda_s0", "mu", "mu_s")], fit_pop_ml[1, c("eta_h", "eta_i", "K")])[d$parameter[1]]), lty = 2)
+  est <- unlist(c(fit_pop_ml[1, c("lambda", "lambda_s0", "mu", "mu_s")],
+                  fit_pop_ml[1, c("eta_h", "eta_i", "K")]))
+  abline(v = est[d$parameter[1]], lty = 2)
 }
 par(mfrow = c(1, 1))
 ```
@@ -539,21 +597,24 @@ plot(fit_pop_nn, which = "marginal")
 
 The posterior of the neural network, the true values and the maximum likelihood estimates, as in Section 7:
 
-```{r pop-nn-vs-ml, fig.width = 9, fig.height = 5.5, fig.cap = "Posterior of the neural network (density of the draws, logarithmic scale), the true value (solid vertical line) and the maximum likelihood estimate (dashed vertical line; parameters 5, 6 and 7 only, from the second attempt) for the population example. Rates are per unit of time."}
+```{r pop-nn-vs-ml, fig.width = 9, fig.height = 5.5, fig.cap = "Posterior of the neural network (density of the draws, logarithmic scale), the true value (solid vertical line) and the maximum likelihood estimate (dashed vertical line; parameters 5, 6 and 7 only, from the second attempt) for the population example. For the maximum likelihood estimates the other four parameters (lambda, lambda_s0, mu and mu_s) were fixed at their true values, so no estimate is shown for them. Rates are per unit of time."}
 dr <- fit_pop_nn$draws[, 1:7]
-dr[, 1:6] <- dr[, 1:6] / fit_pop_nn$crown_age                    # per unit of time instead of per crown age
+# per unit of time instead of per crown age
+dr[, 1:6] <- dr[, 1:6] / fit_pop_nn$crown_age
 ml_est <- unlist(fit_pop_ml[1, nms]); ml_free <- c(5, 6, 7)
 par(mfrow = c(2, 4), mar = c(4, 3, 2, 1))
 for (j in 1:7) {
   d <- density(log10(dr[, j]))
-  plot(d, main = greek(nms[j]), xlab = greek(nms[j], log10 = TRUE), ylab = "", yaxt = "n", lwd = 2)
+  plot(d, main = greek(nms[j]), xlab = greek(nms[j], log10 = TRUE),
+       ylab = "", yaxt = "n", lwd = 2)
   polygon(d, col = "grey88", border = NA); lines(d, lwd = 2)
   abline(v = log10(pars_pop[j]), lwd = 2, col = "firebrick")
   if (j %in% ml_free) abline(v = log10(ml_est[j]), lwd = 2, lty = 2, col = "royalblue4")
 }
 plot.new()
-legend("center", c("neural network posterior", "true value", "maximum likelihood"), lwd = 2, lty = c(1, 1, 2),
-       col = c("black", "firebrick", "royalblue4"), bty = "n")
+legend("center", c("neural network posterior", "true value", "maximum likelihood"),
+       lwd = 2, lty = c(1, 1, 2), col = c("black", "firebrick", "royalblue4"),
+       bty = "n")
 par(mfrow = c(1, 1))
 ```
 

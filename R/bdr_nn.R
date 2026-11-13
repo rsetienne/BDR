@@ -326,12 +326,12 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
 
 #' @export
 print.bdr_nn <- function(x, digits = 3, ...) {
-  cat("BDR_NN: posterior of the diversity-dependent birth-death-reticulation model (dd_type = '", x$dd_type, "')\n", sep = "")
+  cat("BDR_NN: posterior of the diversity-dependent birth-death-reticulation model\n(dd_type = '", x$dd_type, "')\n", sep = "")
   cat("network with ", x$tips, " tips; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n\n", sep = "")
   s <- x$summary; out <- data.frame(parameter = s$parameter, median = s$median, lower = s$lower, upper = s$upper,
                                     `median/T` = s$median_per_time, `lower/T` = s$lower_per_time, `upper/T` = s$upper_per_time, check.names = FALSE)
   out[-1] <- lapply(out[-1], function(v) formatC(signif(v, digits), digits = digits, format = "g")); print(out, row.names = FALSE, right = TRUE)
-  cat("\nRates per crown age (median, lower, upper) and per unit of your own time (columns /T: divided by the crown age; K is not changed). eta_tilde = eta * K.\n")
+  cat("\n", paste(strwrap("Rates per crown age (median, lower, upper) and per unit of your own time (columns /T: divided by the crown age; K is not changed). eta_tilde = eta * K.", width = 90), collapse = "\n"), "\n", sep = "")
   cat("Posterior probability that eta_tilde_h < 0.01 (no evidence for hybridization): ", signif(x$p_eta_tilde_h_below_0.01, 3), "\n", sep = "")
   if (length(x$warnings)) { cat("\nWarnings:\n"); for (w in x$warnings) cat(" - ", w, "\n", sep = "") }
   invisible(x)

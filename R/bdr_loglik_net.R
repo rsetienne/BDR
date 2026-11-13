@@ -37,8 +37,11 @@
 #                "odeint::runge_kutta_dopri5", "odeint::bulirsch_stoer"
 #   "lsoda"      deSolve::ode with the same right-hand side written in R
 #   "analytical" matrix exponential of the generator matrix (a reference; slow for larger problems)
+#   "scipy::..." (new in 1.0.15) the same arrays as a SciPy sparse matrix in Python, through the R package reticulate
+#                (bdr_python.R, inst/python/bdr_scipy.py): "scipy::dop853" (scipy.integrate.solve_ivp, DOP853) and
+#                "scipy::expm_multiply" (scipy.sparse.linalg.expm_multiply)
 BDR_methods <- c("odeint::runge_kutta_fehlberg78", "odeint::runge_kutta_cash_karp54", "odeint::runge_kutta_dopri5",
-                 "odeint::bulirsch_stoer", "lsoda", "analytical")
+                 "odeint::bulirsch_stoer", "lsoda", "analytical", "scipy::dop853", "scipy::expm_multiply")
 
 # Generator matrix (dQ/dt = A Q); used with a matrix exponential (methode = "analytical")
 BDR_generator <- function(rad, L, pars, nmax, dd_type = "population") {
@@ -59,7 +62,7 @@ BDR_generator <- function(rad, L, pars, nmax, dd_type = "population") {
 # row sum.  A state without a source in a term (outside the state space) has the index d + 1, which points to
 # a zero that is appended to the state, and the coefficient 0.  The same vectors dg, S and C are used by the
 # C++ version (bdr_odeint.cpp).
-BDR_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE, dd_type = "population") {
+BDR_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE, dd_type = "population", py = FALSE) {
   tt <- BDR_terms(rad, L, pars, nmax, dd_type); d <- tt$tb$d
   nt <- length(tt$terms)
   S <- matrix(d + 1L, d, nt); C <- matrix(0, d, nt)
@@ -74,6 +77,7 @@ BDR_rhs_setup <- function(rad, L, pars, nmax, cpp = FALSE, dd_type = "population
   S <- as.vector(S); C <- as.vector(C); dg <- tt$diag
   list(d = d, dg = dg, S = S, C = C,
        ptr = if (cpp) BDR_rhs_create(dg, S, C) else NULL,
+       pyop = if (py) BDR_py_operator(dg, S, C) else NULL,
        rhs = function(t, x, parms) {
          xx <- c(x, 0)
          list(dg * x + rowSums(matrix(C * xx[S], nrow = d)))
@@ -89,11 +93,12 @@ BDR_rhs_setup_direct <- function(rad, L, pars, nmax, dd_type = "population") {
 }
 
 # Propagate Q over a time dt.  op is a generator matrix (methode = "analytical") or the result of
-# BDR_rhs_setup (other methods).
+# BDR_rhs_setup (other methods; for the methods "scipy::..." with py = TRUE).
 BDR_propagate <- function(Q, op, dt, atol = 1e-14, rtol = 1e-10, methode = "lsoda") {
   if (dt <= 0) return(Q)
   if (methode == "analytical") return(pmax(as.numeric(Matrix::expm(Matrix::Matrix(op * dt)) %*% Q), 0))
   if (startsWith(methode, "odeint::")) return(pmax(BDR_integrate_odeint(op$ptr, Q, 0, dt, atol, rtol, methode), 0))
+  if (startsWith(methode, "scipy::")) return(pmax(BDR_py_propagate(op$pyop, Q, dt, atol, rtol, methode), 0))
   y <- deSolve::ode(y = Q, times = c(0, dt), func = op$rhs, parms = NULL, method = "lsoda", atol = atol, rtol = rtol)
   pmax(as.numeric(y[2, -1]), 0)
 }
@@ -223,6 +228,7 @@ BDR_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
   dd_type <- BDR_check_dd_type(dd_type)
   rhs <- match.arg(rhs, c("tables", "direct"))
   methode <- match.arg(methode, BDR_methods)
+  if (startsWith(methode, "scipy::")) BDR_py_module()      # stops with a message if Python, NumPy or SciPy is not usable
   lineage_types <- match.arg(lineage_types, c("exact", "pooled"))
   nmax    <- as.integer(round(pars2[1]))
   verbose <- length(pars2) >= 3 && isTRUE(as.logical(pars2[3]))
@@ -246,7 +252,8 @@ BDR_loglik_net <- function(pars1, pars2, net, missnumspec = 0L, root_state = "al
     key <- paste(paste(rad, collapse = ""), L)
     if (is.null(genv[[key]])) genv[[key]] <- if (rhs == "direct") BDR_rhs_setup_direct(rad, L, pars1, nmax, dd_type) else
       if (methode == "analytical") BDR_generator(rad, L, pars1, nmax, dd_type) else
-      BDR_rhs_setup(rad, L, pars1, nmax, cpp = startsWith(methode, "odeint::"), dd_type = dd_type)
+      BDR_rhs_setup(rad, L, pars1, nmax, cpp = startsWith(methode, "odeint::"), dd_type = dd_type,
+                    py = startsWith(methode, "scipy::"))
     genv[[key]]
   }
   radof <- function(ents) vapply(ents, function(e) if (length(e) == 1) 2L else 5L, 1L)

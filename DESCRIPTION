@@ -1,7 +1,7 @@
 Package: BDR
 Type: Package
 Title: Birth-Death-Reticulation Model for Phylogenetic Networks
-Version: 1.0.13
+Version: 1.0.15
 Authors@R: c(
     person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
     person("Bart", "Haegeman", role = "aut"))
@@ -25,7 +25,7 @@ Encoding: UTF-8
 Depends: R (>= 3.5.0)
 Imports: Rcpp (>= 1.0.10), deSolve, graphics, Matrix, stats, tools, utils, DDD
 LinkingTo: Rcpp (>= 1.0.10), BH (>= 1.81.0-1)
-Suggests: ape, knitr, rmarkdown, testthat (>= 3.0.0)
+Suggests: ape, knitr, reticulate, rmarkdown, testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 NeedsCompilation: yes

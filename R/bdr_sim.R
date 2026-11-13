@@ -484,8 +484,8 @@ print.bdrnet <- function(x, ...) {
 
 #' @export
 print.bdrsim <- function(x, ...) {
-  cat("BDR_sim result\n  extant species network (tes): "); print(x$tes)
-  cat("  all lineages network (tas):   "); print(x$tas)
+  cat("BDR_sim result\n  extant species network (tes):\n    "); print(x$tes)      # (the summary of a network is on a line of its own, so that no line is too long)
+  cat("  all lineages network (tas):\n    "); print(x$tas)
   r <- x$reticulations
   cat("  hybridizations:", sum(r$type == "hybridization"), " introgressions:", sum(r$type == "introgression"),
       " (see $reticulations)\n")

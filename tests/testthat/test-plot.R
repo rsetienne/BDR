@@ -18,9 +18,11 @@ test_that("the labels of the plots are expressions with Greek letters", {
   expect_type(lab, "expression")
   expect_length(lab, 6)
   expect_equal(vapply(seq_along(lab), function(i) paste(deparse(lab[[i]]), collapse = ""), ""),
-               c("lambda", "lambda[s0]", "mu[s]", "eta[h]", "tilde(eta)[i]", "\"K\""))
+               c("lambda", "lambda[s0]", "mu[s]", "eta[h]", "tilde(eta)[i]", "italic(K)"))   # K is in italics
   lab10 <- BDR:::BDR_param_label("eta_h", log10 = TRUE)
   expect_equal(paste(deparse(lab10[[1]]), collapse = ""), "log[10] ~ eta[h]")
+  expect_equal(paste(deparse(BDR:::BDR_param_label("K", log10 = TRUE)[[1]]), collapse = ""), "log[10] ~ italic(K)")
+  expect_equal(paste(deparse(BDR:::BDR_param_label("not_known")[[1]]), collapse = ""), "\"not_known\"")   # an unknown name is shown as it is
 })
 
 test_that("plot.bdrnet draws hybridizations and introgressions and returns the coordinates", {
@@ -138,4 +140,40 @@ test_that("exactly one square marker is drawn for every introgression, also when
   }
   expect_gt(tested_both, 5L)             # the loop did contain networks with both kinds of reticulation
   expect_equal(nrow(attr(plot(BDR_example_network_introgression()), "squares")), 1L)
+})
+
+test_that("plot() of a simulation draws the network of all species (tas) on the left and of the extant species (tes) on the right", {
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  set.seed(141)
+  sim <- BDR_sim(c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30), age = 5, dd_type = "species")
+  expect_gt(nrow(sim$tas$nodes), nrow(sim$tes$nodes))               # so that the two panels can be told apart by the number of nodes
+  rec <- new.env(); rec$n <- integer(0)
+  suppressMessages(trace("plot.bdrnet", tracer = bquote(local({ e <- .(rec); e$n <- c(e$n, nrow(x$nodes)) })), print = FALSE, where = asNamespace("BDR")))
+  on.exit(suppressMessages(untrace("plot.bdrnet", where = asNamespace("BDR"))), add = TRUE)
+  plot(sim, which = "both")
+  expect_equal(rec$n, c(nrow(sim$tas$nodes), nrow(sim$tes$nodes)))   # first call: the left panel
+})
+
+test_that("plot.bdrnet: the margins are only changed when asked for and are restored; the room for the labels grows with their length", {
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  net <- BDR_example_network_fig1_left()
+  mar0 <- graphics::par("mar")
+  expect_plot_silent(plot(net))
+  expect_equal(graphics::par("mar"), mar0)                                   # not changed by default
+  expect_plot_silent(plot(net, mar = c(4.5, 1, 3, 1), cex = 0.9, cex.legend = 1))
+  expect_equal(graphics::par("mar"), mar0)                                   # restored
+  plot(net); usr_short <- graphics::par("usr")
+  long <- net; long$nodes$label[long$nodes$type == "tip"] <- paste0("a_very_long_tip_label_", seq_len(sum(long$nodes$type == "tip")))
+  plot(long); usr_long <- graphics::par("usr")
+  expect_gt(usr_long[2], usr_short[2])                                       # more room at the right for long labels
+  # the room at the right is a quarter of the width of the plot at most (no label is cut off, the network is not squeezed away)
+  expect_lt((usr_long[2] - 0) / (usr_long[2] - usr_long[1]), 0.6)
+})
+
+test_that("printing a simulation uses lines that fit on a page", {
+  set.seed(141)
+  sim <- BDR_sim(c(lambda = 1.0, lambda_s0 = 5, mu = 0.3, mu_s = 0.5, eta_h = 0.006, eta_i = 0.006, K = 30), age = 5, dd_type = "species")
+  out <- utils::capture.output(print(sim))
+  expect_true(all(nchar(out) <= 90))
+  expect_true(any(grepl("extant species network \\(tes\\):", out)) && any(grepl("all lineages network \\(tas\\):", out)))
 })

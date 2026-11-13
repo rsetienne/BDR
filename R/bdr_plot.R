@@ -30,6 +30,10 @@
 #' @param col.retic Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.
 #' @param col.extinct Color of extinct and unsampled tips and their labels.
 #' @param cex Text size of the tip labels.
+#' @param cex.legend Text size of the legend.
+#' @param mar The margins of the plot in lines, as in \code{par("mar")}. The default \code{NULL} keeps the current margins of the
+#'   device. A network plot has no vertical axis, so the margins at the left and the right can be small, for example
+#'   \code{mar = c(4.5, 1, 3, 1)}, which leaves more room for the network; the margins are restored afterwards.
 #' @param main Plot title.
 #' @param reorder Choose the order of the branches that leave a node so that the lines of the hybridizations
 #'   are short and are crossed by few branches (\code{TRUE}, the default), or keep the order of the network (\code{FALSE}). Only the
@@ -52,7 +56,8 @@
 #' @export
 plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
                         col.retic = "red3", col.extinct = "gray45",
-                        cex = 0.8, main = "", reorder = TRUE, ...) {
+                        cex = 0.8, main = "", reorder = TRUE, cex.legend = 0.85, mar = NULL, ...) {
+  if (!is.null(mar)) { op_mar <- graphics::par(mar = mar); on.exit(graphics::par(op_mar), add = TRUE) }
   nodes <- x$nodes; ed <- x$edges; nn <- nrow(nodes); ne <- nrow(ed)
   indeg <- tabulate(ed$to, nbins = nn); outdeg <- tabulate(ed$from, nbins = nn)
   isintro <- indeg >= 2 & outdeg == 0
@@ -242,12 +247,23 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   }
 
   xr <- c(-x$age, 0); pad <- 0.14 * x$age
+  tips <- which(nodes$type %in% c("tip", "extinct", "unsampled"))
+  ext <- nodes$type[tips] != "tip"
   graphics::plot.new()
+  if (show.tip.label && length(tips) > 0) {      # the room at the right must be wide enough for the longest label (this matters for long labels, a large 'cex' or a narrow plot)
+    need_in <- max(graphics::strwidth(nodes$label[tips], units = "inches", cex = cex)) + 0.12      # in inches: the label and the space between the end of the branch and the label
+    pin_x <- graphics::par("pin")[1]
+    pad <- max(pad, need_in * 1.03 * x$age / max(pin_x - need_in, 0.3 * pin_x))
+  }
   xlim <- c(xr[1] - 0.03 * x$age, xr[2] + (if (show.tip.label) pad else 0.03 * x$age))
   graphics::plot.window(xlim = xlim, ylim = c(ntip + 0.5, 0.5))
-  leg <- c(if (any(hyb)) "hybridization (round)", if (any(isintro)) "introgression (square, dashed)")
+  leg <- c(if (any(hyb)) "hybridization (round)", if (any(isintro)) "introgression (square, dashed)",
+           if (any(ext)) "extinct or unsampled lineage (cross)")
+  leg_lty <- c(if (any(hyb)) 1, if (any(isintro)) 2, if (any(ext)) 0)      # (line type 0: no line for the extinct entry; NA would make legend() fail when it is the only entry)
+  leg_pch <- c(if (any(hyb)) 16, if (any(isintro)) 15, if (any(ext)) 4)
+  leg_col <- c(if (any(hyb)) col.retic, if (any(isintro)) col.retic, if (any(ext)) col.extinct)
   if (length(leg) > 0) {            # room under the last row for the legend, so that it does not lie over a branch
-    h_in <- abs(graphics::legend("bottomleft", legend = leg, plot = FALSE, cex = 0.7)$rect$h) * graphics::par("pin")[2] / ntip      # (the y axis is reversed, so the height is negative)
+    h_in <- abs(graphics::legend("bottomleft", legend = leg, plot = FALSE, cex = cex.legend)$rect$h) * graphics::par("pin")[2] / ntip      # (the y axis is reversed, so the height is negative)
     extra <- h_in * ntip / max(graphics::par("pin")[2] - h_in, 0.2 * graphics::par("pin")[2]) + 0.2
     graphics::plot.window(xlim = xlim, ylim = c(ntip + 0.5 + extra, 0.5))
   }
@@ -276,16 +292,13 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   # the nn nodes), and a TRUE/FALSE index of length nn would be recycled over them and draw extra squares.  The markers are drawn from this data frame, which is also returned.
   squares <- data.frame(node = which(isintro)); squares$x <- xpos[squares$node]; squares$y <- y[squares$node]
   graphics::points(squares$x, squares$y, pch = 15, col = col.retic, cex = 0.9)
-  tips <- which(nodes$type %in% c("tip", "extinct", "unsampled"))
-  ext <- nodes$type[tips] != "tip"
   graphics::points(xpos[tips][ext], y[tips][ext], pch = 4, col = col.extinct, cex = 0.9)
-  if (show.tip.label) {
-    graphics::text(xpos[tips] + 0.012 * x$age, y[tips], nodes$label[tips], adj = 0, cex = cex,
+  if (show.tip.label) {      # the label of an extinct species starts a little further to the right, so that it does not touch the cross
+    graphics::text(xpos[tips] + (0.012 + 0.02 * ext) * x$age, y[tips], nodes$label[tips], adj = 0, cex = cex,
                    col = ifelse(ext, col.extinct, "black"))
   }
   if (length(leg) > 0) {
-    graphics::legend("bottomleft", legend = leg, lty = c(if (any(hyb)) 1, if (any(isintro)) 2),
-                     pch = c(if (any(hyb)) 16, if (any(isintro)) 15), col = col.retic, bty = "n", cex = 0.7)
+    graphics::legend("bottomleft", legend = leg, lty = leg_lty, pch = leg_pch, col = leg_col, bty = "n", cex = cex.legend)
   }
   out <- data.frame(id = nodes$id, x = xpos[seq_len(nn)], y = y[seq_len(nn)])
   attr(out, "bars") <- bars
@@ -295,8 +308,8 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
 
 #' Plot the networks of a simulation
 #'
-#' Plots the network of the extant species (\code{tes}) and of all species
-#' including extinct ones (\code{tas}) side by side.
+#' Plots the network of all species including extinct ones (\code{tas}, left) and
+#' the network of the extant species (\code{tes}, right) side by side.
 #'
 #' @param x A \code{bdrsim} object from \code{\link{BDR_sim}}.
 #' @param which \code{"both"} (default), \code{"tes"} (extant species only) or
@@ -308,12 +321,12 @@ plot.bdrsim <- function(x, which = c("both", "tes", "tas"), ...) {
   which <- match.arg(which)
   if (which == "both") {
     op <- graphics::par(mfrow = c(1, 2)); on.exit(graphics::par(op))
+    plot(x$tas, main = "All species (tas)", ...)
     plot(x$tes, main = "Extant species only (tes)", ...)
-    plot(x$tas, main = "All species, extinct marked x (tas)", ...)
   } else if (which == "tes") {
     plot(x$tes, main = "Extant species only (tes)", ...)
   } else {
-    plot(x$tas, main = "All species, extinct marked x (tas)", ...)
+    plot(x$tas, main = "All species (tas)", ...)
   }
   invisible(x)
 }
