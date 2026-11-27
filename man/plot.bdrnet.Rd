@@ -13,6 +13,8 @@
   cex = 0.8,
   main = "",
   reorder = TRUE,
+  cex.legend = 0.85,
+  mar = NULL,
   ...
 )
 }
@@ -36,6 +38,12 @@ subpopulations of extant species. The cross itself has the color of the branches
 \item{reorder}{Choose the order of the branches that leave a node so that the lines of the hybridizations
 are short and are crossed by few branches (\code{TRUE}, the default), or keep the order of the network (\code{FALSE}). Only the
 order in the drawing changes, not the network. For very large networks the order is not optimized.}
+
+\item{cex.legend}{Text size of the legend.}
+
+\item{mar}{The margins of the plot in lines, as in \code{par("mar")}. The default \code{NULL} keeps the current margins of the
+device. A network plot has no vertical axis, so the margins at the left and the right can be small, for example
+\code{mar = c(4.5, 1, 3, 1)}, which leaves more room for the network; the margins are restored afterwards.}
 
 \item{...}{Not used.}
 }

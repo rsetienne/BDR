@@ -33,3 +33,4 @@ Config/roxygen2/version: 8.1.0
 Author: Rampal S. Etienne [aut, cre],
   Bart Haegeman [aut]
 Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>
+RoxygenNote: 7.3.1
