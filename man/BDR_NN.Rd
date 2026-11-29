@@ -7,13 +7,14 @@
 \title{Neural posterior estimation of the parameters of the birth-death-reticulation model}
 \usage{
 BDR_NN(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL,
-  n_draws = 10000, level = 0.95, seed = NULL, check = TRUE)
+  n_draws = 10000, level = 0.95, seed = NULL, check = TRUE, missnumspec = 0)
 
 \method{plot}{bdr_nn}(x, which = c("marginal", "pairs"), ...)
 }
 \arguments{
 \item{net}{A network of class \code{bdrnet} (for instance \code{BDR_sim(...)$tes}), a character string or file with an Extended Newick network,
-or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips; all extant species must be in it.}
+or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips. All extant species of the clade must be in it,
+unless you give the number of missing species with \code{missnumspec}.}
 
 \item{dd_type}{\code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_loglik}}. A separately trained network exists for each.}
 
@@ -33,6 +34,11 @@ The trained models are not part of the package; see \code{\link{BDR_nn_download_
 \item{check}{Give warnings if the network or the posterior is outside what the training covers (summary numbers that are logarithms of counts are compared
 with the training range as whole numbers); stop if the number of tips is outside 8 to 1000.}
 
+\item{missnumspec}{The number of extant species of the clade that are not in the network (one whole number, 0 or more), as in \code{\link{BDR_loglik}}.
+Default 0: the network has all extant species. A value above 0 needs a model that was trained with missing species (a model file with 70 inputs, made
+since BDR 1.0.18); the models of version 3 were trained on complete networks only, and \code{BDR_NN} stops with an error if you give them
+\code{missnumspec > 0} (see Details).}
+
 \item{x}{A \code{bdr_nn} object.}
 
 \item{which}{\code{"marginal"} (default): the posterior of each parameter on the log10 scale against the prior (dashed line);
@@ -42,7 +48,8 @@ with the training range as whole numbers); stop if the number of tips is outside
 }
 \value{
 An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
-  \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input.
+  \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input:
+  \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}).
 }
 \description{
 Estimates the parameters of the diversity-dependent birth-death-reticulation model from one phylogenetic network with a trained neural
@@ -66,6 +73,16 @@ maximum, so the true posterior has no mass in the discarded region, but the neur
 some mass that belongs just above tips - 1 lies just below it. A draw of K that is less than a factor of 2.7 (1 natural-log unit) below tips - 1 is therefore mirrored in that edge (log K becomes 2 log(tips - 1)
 minus log K), which puts the mass back where it came from; a draw further below is discarded and replaced by a new one. \code{share_outside} is the share of the first
 \code{n_draws} draws that was outside the region that the prior can reach (draws below K = tips - 1 are not counted: they are common and harmless); a warning is given when it is above 1\%. The draws, the medians and the intervals are finite numbers.
+
+\strong{Missing species.} If some extant species of the clade are not in the network, give their number with \code{missnumspec}. The method assumes that the
+species in the network are a random sample of the extant species (every extant species had the same chance to be in it), as the likelihood with
+\code{missnumspec} does; it does not fit a sample chosen by taxonomy (for example one species per genus). A model trained with missing species has a 70th
+input, \code{log((tips + missnumspec) / tips)}, and was trained on networks with sampling fractions from 1 down to a lower limit (0.2 for the models made with
+the training scripts of version 4); \code{BDR_NN} warns when the sampling fraction of your network is below the smallest fraction of the training networks, or when
+the clade has more extant species than any training network. K cannot be below the number of extant species minus 1, so the lower edge of K
+(described above) is \code{tips + missnumspec - 1}. A model trained on complete networks only (69 inputs, version 3) ignores missing species: tested on simulated networks,
+it underestimates K by about the sampling fraction (with 90\% of the species in the network its 90\% interval contained the true K in 64\% of the networks, with 50\% in
+47\%), and the completion rate, mu and the introgression rate are underestimated too. For that reason \code{BDR_NN} stops if you give such a model \code{missnumspec > 0}.
 
 The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{BDR_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 }

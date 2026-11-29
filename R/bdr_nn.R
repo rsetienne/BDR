@@ -18,6 +18,10 @@
 #   Since 1.0.6 a model can instead have a LOGNORMAL prior (model$prior, see BDR_nn_lognormal_prior()): every parameter has support from 0 to infinity,
 #   [L, U] is its central 95% interval (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92) and z = log(theta).  Models without a 'prior' field are the
 #   old ones (log-uniform ranges and the logit transform) and work as before.
+#   Since 1.0.18 a model can have a 70th input: log(all extant species / species in the network) = log((S + missnumspec) / S). Such a model was trained on networks
+#   from which every extant species was left out at random with a probability that differed between the training networks (BDR_sim_tes(..., sampling_fraction)),
+#   and it works for complete networks too (the 70th input is then 0). A model with 69 inputs (version 3 and older) was trained on complete networks only:
+#   BDR_NN() refuses missnumspec > 0 with such a model, because its estimate of K would be too low by about the sampling fraction.
 
 BDR_nn_dd_names <- list(species    = c("lambda_0", "lambda_s", "mu", "mu_s", "eta_h", "eta_i", "K"),
                         population = c("lambda", "lambda_s0", "mu", "mu_s", "eta_h", "eta_i", "K"))
@@ -25,6 +29,11 @@ BDR_nn_par_names <- c("rate1", "rate2", "mu", "mu_s", "eta_tilde_h", "eta_tilde_
 BDR_nn_prior_lo <- c(-1, 0, -2, -2, -3, -3, 1)          # log10 of the lower edges (the last one is replaced by log10(max(10, S - 1)))
 BDR_nn_prior_hi <- c(2, 3, 1, 2, 1, 1, 3)
 BDR_nn_min_tips <- 8L; BDR_nn_max_tips <- 1000L
+# the 70th input of a model trained with missing species (since 1.0.18), and the number of inputs of a model
+BDR_nn_missing_name <- "log_missing_ratio"
+BDR_nn_missing_input <- function(S, missnumspec) log((S + missnumspec) / S)
+BDR_nn_n_inputs <- function(model) length(model$x_mean)
+BDR_nn_input_names <- function(n) if (n == 70L) c(BDR_nn_feature_names(), BDR_nn_missing_name) else BDR_nn_feature_names()
 # Since 1.0.9, for a model with a lognormal prior: a posterior draw is kept only if every ln(parameter) is within BDR_nn_prior_box_sd prior standard deviations of the
 # centre of the prior (the prior density there is e^-32 = 1e-14 of its maximum: the true posterior has no mass outside), and ln(parameter) is never beyond +-BDR_nn_z_limit
 # (exp() overflows at 709.8 and underflows at -745).  The share of the draws of the network that fell outside is reported (share_outside); BDR_NN() warns above
@@ -124,19 +133,28 @@ BDR_nn_sample_i <- function(fw, i, n, D = 7) {
 #'
 #' Not needed by users of \code{BDR_NN}. \code{dir} holds the standardization files and the member directories written by \code{train_mdn.py};
 #' \code{ref} is the matrix (n x 69) of the (raw) features of the training networks, used for the warnings about networks outside the training range.
+#' For a model trained with missing species (since 1.0.18) \code{ref} has 70 columns: the 69 numbers and \code{log((S + missnumspec) / S)}; the model file then also
+#' stores the smallest sampling fraction and the largest number of extant species of the reference networks (element \code{sampling}).
 #' @keywords internal
 BDR_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL, prior = NULL) {
   members <- list.files(dir, "^member[0-9]+$", full.names = TRUE); members <- members[order(as.integer(sub("member", "", basename(members))))]
   mem <- lapply(members, BDR_nn_read_member)
+  ref <- as.matrix(ref); nin <- ncol(ref)
+  if (!nin %in% c(69L, 70L)) stop("ref must have 69 columns (the summary numbers) or 70 (and the logarithm of all extant species / species in the network)")
+  if (length(mem) && ncol(mem[[1]]$layers[[1]]$W) != nin) stop("the trained network has ", ncol(mem[[1]]$layers[[1]]$W), " inputs, but ref has ", nin, " columns")
   x_mean <- BDR_nn_read_f32(file.path(dir, "x_mean.bin")); x_sd <- BDR_nn_read_f32(file.path(dir, "x_sd.bin"))
   z_mean <- BDR_nn_read_f32(file.path(dir, "z_mean.bin")); z_sd <- BDR_nn_read_f32(file.path(dir, "z_sd.bin"))
   Xs <- sweep(sweep(ref, 2, x_mean), 2, x_sd, "/"); ev <- eigen(stats::cov(Xs), symmetric = TRUE)
   keep <- ev$values > 1e-8 * max(ev$values); V <- ev$vectors[, keep, drop = FALSE]; lam <- ev$values[keep]
   d2 <- rowSums((Xs %*% V)^2 %*% diag(1 / lam, length(lam)))
-  model <- list(version = 1L, dd_type = dd_type, feature_names = BDR_nn_feature_names(), x_mean = x_mean, x_sd = x_sd, z_mean = z_mean, z_sd = z_sd,
+  model <- list(version = 1L, dd_type = dd_type, feature_names = BDR_nn_input_names(nin), x_mean = x_mean, x_sd = x_sd, z_mean = z_mean, z_sd = z_sd,
                 members = mem, ref = list(min = apply(ref, 2, min), max = apply(ref, 2, max), V = V, lam = lam, thr = unname(stats::quantile(d2, 0.999)), n = nrow(ref)),
                 info = utils::modifyList(list(created = as.character(Sys.time()), package_version = as.character(utils::packageVersion("BDR"))), info))
   if (!is.null(prior)) model$prior <- prior            # a lognormal prior (BDR_nn_lognormal_prior()); without it: the old log-uniform ranges
+  if (nin == 70L) {                                     # trained with missing species: the range of the sampling in the reference networks (for the warnings of BDR_NN)
+    iS <- match("logS", BDR_nn_feature_names()); tot <- round(exp(ref[, iS] + ref[, 70]))
+    model$sampling <- list(min_fraction = min(exp(-ref[, 70])), max_species = max(tot), share_complete = mean(ref[, 70] == 0))
+  }
   class(model) <- "bdr_nn_model"
   if (!is.null(file)) saveRDS(model, file, compress = "xz")
   model
@@ -152,7 +170,8 @@ BDR_nn_load_model <- function(model, dd_type) {
   model
 }
 
-# n draws of z (the transformed parameters, n x 7) for network i of the forward-pass results fw; S is the number of tips of the network.  A model with a lognormal prior (z = ln(parameter)):
+# n draws of z (the transformed parameters, n x 7) for network i of the forward-pass results fw; S is the number of extant species of the clade: the number of tips of the network,
+# plus the number of missing species for a model trained with missing species (since 1.0.18).  A model with a lognormal prior (z = ln(parameter)):
 #   (1) draws that are not finite or that lie outside the box of +-BDR_nn_prior_box_sd prior standard deviations are discarded and replaced by new draws (the draws of the ensemble
 #       restricted to the region that the prior can reach, which is all that the true posterior can occupy);
 #   (2) K cannot be below S - 1: the number of species at the present, S, cannot exceed K by one or more (the rates of speciation and of hybridization are 0 when the number of species is
@@ -193,10 +212,12 @@ BDR_nn_draw_z <- function(model, fw, i, n, S = NA, max_rounds = 10L) {
   structure(keep[seq_len(n), , drop = FALSE], share_outside = share_outside)
 }
 
-# posterior draws for networks given their raw features F (n x 69) and numbers of tips S: a list with one (n_draws x 7) matrix per network, natural scale per crown age;
+# posterior draws for networks given their raw inputs F (n x 69, or n x 70 for a model trained with missing species: the 69 numbers and log((S + missnumspec) / S)) and
+# their numbers of extant species S (tips plus missing species; it sets the lower edge of K): a list with one (n_draws x 7) matrix per network, natural scale per crown age;
 # the attribute "share_outside" of each matrix is the share of the first n_draws draws that were outside the region that the prior can reach (see BDR_nn_draw_z)
 BDR_nn_posterior <- function(model, F, S, n_draws = 1000) {
-  F <- matrix(F, ncol = 69); Xs <- sweep(sweep(F, 2, model$x_mean), 2, model$x_sd, "/")
+  nin <- BDR_nn_n_inputs(model); if (length(F) %% nin != 0L) stop("the model has ", nin, " inputs; F must have ", nin, " columns")
+  F <- matrix(F, ncol = nin); Xs <- sweep(sweep(F, 2, model$x_mean), 2, model$x_sd, "/")
   fw <- lapply(model$members, function(m) BDR_nn_forward(m, Xs))
   lapply(seq_len(nrow(F)), function(i) {
     z <- BDR_nn_draw_z(model, fw, i, n_draws, S = S[i]); th <- BDR_nn_from_z(z, S[i], model$prior); attr(th, "share_outside") <- attr(z, "share_outside"); th
@@ -213,9 +234,10 @@ BDR_nn_posterior <- function(model, F, S, n_draws = 1000) {
 # is below 0.25 (counts up to several hundred thousand; the limits of the models trained so far are 1,000 to 240,000); a number with a larger limit is compared like
 # the others.  The other 46 numbers (times, branch lengths, fractions, yes/no flags) are real numbers: compared with the stored limits and an absolute tolerance
 # of 1e-9, as before.  F: n x 69 matrix (or one network as a vector); the result is a logical n x 69 matrix, TRUE where a number is outside the range.
+# For a model trained with missing species the matrices have 70 columns; the 70th, log((S + missnumspec) / S), is compared as a real number.
 BDR_nn_count_features <- function() list(log = c("logS", paste0("ltt", 1:20)), log1p = c("n_h", "n_i"))
 BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
-  F <- matrix(F, ncol = 69); out <- sweep(F, 2, ref$min - tol, "<") | sweep(F, 2, ref$max + tol, ">")
+  F <- matrix(F, ncol = length(ref$min)); out <- sweep(F, 2, ref$min - tol, "<") | sweep(F, 2, ref$max + tol, ">")
   nm <- BDR_nn_feature_names(); cf <- BDR_nn_count_features()
   for (type in names(cf)) {
     j <- match(cf[[type]], nm); inv <- if (type == "log") exp else expm1
@@ -235,7 +257,8 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #' It is computed in a fraction of a second whatever the size of the network, by base R code that reads the trained weights from a model file.
 #'
 #' @param net A network of class \code{bdrnet} (for instance \code{BDR_sim(...)$tes}), a character string or file with an Extended Newick network,
-#'   or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips; all extant species must be in it.
+#'   or an \code{ape} tree of class \code{phylo}. The network must have a crown (two lineages at the root) and 8 to 1000 tips. All extant species of the clade must be in it,
+#'   unless you give the number of missing species with \code{missnumspec}.
 #' @param dd_type \code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_loglik}}. A separately trained network exists for each.
 #' @param crown_age Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 #'   (the first divided by \code{crown_age}); K is not changed.
@@ -247,8 +270,13 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #' @param seed Optional seed of the random number generator.
 #' @param check Give warnings if the network or the posterior is outside what the training covers (summary numbers that are logarithms of counts are compared
 #'   with the training range as whole numbers); stop if the number of tips is outside 8 to 1000.
+#' @param missnumspec The number of extant species of the clade that are not in the network (one whole number, 0 or more), as in \code{\link{BDR_loglik}}.
+#'   Default 0: the network has all extant species. A value above 0 needs a model that was trained with missing species (a model file with 70 inputs, made
+#'   since BDR 1.0.18); the models of version 3 were trained on complete networks only, and \code{BDR_NN} stops with an error if you give them
+#'   \code{missnumspec > 0} (see Details).
 #' @return An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
-#'   \code{draws} (posterior draws per crown age), \code{features} (the 69 numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input.
+#'   \code{draws} (posterior draws per crown age), \code{features} (the 69 numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input:
+#'   \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}).
 #' @details The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
 #'   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{BDR_loglik}}.
 #'   The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
@@ -265,11 +293,28 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #'   minus log K), which puts the mass back where it came from; a draw further below is discarded and replaced by a new one. \code{share_outside} is the share of the first
 #'   \code{n_draws} draws that was outside the region that the prior can reach (draws below K = tips - 1 are not counted: they are common and harmless); a warning is given when it is above 1\%. The draws, the medians and the intervals are finite numbers.
 #'
+#'   \strong{Missing species.} If some extant species of the clade are not in the network, give their number with \code{missnumspec}. The method assumes that the
+#'   species in the network are a random sample of the extant species (every extant species had the same chance to be in it), as the likelihood with
+#'   \code{missnumspec} does; it does not fit a sample chosen by taxonomy (for example one species per genus). A model trained with missing species has a 70th
+#'   input, \code{log((tips + missnumspec) / tips)}, and was trained on networks with sampling fractions from 1 down to a lower limit (0.2 for the models made with
+#'   the training scripts of version 4); \code{BDR_NN} warns when the sampling fraction of your network is below the smallest fraction of the training networks, or when
+#'   the clade has more extant species than any training network. K cannot be below the number of extant species minus 1, so the lower edge of K
+#'   (described above) is \code{tips + missnumspec - 1}. A model trained on complete networks only (69 inputs, version 3) ignores missing species: tested on simulated networks,
+#'   it underestimates K by about the sampling fraction (with 90\% of the species in the network its 90\% interval contained the true K in 64\% of the networks, with 50\% in
+#'   47\%), and the completion rate, mu and the introgression rate are underestimated too. For that reason \code{BDR_NN} stops if you give such a model \code{missnumspec > 0}.
+#'
 #'   The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{BDR_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 #' @seealso \code{\link{BDR_nn_download_model}}, \code{\link{BDR_nn_features}}
 #' @export BDR_NN
-BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL, n_draws = 10000, level = 0.95, seed = NULL, check = TRUE) {
-  dd_type <- match.arg(dd_type); model <- BDR_nn_load_model(model, dd_type)
+BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL, n_draws = 10000, level = 0.95, seed = NULL, check = TRUE, missnumspec = 0) {
+  dd_type <- match.arg(dd_type)
+  if (!is.numeric(missnumspec) || length(missnumspec) != 1L || !is.finite(missnumspec) || missnumspec < 0 || missnumspec != round(missnumspec))
+    stop("missnumspec must be one whole number of 0 or more: the number of extant species of the clade that are not in the network", call. = FALSE)
+  model <- BDR_nn_load_model(model, dd_type); nin <- BDR_nn_n_inputs(model)
+  if (missnumspec > 0 && nin != 70L)
+    stop("this model was trained on complete networks only (all extant species in the network) and cannot be used with missnumspec > 0: its estimate of K would be ",
+         "too low by about the sampling fraction. Use a model that was trained with missing species (a model file with 70 inputs, made with BDR 1.0.18 or later; ",
+         "see ?BDR_NN and ?BDR_nn_download_model).", call. = FALSE)
   if (!is.null(seed)) set.seed(seed)
   if (inherits(net, "phylo")) { if (!requireNamespace("ape", quietly = TRUE)) stop("package 'ape' is needed to read a phylo object"); net <- ape::write.tree(net) }
   if (is.character(net)) net <- BDR_newick2net(net)
@@ -282,14 +327,23 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   }
   if (is.null(crown_age)) crown_age <- net$age
   f <- BDR_nn_features(net); wrn <- character(0)
+  Stot <- S + missnumspec                                          # all extant species of the clade; K cannot be below Stot - 1
+  x <- if (nin == 70L) c(f, stats::setNames(BDR_nn_missing_input(S, missnumspec), BDR_nn_missing_name)) else f
   if (check) {
-    out <- which(BDR_nn_outside_range(f, model$ref)[1, ])         # counts (tips, lineages, hybridizations, introgressions) are compared as whole numbers, see BDR_nn_outside_range
+    out <- which(BDR_nn_outside_range(x, model$ref)[1, 1:69])     # counts (tips, lineages, hybridizations, introgressions) are compared as whole numbers, see BDR_nn_outside_range
     if (length(out)) wrn <- c(wrn, paste0("the network is outside the range of the training networks for ", length(out), " of the 69 summary numbers (",
                                           paste(utils::head(names(f)[out], 5), collapse = ", "), if (length(out) > 5) ", ...", "): the posterior may be unreliable"))
-    xs <- (f - model$x_mean) / model$x_sd; d2 <- sum((as.numeric(xs %*% model$ref$V))^2 / model$ref$lam)
+    if (nin == 70L && !is.null(model$sampling)) {                  # the sampling: fraction and number of extant species within those of the training networks?
+      if (S / Stot < model$sampling$min_fraction - 1e-9)
+        wrn <- c(wrn, sprintf("the sampling fraction of the network (%d of %d extant species, %.3f) is below the smallest sampling fraction of the training networks (%.3f): the posterior may be unreliable",
+                              S, as.integer(Stot), S / Stot, model$sampling$min_fraction))
+      if (Stot > model$sampling$max_species)
+        wrn <- c(wrn, sprintf("the clade has %d extant species, more than any training network (%d): the posterior may be unreliable", as.integer(Stot), as.integer(model$sampling$max_species)))
+    }
+    xs <- (x - model$x_mean) / model$x_sd; d2 <- sum((as.numeric(xs %*% model$ref$V))^2 / model$ref$lam)
     if (d2 > model$ref$thr) wrn <- c(wrn, sprintf("the distance of the network from the training networks (Mahalanobis squared %.0f) is above the 99.9th percentile of the training networks (%.0f)", d2, model$ref$thr))
   }
-  th <- BDR_nn_posterior(model, matrix(f, 1), S, n_draws)[[1]]
+  th <- BDR_nn_posterior(model, matrix(x, 1), Stot, n_draws)[[1]]
   so <- attr(th, "share_outside"); if (is.null(so)) so <- 0
   if (check && so > BDR_nn_outside_warn)
     wrn <- c(wrn, sprintf(paste0("%.1f%% of the draws of the neural network lay outside the region that the prior can reach (more than %d prior standard deviations from the centre of the prior, ",
@@ -321,13 +375,15 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   tab$median_per_time <- tab$median * fac; tab$mean_per_time <- tab$mean * fac; tab$lower_per_time <- tab$lower * fac; tab$upper_per_time <- tab$upper * fac
   p_noh <- mean(draws[, "eta_tilde_h"] < 0.01)
   structure(list(summary = tab, draws = draws, features = f, warnings = wrn, dd_type = dd_type, level = level, crown_age = crown_age, network_age = net$age, tips = S,
+                 missnumspec = as.integer(missnumspec), n_extant = as.integer(Stot), sampling_fraction = S / Stot,
                  p_eta_tilde_h_below_0.01 = p_noh, share_outside = so, model_info = model$info, prior = model$prior), class = "bdr_nn")
 }
 
 #' @export
 print.bdr_nn <- function(x, digits = 3, ...) {
   cat("BDR_NN: posterior of the diversity-dependent birth-death-reticulation model\n(dd_type = '", x$dd_type, "')\n", sep = "")
-  cat("network with ", x$tips, " tips; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n\n", sep = "")
+  cat("network with ", x$tips, " tips", if (isTRUE(x$missnumspec > 0)) paste0(" and ", x$missnumspec, " missing species (", x$n_extant, " extant species, sampling fraction ",
+      signif(x$sampling_fraction, 3), ")"), "; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n\n", sep = "")
   s <- x$summary; out <- data.frame(parameter = s$parameter, median = s$median, lower = s$lower, upper = s$upper,
                                     `median/T` = s$median_per_time, `lower/T` = s$lower_per_time, `upper/T` = s$upper_per_time, check.names = FALSE)
   out[-1] <- lapply(out[-1], function(v) formatC(signif(v, digits), digits = digits, format = "g")); print(out, row.names = FALSE, right = TRUE)

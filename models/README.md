@@ -26,6 +26,10 @@ The function asks where to save the file (or use `dest =` or `options(BDR.model_
 * A report on the training and on how well the models recover known parameters is in the project documentation (`BDR_NN_lognormal_v3_results_README.md`).
 * The scripts that made them (simulation, merging, training of the 5 members, building of the model file, validation), with the settings, the random seeds and the commands to run them again on a Slurm cluster, are in the folder `training/`. Start with `training/README.md`.
 
+## Version 4 (models for networks with missing species): not here yet
+
+Since BDR 1.0.18, `BDR_NN()` has the argument `missnumspec` (the number of extant species that are not in the network). It needs a model with 70 inputs, trained on networks with missing species; the version 3 models above were trained on complete networks only and stop with an error when `missnumspec` is above 0. The scripts for the version 4 models are in `training/v4/` (start with `training/v4/README_HABROK.md`). When that run is done and checked, its two files will be added here as `BDR_NN_species_v4.rds` and `BDR_NN_population_v4.rds` (steps below); a version 4 model also works for complete networks.
+
 ## Adding a new version of a model
 
 1. Save the new file here under the name `BDR_NN_<dd_type>_v<n>.rds` (with a new number `n`; never replace a published file) and add its checksum to `MD5SUMS` and to the table above.
