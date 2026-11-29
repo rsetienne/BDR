@@ -33,15 +33,15 @@ BDR_integrate_unif <- function(ptr, ry, dt, eps = 1e-16) {
     .Call(`_BDR_BDR_integrate_unif`, ptr, ry, dt, eps)
 }
 
-BDR_sim_graph_cpp <- function(pars11, age, soc, species_dd, time_limit, log_events) {
-    .Call(`_BDR_BDR_sim_graph_cpp`, pars11, age, soc, species_dd, time_limit, log_events)
+BDR_sim_graph_cpp <- function(pars11, age, soc, species_dd, time_limit, log_events, sampling = 1.0) {
+    .Call(`_BDR_BDR_sim_graph_cpp`, pars11, age, soc, species_dd, time_limit, log_events, sampling)
 }
 
 BDR_make_net_cpp <- function(ntype, ef, et, extant_only) {
     .Call(`_BDR_BDR_make_net_cpp`, ntype, ef, et, extant_only)
 }
 
-BDR_sim_tes_cpp <- function(pars11, age, soc, species_dd, maxtries, time_limit, max_species = 0) {
-    .Call(`_BDR_BDR_sim_tes_cpp`, pars11, age, soc, species_dd, maxtries, time_limit, max_species)
+BDR_sim_tes_cpp <- function(pars11, age, soc, species_dd, maxtries, time_limit, max_species = 0, sampling = 1.0) {
+    .Call(`_BDR_BDR_sim_tes_cpp`, pars11, age, soc, species_dd, maxtries, time_limit, max_species, sampling)
 }
 

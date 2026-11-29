@@ -10,7 +10,8 @@ BDR_sim(
   soc = 2,
   maxtries = 1e+05,
   dd_type = BDR_dd_types,
-  engine = c("cpp", "R")
+  engine = c("cpp", "R"),
+  sampling_fraction = 1
 )
 }
 \arguments{
@@ -33,6 +34,10 @@ the rate of the hybridization of two 1-species); see \code{\link{BDR_loglik}}.}
 
 \item{engine}{\code{"cpp"} (default): the simulation is done in C++ (fast); \code{"R"}: the R implementation (slow; it is the reference of the
 tests). They simulate the same process but do not give the same network for the same seed.}
+
+\item{sampling_fraction}{The probability that an extant species is in the sample (larger than 0, at most 1; default 1:
+every extant species is sampled). New in version 1.0.17. With the default the simulation uses the same random numbers as
+before, so a seed gives the same network as in earlier versions.}
 }
 \value{
 A list of class \code{bdrsim} with elements:
@@ -44,7 +49,8 @@ A list of class \code{bdrsim} with elements:
     the end of a lineage at an earlier time if the species went extinct (the extinction of a species with two subpopulations
     ends both at the same moment, so there are two ends with the same label). \code{x} and the number of a subpopulation
     that went extinct while its species lives on. \code{u} and the number of a subpopulation of an extant species with two
-    subpopulations that is not the sampled one; it ends at the present. The species numbers are those of the
+    subpopulations that is not the sampled one; it ends at the present. \code{m} and the number of an extant species that is
+    not in the sample (only when \code{sampling_fraction} is below 1); its lineages end at the present. The species numbers are those of the
     table \code{L}. \code{plot()} draws a cross at every extinction; see \code{\link{plot.bdrnet}}.}
   \item{newick_tes, newick_tas}{the same networks in Extended Newick format}
   \item{L}{table of species: parents, mode of origin, birth and death ages
@@ -58,6 +64,8 @@ A list of class \code{bdrsim} with elements:
   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
   \item{dd_type}{the type of diversity dependence that was used}
+  \item{sampling_fraction, n_extant, n_missing}{the sampling fraction that was used, the number of extant species,
+    and the number of them that are not in the sample (0 when \code{sampling_fraction} is 1)}
 }
 \description{
 Forward-in-time (Gillespie) simulation of the birth-death-reticulation model of version 1.0.x, in the style
@@ -79,12 +87,22 @@ The simulation follows the subpopulations, which are the lineages of the network
   sampled lineages: a subdivision is a node if both new subpopulations have sampled descendants, a hybridization
   is seen if the hybrid has sampled descendants, and an introgression is seen if both lineages that take part
   have sampled descendants. This is the observation model of the likelihood (\code{\link{BDR_loglik}}).
+
+  With \code{sampling_fraction} below 1, not every extant species is in the sample: each extant species is in it with
+  this probability, independently of the others. A species that is not in the sample has no tip in \code{tes}; the
+  network of the extant species is built as if it had gone extinct at the present. This is incomplete sampling at
+  random, the situation of \code{missnumspec} in \code{\link{BDR_loglik}}. The survival of the clade
+  (\code{maxtries}) is then judged on the species in the sample.
 }
 \examples{
 set.seed(1)
 sim <- BDR_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6)
 sim$newick_tes
 plot(sim)
+# the same process with only 70\% of the extant species in the sample
+set.seed(1)
+sim70 <- BDR_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6, sampling_fraction = 0.7)
+c(sim70$n_extant, sim70$n_missing)
 }
 \seealso{
 \code{\link{BDR_loglik}}, \code{\link{BDR_net2newick}},

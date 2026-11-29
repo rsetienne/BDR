@@ -28,8 +28,8 @@
 
 \item{col.retic}{Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.}
 
-\item{col.extinct}{Color of the labels of the ends that are not sampled tips: the extinctions (crosses) and the unsampled
-subpopulations of extant species. The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.}
+\item{col.extinct}{Color of the labels of the ends that are not sampled tips: the extinctions (crosses), the unsampled
+subpopulations of extant species, and the extant species that are not in the sample (\code{BDR_sim} with \code{sampling_fraction} below 1). The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.}
 
 \item{cex}{Text size of the tip labels.}
 
@@ -76,7 +76,9 @@ Every branch is drawn along its normal route: it leaves its subdivision as an or
   subpopulation that went extinct while its species lives on (the event with rate \code{mu_s}); it ends in a cross.
   \code{u} is followed by the number of a subpopulation of an extant species with two subpopulations that is not the sampled
   one. It is alive, so it ends at the present without a cross; its label has the color \code{col.extinct}, like the labels at
-  the crosses, to tell it from the sampled tips.
+  the crosses, to tell it from the sampled tips. \code{m} is followed by the number of an extant species that is not in the sample
+  (only in simulations with \code{sampling_fraction} below 1); it also ends at the present without a cross, with a label in the
+  color \code{col.extinct}.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

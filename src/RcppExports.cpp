@@ -131,8 +131,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // BDR_sim_graph_cpp
-List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events);
-RcppExport SEXP _BDR_BDR_sim_graph_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP time_limitSEXP, SEXP log_eventsSEXP) {
+List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events, double sampling);
+RcppExport SEXP _BDR_BDR_sim_graph_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP time_limitSEXP, SEXP log_eventsSEXP, SEXP samplingSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -142,7 +142,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type species_dd(species_ddSEXP);
     Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
     Rcpp::traits::input_parameter< bool >::type log_events(log_eventsSEXP);
-    rcpp_result_gen = Rcpp::wrap(BDR_sim_graph_cpp(pars11, age, soc, species_dd, time_limit, log_events));
+    Rcpp::traits::input_parameter< double >::type sampling(samplingSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_sim_graph_cpp(pars11, age, soc, species_dd, time_limit, log_events, sampling));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -161,8 +162,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // BDR_sim_tes_cpp
-List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species);
-RcppExport SEXP _BDR_BDR_sim_tes_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP max_speciesSEXP) {
+List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species, double sampling);
+RcppExport SEXP _BDR_BDR_sim_tes_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP max_speciesSEXP, SEXP samplingSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -173,7 +174,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type maxtries(maxtriesSEXP);
     Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
     Rcpp::traits::input_parameter< double >::type max_species(max_speciesSEXP);
-    rcpp_result_gen = Rcpp::wrap(BDR_sim_tes_cpp(pars11, age, soc, species_dd, maxtries, time_limit, max_species));
+    Rcpp::traits::input_parameter< double >::type sampling(samplingSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_sim_tes_cpp(pars11, age, soc, species_dd, maxtries, time_limit, max_species, sampling));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -187,9 +189,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_BDR_BDR_rhs_eval", (DL_FUNC) &_BDR_BDR_rhs_eval, 2},
     {"_BDR_BDR_integrate_odeint", (DL_FUNC) &_BDR_BDR_integrate_odeint, 7},
     {"_BDR_BDR_integrate_unif", (DL_FUNC) &_BDR_BDR_integrate_unif, 4},
-    {"_BDR_BDR_sim_graph_cpp", (DL_FUNC) &_BDR_BDR_sim_graph_cpp, 6},
+    {"_BDR_BDR_sim_graph_cpp", (DL_FUNC) &_BDR_BDR_sim_graph_cpp, 7},
     {"_BDR_BDR_make_net_cpp", (DL_FUNC) &_BDR_BDR_make_net_cpp, 4},
-    {"_BDR_BDR_sim_tes_cpp", (DL_FUNC) &_BDR_BDR_sim_tes_cpp, 7},
+    {"_BDR_BDR_sim_tes_cpp", (DL_FUNC) &_BDR_BDR_sim_tes_cpp, 8},
     {NULL, NULL, 0}
 };
 

@@ -28,11 +28,17 @@
 # observed network if and only if both new subpopulations have sampled descendants; a hybridization is seen if
 # the hybrid has sampled descendants (the parent lineages then have positive length); an introgression is seen if
 # both lineages that take part have sampled descendants.
+#
+# INCOMPLETE SAMPLING (since 1.0.17; argument sampling_fraction, default 1).  Every extant species is in the sample with probability
+# sampling_fraction, independently of the others.  A species that is not in the sample (a "missing" species) gets no tip: its lineages end
+# at the present in nodes of type "missing", labelled m and the number of the species, and the observed network is built as if it had gone
+# extinct at the present.  The random numbers for this decision are drawn only when sampling_fraction < 1, so that with sampling_fraction = 1
+# a seed gives the same network as in earlier versions.
 
 # -----------------------------------------------------------------------
 # One forward simulation; returns the complete (unpruned) graph
 # -----------------------------------------------------------------------
-BDR_sim_once_R <- function(pars, age, soc, dd_type = "population") {
+BDR_sim_once_R <- function(pars, age, soc, dd_type = "population", sampling_fraction = 1) {
   pars <- BDR_pars11(pars)
   node_age <- numeric(0); node_type <- character(0); node_label <- character(0)
   edge_from <- integer(0); edge_to <- integer(0)
@@ -169,9 +175,16 @@ BDR_sim_once_R <- function(pars, age, soc, dd_type = "population") {
     }
   }
 
-  # ---- the present: one tip per extant species, on a sampled subpopulation (chosen at random for a 1-species)
+  # ---- the present: one tip per extant species in the sample, on a sampled subpopulation (chosen at random for a 1-species);
+  #      a species that is not in the sample (only when sampling_fraction < 1) ends in "missing" nodes
+  n_sampled <- 0L
   for (s in which(sp_alive)) {
     x <- sp_subs[[s]]
+    if (sampling_fraction < 1 && !(stats::runif(1) < sampling_fraction)) {
+      for (y in x) { w <- new_node(0, "missing", paste0("m", s)); add_edge(sub_cur[y], w) }
+      next
+    }
+    n_sampled <- n_sampled + 1L
     keep <- pick(x)
     u <- new_node(0, "tip", paste0("t", s)); add_edge(sub_cur[keep], u)
     for (y in setdiff(x, keep)) {                       # the other subpopulation is not sampled
@@ -189,7 +202,8 @@ BDR_sim_once_R <- function(pars, age, soc, dd_type = "population") {
     events = data.frame(age = ev_age, event = ev_type, species1 = ev_sp1,
                         species2 = ev_sp2, stringsAsFactors = FALSE),
     retic  = retic,
-    n_extant = sum(sp_alive)
+    n_extant = sum(sp_alive),
+    n_sampled = n_sampled
   )
 }
 
@@ -198,15 +212,16 @@ BDR_sim_once_R <- function(pars, age, soc, dd_type = "population") {
 # C++ versions (src/bdr_sim.cpp).  BDR_sim_once() and BDR_make_net() use them by default (engine = "cpp"); the R versions
 # BDR_sim_once_R() and BDR_make_net_R() above are the reference that the tests compare them with.
 # -----------------------------------------------------------------------
-BDR_node_types <- c("root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled")
+BDR_node_types <- c("root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled", "missing")
 
 # One forward simulation; returns the complete (unpruned) graph as BDR_sim_once_R() does, or NULL if all species went extinct.
 # time_limit: seconds; the simulation stops with an error when it is exceeded.
-BDR_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp", "R"), time_limit = Inf) {
+BDR_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp", "R"), time_limit = Inf, sampling_fraction = 1) {
   engine <- match.arg(engine)
-  if (engine == "R") return(BDR_sim_once_R(pars, age, soc, dd_type))
+  BDR_check_sampling_fraction(sampling_fraction)
+  if (engine == "R") return(BDR_sim_once_R(pars, age, soc, dd_type, sampling_fraction))
   BDR_check_dd_type(dd_type)
-  r <- BDR_sim_graph_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", time_limit, TRUE)
+  r <- BDR_sim_graph_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", time_limit, TRUE, sampling_fraction)
   if (r$status == 2L) stop("The time limit was exceeded")
   if (r$status == 1L) return(NULL)
   list(
@@ -217,8 +232,16 @@ BDR_sim_once <- function(pars, age, soc, dd_type = "population", engine = c("cpp
     events = data.frame(age = r$events$age, event = r$events$event, species1 = r$events$species1, species2 = r$events$species2,
                         stringsAsFactors = FALSE),
     retic  = as.data.frame(r$retic, stringsAsFactors = FALSE),
-    n_extant = r$n_extant
+    n_extant = r$n_extant,
+    n_sampled = r$n_sampled
   )
+}
+
+# The sampling fraction: one number larger than 0 and at most 1
+BDR_check_sampling_fraction <- function(sampling_fraction) {
+  if (!is.numeric(sampling_fraction) || length(sampling_fraction) != 1 || is.na(sampling_fraction) || !(sampling_fraction > 0 && sampling_fraction <= 1))
+    stop("sampling_fraction must be one number larger than 0 and at most 1")
+  invisible(TRUE)
 }
 
 # Graph -> network (see BDR_make_net_R)
@@ -265,15 +288,19 @@ BDR_retic_table <- function(net) {
 # history.  It is the fast path used to train BDR_NN: no table of species, no log of events, no network of all lineages.
 # Returns a list with status "ok" (then tes and the counts), "no surviving clade" (in maxtries attempts), "time limit" (seconds, over all attempts) or
 # "too many species" (max_species > 0 and more than that many species were alive at some moment; used to skip draws with huge networks early).
-BDR_sim_tes <- function(pars, age = 1, soc = 2, dd_type = BDR_dd_types, maxtries = 1000, time_limit = Inf, max_species = 0) {
+# sampling_fraction (since 1.0.17): every extant species is in the sample with this probability (see the top of the file); the survival of the
+# clade is then judged on the sampled species (soc = 2: both crown lineages have sampled descendants).  n_extant is the number of all extant
+# species, n_sampled the number of species in the sample (the tips of tes); without incomplete sampling the two are equal.
+BDR_sim_tes <- function(pars, age = 1, soc = 2, dd_type = BDR_dd_types, maxtries = 1000, time_limit = Inf, max_species = 0, sampling_fraction = 1) {
   dd_type <- match.arg(dd_type)
   if (!BDR_pars_ok(pars)) stop("pars must be 7 or 11 non-negative numbers (K > 0)")
   if (!soc %in% c(1, 2)) stop("soc must be 1 (stem age) or 2 (crown age)")
-  r <- BDR_sim_tes_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit, max_species)
+  BDR_check_sampling_fraction(sampling_fraction)
+  r <- BDR_sim_tes_cpp(as.numeric(BDR_pars11(pars)), age, as.integer(soc), dd_type == "species", maxtries, time_limit, max_species, sampling_fraction)
   if (r$status != 0L) return(list(status = c("no surviving clade", "time limit", "too many species")[r$status], tries = r$tries, nevents = r$nevents))
   nd <- data.frame(id = seq_along(r$nodes$age), age = r$nodes$age, type = r$nodes$type, label = r$nodes$label, stringsAsFactors = FALSE)
   c(list(status = "ok", tes = BDR_net_assemble(nd, r$from, r$to, age)),
-    r[c("tries", "n_hyb_history", "n_hyb_visible", "n_intro_history", "n_intro_visible", "n_extant", "nevents", "nodes_full")])
+    r[c("tries", "n_hyb_history", "n_hyb_visible", "n_intro_history", "n_intro_visible", "n_extant", "n_sampled", "nevents", "nodes_full")])
 }
 
 # -----------------------------------------------------------------------
@@ -369,6 +396,12 @@ BDR_retic_table_R <- function(net) {
 #'   sampled lineages: a subdivision is a node if both new subpopulations have sampled descendants, a hybridization
 #'   is seen if the hybrid has sampled descendants, and an introgression is seen if both lineages that take part
 #'   have sampled descendants. This is the observation model of the likelihood (\code{\link{BDR_loglik}}).
+#'
+#'   With \code{sampling_fraction} below 1, not every extant species is in the sample: each extant species is in it with
+#'   this probability, independently of the others. A species that is not in the sample has no tip in \code{tes}; the
+#'   network of the extant species is built as if it had gone extinct at the present. This is incomplete sampling at
+#'   random, the situation of \code{missnumspec} in \code{\link{BDR_loglik}}. The survival of the clade
+#'   (\code{maxtries}) is then judged on the species in the sample.
 #' @param pars Vector of 7 or 11 parameters, as in \code{\link{BDR_loglik}}: lambda, lambda_s0, mu, mu_s,
 #'   eta_h, eta_i, K and, optionally, the four other reticulation rates. With 7 parameters, all hybridization
 #'   rates are equal and all introgression rates are equal.
@@ -383,6 +416,9 @@ BDR_retic_table_R <- function(net) {
 #'   descendants, as in \code{dd_sim}).
 #' @param engine \code{"cpp"} (default): the simulation is done in C++ (fast); \code{"R"}: the R implementation (slow; it is the reference of the
 #'   tests). They simulate the same process but do not give the same network for the same seed.
+#' @param sampling_fraction The probability that an extant species is in the sample (larger than 0, at most 1; default 1:
+#'   every extant species is sampled). New in version 1.0.17. With the default the simulation uses the same random numbers as
+#'   before, so a seed gives the same network as in earlier versions.
 #' @return A list of class \code{bdrsim} with elements:
 #'   \item{tes}{network of the extant species only (a \code{bdrnet}); its element
 #'     \code{reticulations} is a table of its reticulation nodes (hybridizations have a child,
@@ -392,7 +428,8 @@ BDR_retic_table_R <- function(net) {
 #'     the end of a lineage at an earlier time if the species went extinct (the extinction of a species with two subpopulations
 #'     ends both at the same moment, so there are two ends with the same label). \code{x} and the number of a subpopulation
 #'     that went extinct while its species lives on. \code{u} and the number of a subpopulation of an extant species with two
-#'     subpopulations that is not the sampled one; it ends at the present. The species numbers are those of the
+#'     subpopulations that is not the sampled one; it ends at the present. \code{m} and the number of an extant species that is
+#'     not in the sample (only when \code{sampling_fraction} is below 1); its lineages end at the present. The species numbers are those of the
 #'     table \code{L}. \code{plot()} draws a cross at every extinction; see \code{\link{plot.bdrnet}}.}
 #'   \item{newick_tes, newick_tas}{the same networks in Extended Newick format}
 #'   \item{L}{table of species: parents, mode of origin, birth and death ages
@@ -406,6 +443,8 @@ BDR_retic_table_R <- function(net) {
 #'   \item{brts}{ages of the branching nodes of \code{tes}, decreasing}
 #'   \item{rts}{ages of the reticulation nodes of \code{tes}, decreasing}
 #'   \item{dd_type}{the type of diversity dependence that was used}
+#'   \item{sampling_fraction, n_extant, n_missing}{the sampling fraction that was used, the number of extant species,
+#'     and the number of them that are not in the sample (0 when \code{sampling_fraction} is 1)}
 #' @author Rampal S. Etienne & Bart Haegeman
 #' @seealso \code{\link{BDR_loglik}}, \code{\link{BDR_net2newick}},
 #'   \code{\link{plot.bdrnet}}
@@ -414,16 +453,21 @@ BDR_retic_table_R <- function(net) {
 #' sim <- BDR_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6)
 #' sim$newick_tes
 #' plot(sim)
+#' # the same process with only 70% of the extant species in the sample
+#' set.seed(1)
+#' sim70 <- BDR_sim(c(0.5, 1, 0.1, 0.1, 0.3, 0.1, 40), age = 6, sampling_fraction = 0.7)
+#' c(sim70$n_extant, sim70$n_missing)
 #' @export BDR_sim
-BDR_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = BDR_dd_types, engine = c("cpp", "R")) {
+BDR_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = BDR_dd_types, engine = c("cpp", "R"), sampling_fraction = 1) {
   dd_type <- match.arg(dd_type); engine <- match.arg(engine)
   if (!BDR_pars_ok(pars)) {
     stop("pars must be 7 or 11 non-negative numbers (K > 0): lambda, lambda_s0, mu, mu_s, eta_h, eta_i, K and, optionally, eta_h_01, eta_h_00, eta_i_01, eta_i_00")
   }
   if (!soc %in% c(1, 2)) stop("soc must be 1 (stem age) or 2 (crown age)")
   if (!is.numeric(age) || length(age) != 1 || age <= 0) stop("age must be a positive number")
+  BDR_check_sampling_fraction(sampling_fraction)
   for (tr in seq_len(maxtries)) {
-    g <- BDR_sim_once(pars, age, soc, dd_type, engine = engine)
+    g <- BDR_sim_once(pars, age, soc, dd_type, engine = engine, sampling_fraction = sampling_fraction)
     if (is.null(g)) next
     tes <- BDR_make_net(g, age, extant_only = TRUE, engine = engine)
     rootdeg <- sum(tes$edges$from == tes$root)
@@ -434,7 +478,8 @@ BDR_sim <- function(pars, age, soc = 2, maxtries = 1e5, dd_type = BDR_dd_types, 
                 L = g$L, events = g$events,
                 reticulations = BDR_species_reticulations(g, tes, tas),
                 brts = BDR_node_ages(tes, "branching"),
-                rts  = BDR_node_ages(tes, "reticulation"), dd_type = dd_type)
+                rts  = BDR_node_ages(tes, "reticulation"), dd_type = dd_type,
+                sampling_fraction = sampling_fraction, n_extant = g$n_extant, n_missing = g$n_extant - g$n_sampled)
     class(out) <- "bdrsim"
     return(out)
   }
@@ -482,7 +527,9 @@ BDR_node_ages <- function(net, which = c("branching", "reticulation")) {
 print.bdrnet <- function(x, ...) {
   nn <- nrow(x$nodes)
   indeg <- tabulate(x$edges$to, nbins = nn); outdeg <- tabulate(x$edges$from, nbins = nn)
+  nmiss <- length(unique(x$nodes$label[outdeg == 0 & x$nodes$type == "missing"]))      # extant species that are not in the sample (BDR_sim with sampling_fraction < 1)
   cat("Phylogenetic network:", sum(outdeg == 0 & x$nodes$type == "tip"), "extant tips,",
+      if (nmiss > 0) paste(nmiss, "extant species not in the sample,"),
       sum(outdeg == 0 & x$nodes$type == "extinct"), "extinct tips,",
       sum(indeg >= 2), "reticulation nodes, age", x$age, "\n")
   invisible(x)
@@ -495,5 +542,7 @@ print.bdrsim <- function(x, ...) {
   r <- x$reticulations
   cat("  hybridizations:", sum(r$type == "hybridization"), " introgressions:", sum(r$type == "introgression"),
       " (see $reticulations)\n")
+  if (!is.null(x$n_missing) && x$n_missing > 0)
+    cat("  sampling fraction:", x$sampling_fraction, "; extant species:", x$n_extant, ", of which not in the sample:", x$n_missing, "\n")
   invisible(x)
 }

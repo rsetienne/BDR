@@ -11,6 +11,12 @@
 //
 // Node types (codes) and the order of the node ids are as in the R version: ids are in the order of creation, so that from < to for
 // every edge.
+//
+// Since 1.0.17: incomplete sampling of the extant species (sampling fraction rho, default 1).  At the present every extant species is in the
+// sample with probability rho, independently of the others.  A species that is not in the sample (a "missing" species) ends in nodes of
+// type "missing" (label m and the number of the species); it has no tip, so the observed network (tes) is built as if the species had gone
+// extinct at the present.  The random numbers for this decision are drawn only when rho < 1, so that with rho = 1 the simulation uses the
+// same random numbers as before and gives the same network for the same seed.
 
 #include <Rcpp.h>
 #include <algorithm>
@@ -22,8 +28,8 @@ using namespace Rcpp;
 
 namespace {
 
-enum NodeType { N_ROOT = 0, N_SUBD, N_EXTINCT, N_ATTACH, N_HYB, N_INTRO, N_TIP, N_UNSAMPLED, N_OTHER = 99 };
-const char* const NODE_TYPES[] = {"root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled"};
+enum NodeType { N_ROOT = 0, N_SUBD, N_EXTINCT, N_ATTACH, N_HYB, N_INTRO, N_TIP, N_UNSAMPLED, N_MISSING, N_OTHER = 99 };
+const char* const NODE_TYPES[] = {"root", "subdivision", "extinct", "attachment", "hybridization", "introgression", "tip", "unsampled", "missing"};
 enum EventType { E_SUBD = 0, E_LOSS, E_SPEC, E_EXT, E_HYB, E_INTRO };
 const char* const EVENT_NAMES[] = {"subdivision", "loss", "speciation", "extinction", "hybridization", "introgression"};
 const char* const ORIGIN_NAMES[] = {"crown", "speciation", "hybridization"};
@@ -47,6 +53,8 @@ public:
   int soc;
   bool logev;
   double max_species = 0;       // 0: no limit; otherwise run() stops with status 3 as soon as more than this many species are alive
+  double rho = 1.0;             // sampling fraction: the probability that an extant species is in the sample (1: every extant species)
+  int nsampled = 0;             // number of extant species in the sample (tips) after run()
   // the graph
   std::vector<double> nage; std::vector<unsigned char> ntype; std::vector<char> lk; std::vector<int> li;
   std::vector<int> ef, et;
@@ -173,9 +181,17 @@ public:
         }
       }
     }
-    // the present: one tip per extant species, on a sampled subpopulation (chosen at random for a 1-species)
+    // the present: one tip per extant species in the sample, on a sampled subpopulation (chosen at random for a 1-species); a species that is
+    // not in the sample (only when rho < 1) ends in "missing" nodes
+    nsampled = 0;
     for (int s = 0; s < (int)sp.size(); s++) {
       if (!sp[s].alive) continue;
+      if (rho < 1.0 && !(R::unif_rand() < rho)) {
+        end_lineage(sp[s].sub0, 0, N_MISSING, 'm', s + 1);
+        if (sp[s].nsub == 2) end_lineage(sp[s].sub1, 0, N_MISSING, 'm', s + 1);
+        continue;
+      }
+      nsampled++;
       int keep = sp[s].sub0, other = -1;
       if (sp[s].nsub == 2) { if (pick(2) == 1) { keep = sp[s].sub1; other = sp[s].sub0; } else other = sp[s].sub1; }
       int u = new_node(0, N_TIP, 't', s + 1); add_edge(sub_cur[keep], u);
@@ -248,20 +264,22 @@ CharacterVector node_type_names(const Sim& S, const std::vector<int>& ids) {
   return tp;
 }
 
-void set_pars(Sim& S, NumericVector pars11, double age, int soc, bool species_dd) {
+void set_pars(Sim& S, NumericVector pars11, double age, int soc, bool species_dd, double sampling = 1.0) {
   if (pars11.size() != 11) stop("pars11 must have 11 elements");
+  if (!(sampling > 0 && sampling <= 1)) stop("the sampling fraction must be larger than 0 and at most 1");
   for (int i = 0; i < 11; i++) S.P[i] = pars11[i];
-  S.age = age; S.soc = soc; S.sdd = species_dd;
+  S.age = age; S.soc = soc; S.sdd = species_dd; S.rho = sampling;
 }
 
 }  // namespace
 
 
 // One simulation of the whole graph (before pruning).  Returns a list with status 0 and the graph (nodes, edges, species table, events,
-// reticulations of the history), or only the status: 1 = all species went extinct, 2 = the time limit passed.
+// reticulations of the history), or only the status: 1 = all species went extinct, 2 = the time limit passed.  sampling: the sampling fraction
+// (see the top of the file); n_extant counts all extant species, n_sampled those in the sample.
 // [[Rcpp::export]]
-List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events) {
-  Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = log_events;
+List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events, double sampling = 1.0) {
+  Sim S; set_pars(S, pars11, age, soc, species_dd, sampling); S.logev = log_events;
   bool use_dl = R_FINITE(time_limit);
   auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds((long long)(use_dl ? time_limit * 1e6 : 0));
   int st = S.run(use_dl, deadline);
@@ -288,7 +306,7 @@ List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_d
   }
   List retic = List::create(_["age"] = ra, _["type"] = rt, _["A"] = rA, _["B"] = rB, _["hybrid"] = rH, _["node"] = rn);
   return List::create(_["status"] = 0, _["nodes"] = nodes, _["from"] = ef, _["to"] = et, _["L"] = L, _["events"] = events, _["retic"] = retic,
-                      _["n_extant"] = next, _["nevents"] = (double)S.nevents);
+                      _["n_extant"] = next, _["n_sampled"] = S.nsampled, _["nevents"] = (double)S.nevents);
 }
 
 // Pruning of a graph (node types as codes: see NODE_TYPES; other types: 99; ef, et 1-based).  Returns the old ids that remain (1-based),
@@ -310,9 +328,10 @@ List BDR_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, b
 // Simulate until the clade survives (soc = 2: both crown lineages have sampled descendants) and return the network of the sampled extant
 // species (tes) and counts of the reticulations of the history.  Status: 0 = done, 1 = no surviving clade in maxtries attempts, 2 = time limit
 // (in seconds, over all attempts), 3 = more than max_species species were alive at some moment (max_species > 0; the attempt is not repeated).
+// sampling: the sampling fraction (see the top of the file); n_extant counts all extant species, n_sampled those in the sample (the tips of tes).
 // [[Rcpp::export]]
-List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species = 0) {
-  Sim S; set_pars(S, pars11, age, soc, species_dd); S.logev = false; S.max_species = max_species;
+List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species = 0, double sampling = 1.0) {
+  Sim S; set_pars(S, pars11, age, soc, species_dd, sampling); S.logev = false; S.max_species = max_species;
   bool use_dl = R_FINITE(time_limit);
   auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds((long long)(use_dl ? time_limit * 1e6 : 0));
   double tries = 0; double nev_total = 0;
@@ -340,7 +359,7 @@ List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd,
     for (size_t i = 0; i < o.from.size(); i++) { from[i] = o.from[i] + 1; to[i] = o.to[i] + 1; }
     return List::create(_["status"] = 0, _["tries"] = tries, _["nodes"] = nodes, _["from"] = from, _["to"] = to,
                         _["n_hyb_history"] = nh, _["n_hyb_visible"] = nhv, _["n_intro_history"] = ni, _["n_intro_visible"] = niv,
-                        _["n_extant"] = next, _["nevents"] = nev_total, _["nodes_full"] = (double)S.nage.size());
+                        _["n_extant"] = next, _["n_sampled"] = S.nsampled, _["nevents"] = nev_total, _["nodes_full"] = (double)S.nage.size());
   }
   return List::create(_["status"] = 1, _["tries"] = tries, _["nevents"] = nev_total);
 }

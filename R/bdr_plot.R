@@ -50,8 +50,8 @@ BDR_plot_draw_crosses <- function(x, y, col) {
 #' @param show.tip.label Show tip labels.
 #' @param col.tree Color of ordinary branches (also of the two subpopulations that hybridize).
 #' @param col.retic Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.
-#' @param col.extinct Color of the labels of the ends that are not sampled tips: the extinctions (crosses) and the unsampled
-#'   subpopulations of extant species. The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.
+#' @param col.extinct Color of the labels of the ends that are not sampled tips: the extinctions (crosses), the unsampled
+#'   subpopulations of extant species, and the extant species that are not in the sample (\code{BDR_sim} with \code{sampling_fraction} below 1). The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.
 #' @param cex Text size of the tip labels.
 #' @param cex.legend Text size of the legend.
 #' @param mar The margins of the plot in lines, as in \code{par("mar")}. The default \code{NULL} keeps the current margins of the
@@ -81,7 +81,9 @@ BDR_plot_draw_crosses <- function(x, y, col) {
 #'   subpopulation that went extinct while its species lives on (the event with rate \code{mu_s}); it ends in a cross.
 #'   \code{u} is followed by the number of a subpopulation of an extant species with two subpopulations that is not the sampled
 #'   one. It is alive, so it ends at the present without a cross; its label has the color \code{col.extinct}, like the labels at
-#'   the crosses, to tell it from the sampled tips.
+#'   the crosses, to tell it from the sampled tips. \code{m} is followed by the number of an extant species that is not in the sample
+#'   (only in simulations with \code{sampling_fraction} below 1); it also ends at the present without a cross, with a label in the
+#'   color \code{col.extinct}.
 #' @return Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
 #'   highest position of the reticulation line of every hybridization. The attribute \code{"squares"} is a data frame with the node number and the
 #'   position of the square marker of every introgression. The attribute \code{"crosses"} is a data frame with the node number, the position and
@@ -253,7 +255,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
       if (yr[1] < 0.75 || yr[2] > ntip + 0.25) next
       oth <- !(v_end %in% mem)                                  # the branches that do not belong to the clade
       xe <- xpos[v_end]; xf <- xpos[ed$from]; ye <- y[v_end]; yf <- y[ed$from]
-      xe <- xe + ifelse(v_end <= nn & nodes$type[pmin(v_end, nn)] %in% c("tip", "extinct", "unsampled"), (if (show.tip.label) 0.14 else 0.02) * x$age, 0)   # the label of a tip is part of its line
+      xe <- xe + ifelse(v_end <= nn & nodes$type[pmin(v_end, nn)] %in% c("tip", "extinct", "unsampled", "missing"), (if (show.tip.label) 0.14 else 0.02) * x$age, 0)   # the label of a tip is part of its line
       blocked <- any(oth & xe > xpos[h] + 1e-9 & ye > yr[1] - 0.45 & ye < yr[2] + 0.45) |
                  any(oth & xf > xpos[h] + 1e-9 & pmax(ye, yf) > yr[1] - 0.25 & pmin(ye, yf) < yr[2] + 0.25)
       for (j in setdiff(seq_along(hyb_nodes), k)) {
@@ -281,7 +283,7 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   }
 
   xr <- c(-x$age, 0); pad <- 0.14 * x$age
-  tips <- which(nodes$type %in% c("tip", "extinct", "unsampled"))
+  tips <- which(nodes$type %in% c("tip", "extinct", "unsampled", "missing"))
   ext <- nodes$type[tips] != "tip"
   graphics::plot.new()
   if (show.tip.label && length(tips) > 0) {      # the room at the right must be wide enough for the longest label (this matters for long labels, a large 'cex' or a narrow plot)
@@ -333,7 +335,8 @@ plot.bdrnet <- function(x, show.tip.label = TRUE, col.tree = "black",
   squares <- data.frame(node = which(isintro)); squares$x <- xpos[squares$node]; squares$y <- y[squares$node]
   graphics::points(squares$x, squares$y, pch = 15, col = col.retic, cex = 0.9)
   # The crosses of the extinctions (of a species, or of one subpopulation of a species that lives on): in the color of the branches,
-  # with a thick line.  The end of an unsampled subpopulation of an extant species is at the present and has no cross.
+  # with a thick line.  The end of an unsampled subpopulation of an extant species, and the end of an extant species that is not in the sample
+  # (type "missing", since 1.0.17), are at the present and have no cross.
   crosses$y <- y[crosses$node]
   BDR_plot_draw_crosses(crosses$x, crosses$y, col.tree)
   if (show.tip.label) {      # the label at a cross starts a little further to the right, so that it does not touch the cross

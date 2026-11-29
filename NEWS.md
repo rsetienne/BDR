@@ -1,3 +1,12 @@
+# BDR 1.0.17
+
+The simulator can now leave species out of the sample. Nothing else changes: the likelihood, the neural-network estimate and every stored result are the same as in 1.0.16, and with the default every simulation gives the same network for the same seed as before.
+
+* **New argument `sampling_fraction` of `BDR_sim()`** (default 1). Every extant species is in the sample with this probability, independently of the others (incomplete sampling at random, the situation that `missnumspec` describes in `BDR_loglik()` and `BDR_ML()`). A species that is not in the sample has no tip in the network of the extant species (`tes`); that network is built as if the species had gone extinct at the present. In the network of all lineages (`tas`) its lineages end at the present with the label `m` and the number of the species (no cross in `plot()`). The survival of the clade is judged on the sampled species: for a crown, both crown lineages must have at least one species in the sample. The result has three new elements: `sampling_fraction`, `n_extant` (all extant species) and `n_missing` (those not in the sample).
+* **The same for the fast simulator** that makes the training networks of `BDR_NN` (the internal function `BDR_sim_tes()`, argument `sampling_fraction`; it now also returns `n_sampled`, the number of tips, next to `n_extant`, the number of all extant species). This is the simulator for a new training of the neural network with missing species.
+* **No change for complete sampling.** The random numbers for the sampling are drawn only when `sampling_fraction` is below 1. Checked: 120 simulations of the fast simulator and 50 of `BDR_sim()` (C++ and R) give exactly the same networks in 1.0.16 and 1.0.17.
+* **Tests:** the new file `tests/testthat/test-sampling.R` checks that the default uses no extra random numbers, that the species outside the sample are in `tas` and not in `tes`, that both crown lineages keep a sampled species, that the C++ and R pruning agree, that the share of sampled species is the sampling fraction (both engines), and that invalid fractions are refused.
+
 # BDR 1.0.16
 
 The likelihood is computed in a new way that is many times faster and needs far less memory, and the plot of a network draws the crosses differently. The model and the likelihood are not changed: the log-likelihoods are the same as in 1.0.15 up to the tolerance of the computation. Everything of 1.0.15 and earlier is still in it.
