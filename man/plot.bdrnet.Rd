@@ -9,9 +9,12 @@
   show.tip.label = TRUE,
   col.tree = "black",
   col.retic = "red3",
-  col.extinct = "grey45",
+  col.extinct = "gray45",
   cex = 0.8,
   main = "",
+  reorder = TRUE,
+  cex.legend = 0.85,
+  mar = NULL,
   ...
 )
 }
@@ -21,29 +24,61 @@
 
 \item{show.tip.label}{Show tip labels.}
 
-\item{col.tree}{Colour of ordinary branches.}
+\item{col.tree}{Color of ordinary branches (also of the two subpopulations that hybridize).}
 
-\item{col.retic}{Colour of branches entering a reticulation node.}
+\item{col.retic}{Color of the line that joins the two subpopulations that hybridize, of the marker, and of the branches of an introgression.}
 
-\item{col.extinct}{Colour of extinct tips and their labels.}
+\item{col.extinct}{Color of the labels of the ends that are not sampled tips: the extinctions (crosses), the unsampled
+subpopulations of extant species, and the extant species that are not in the sample (\code{BDR_sim} with \code{sampling_fraction} below 1). The cross itself has the color of the branches (\code{col.tree}) since version 1.0.16.}
 
 \item{cex}{Text size of the tip labels.}
 
 \item{main}{Plot title.}
 
+\item{reorder}{Choose the order of the branches that leave a node so that the lines of the hybridizations
+are short and are crossed by few branches (\code{TRUE}, the default), or keep the order of the network (\code{FALSE}). Only the
+order in the drawing changes, not the network. For very large networks the order is not optimized.}
+
+\item{cex.legend}{Text size of the legend.}
+
+\item{mar}{The margins of the plot in lines, as in \code{par("mar")}. The default \code{NULL} keeps the current margins of the
+device. A network plot has no vertical axis, so the margins at the left and the right can be small, for example
+\code{mar = c(4.5, 1, 3, 1)}, which leaves more room for the network; the margins are restored afterwards.}
+
 \item{...}{Not used.}
 }
 \value{
-Invisibly, a data frame with the plot coordinates of the nodes.
+Invisibly, a data frame with the plot coordinates of the nodes. The attribute \code{"bars"} is a data frame with the lowest and
+  highest position of the reticulation line of every hybridization. The attribute \code{"squares"} is a data frame with the node number and the
+  position of the square marker of every introgression. The attribute \code{"crosses"} is a data frame with the node number, the position and
+  the kind (\code{"extinct species"} or \code{"lost subpopulation"}) of every cross, and the attribute \code{"legend"} holds the entries of the legend.
 }
 \description{
 Plot a phylogenetic network
 }
 \details{
-A hybridization (a node with two parents and one child, the hybrid species) is
-  drawn with solid red branches and a round marker.  An introgression (two parents, no
-  child, no new species) is drawn with dashed red branches and a square marker halfway
-  between its parents.  Reticulations have no direction.
+Every branch is drawn along its normal route: it leaves its subdivision as an ordinary black branch next
+  to its sister and runs straight on. A hybridization (a node with two parents and one child, the hybrid species) is
+  drawn only at the age of the hybridization: the two subpopulations that hybridize run to that age, and a vertical line in the
+  reticulation color (\code{col.retic}) joins them there. A round marker sits on that line, where the hybrid species starts; the clade of the hybrid
+  is drawn between the ends of the two subpopulations when these are neighbors in the drawing (\code{plot()} tries to make them so), and then the marker is exactly in the
+  middle of the line. An
+  introgression (two parents, no child, no new species) is drawn with dashed branches in the reticulation color and a square marker halfway
+  between its parents. Reticulations have no direction. The branch of length zero from the
+  lineage that takes part in an introgression (an attachment node) to the introgression node is a
+  vertical line at the age of the introgression; the lineage itself stays straight.
+
+  \strong{Crosses and labels.} A cross marks an extinction: the end of a lineage before the present. It is drawn with a thick
+  line in the color of the branches, and the legend has one entry for it. In the networks of \code{\link{BDR_sim}} (the element
+  \code{tas}) every label is a letter and a number. \code{t} is followed by the number of a species: at the present it is the tip
+  of an extant species, and at a cross it is the extinction of that species. The extinction of a species with two subpopulations
+  ends both subpopulations at the same moment, so it has two crosses with the same label. \code{x} is followed by the number of a
+  subpopulation that went extinct while its species lives on (the event with rate \code{mu_s}); it ends in a cross.
+  \code{u} is followed by the number of a subpopulation of an extant species with two subpopulations that is not the sampled
+  one. It is alive, so it ends at the present without a cross; its label has the color \code{col.extinct}, like the labels at
+  the crosses, to tell it from the sampled tips. \code{m} is followed by the number of an extant species that is not in the sample
+  (only in simulations with \code{sampling_fraction} below 1); it also ends at the present without a cross, with a label in the
+  color \code{col.extinct}.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

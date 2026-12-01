@@ -1,0 +1,8 @@
+# Extended Newick, extant species only (tes), BDR convention (version 1.0.0). #H = hybridization (creates a species),
+# #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
+# Network: Five Saccharomyces species with one introgression event (Fig. 4).
+# Source: Flouri T, Jiao X, Rannala B, Yang Z (2020) A Bayesian Implementation of the Multispecies Coalescent Model with Introgression for Phylogenomic Analysis. Molecular Biology and Evolution 37(4):1211-1223. https://doi.org/10.1093/molbev/msz296
+# Time unit: expected substitutions per site (tau). Root age: 0.093.
+# Time source: figure 4, posterior means of tau read from the vertical time axis, about +/-0.002 substitutions per site.
+# Version 1.0.0: the two parents of an introgression are attachment nodes on the two lineages, joined to the introgression node by branches of length zero.
+((Sbay:0.066,#LGT1:0):0.027,((Skud:0.066,(i1:0)#LGT1:0):0.013,(Smik:0.061,(Scer:0.037,Spar:0.037):0.024):0.018):0.014);

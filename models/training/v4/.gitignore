@@ -1,0 +1,10 @@
+# what a run writes into this folder (the scripts are run in place); the published models are in the folder two levels up
+run/
+trial/
+logs/
+logs_before_*/
+nn_*_results/
+nn_*_results.tar.gz
+nn_*_results.old_*
+BDR_NN_*_trial.rds
+BDR_NN_*_production.rds

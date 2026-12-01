@@ -54,7 +54,18 @@
 
 #include <memory>
 #include <exception>
-#include <boost/numeric/odeint.hpp>
+// Only the parts of Boost.odeint that are used (BDR change; DDD includes <boost/numeric/odeint.hpp>, which also
+// pulls in Boost.uBLAS, Boost.Serialization and Boost.MPL: a much heavier compilation and, with GCC 14 and
+// -Wall -pedantic, warnings from those headers).
+#include <boost/numeric/odeint/stepper/runge_kutta_cash_karp54.hpp>
+#include <boost/numeric/odeint/stepper/runge_kutta_fehlberg78.hpp>
+#include <boost/numeric/odeint/stepper/runge_kutta_dopri5.hpp>
+#include <boost/numeric/odeint/stepper/bulirsch_stoer.hpp>
+#include <boost/numeric/odeint/stepper/generation.hpp>
+#include <boost/numeric/odeint/stepper/controlled_step_result.hpp>
+// BDR change: boost/numeric/odeint/integrate/integrate_adaptive.hpp is NOT included any more; see integrate_adaptive_loop() below.
+#include <limits>
+#include <stdexcept>
 
 
 namespace odeint_helper {
@@ -80,6 +91,31 @@ namespace odeint_helper {
   constexpr double default_rtol = ODEINT_DEFAULT_RTOL;
 
 
+  // BDR change.  This is the loop of boost::numeric::odeint::integrate_adaptive for a controlled stepper (Boost 1.83,
+  // integrate/detail/integrate_adaptive.hpp, the overload for controlled_stepper_tag, without an observer), step for step: the same
+  // calls of try_step() with the same arguments, so the numbers that it produces are the same.  The only difference is the error for
+  // too many failed step-size trials: Boost builds its message with std::sprintf (in odeint/integrate/max_step_checker.hpp), a call that
+  // R CMD check reports in the compiled code of a package ("Found '__sprintf_chk'"); here the same condition (the trial number 501
+  // in a row) throws a std::runtime_error with a fixed text.
+  template <typename STEPPER, typename SYSTEM, typename STATE>
+  inline void integrate_adaptive_loop(STEPPER stepper, SYSTEM system, STATE& state, double t, double t_end, double dt)
+  {
+    namespace bno = boost::numeric::odeint;
+    constexpr int max_trials = 500;
+    constexpr double eps = std::numeric_limits<double>::epsilon();
+    auto less_with_sign = [](double t1, double t2, double step) { return step > 0 ? (t2 - t1 > eps) : (t1 - t2 > eps); };   // as in odeint/util/detail/less_with_sign.hpp
+    while (less_with_sign(t, t_end, dt)) {
+      if (less_with_sign(t_end, static_cast<double>(t + dt), dt)) dt = t_end - t;
+      bno::controlled_step_result res;
+      int trials = 0;
+      do {
+        res = stepper.try_step(system, state, t, dt);
+        if (trials++ >= max_trials) throw std::runtime_error("ODEINT::integrate: max number of iterations exceeded (500): a new step size was not found");
+      } while (res == bno::fail);
+    }
+  }
+
+
   template <
     typename ODE,
     typename STATE
@@ -89,16 +125,16 @@ namespace odeint_helper {
     namespace bno = boost::numeric::odeint;
 
     if ("odeint::runge_kutta_cash_karp54" == stepper_name) {
-      bno::integrate_adaptive(bno::make_controlled<bno::runge_kutta_cash_karp54<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
+      integrate_adaptive_loop(bno::make_controlled<bno::runge_kutta_cash_karp54<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
     }
     else if ("odeint::runge_kutta_fehlberg78" == stepper_name) {
-      bno::integrate_adaptive(bno::make_controlled<bno::runge_kutta_fehlberg78<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
+      integrate_adaptive_loop(bno::make_controlled<bno::runge_kutta_fehlberg78<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
     }
     else if ("odeint::runge_kutta_dopri5" == stepper_name) {
-      bno::integrate_adaptive(bno::make_controlled<bno::runge_kutta_dopri5<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
+      integrate_adaptive_loop(bno::make_controlled<bno::runge_kutta_dopri5<STATE>>(atol, rtol), ode, start_state, t0, t1, dt);
     }
     else if ("odeint::bulirsch_stoer" == stepper_name) {
-      bno::integrate_adaptive(bno::bulirsch_stoer<STATE>(atol, rtol), ode, start_state, t0, t1, dt);
+      integrate_adaptive_loop(bno::bulirsch_stoer<STATE>(atol, rtol), ode, start_state, t0, t1, dt);
     }
     else {
       throw std::runtime_error("ODEINT::integrate: unknown stepper");

@@ -10,34 +10,98 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// bdr_rhs_create
-SEXP bdr_rhs_create(NumericVector dg, IntegerVector S, NumericVector C);
-RcppExport SEXP _BDR_bdr_rhs_create(SEXP dgSEXP, SEXP SSEXP, SEXP CSEXP) {
+// BDR_event_apply
+NumericVector BDR_event_apply(NumericVector Q, int NR, int L, int L2, int NR2, int nmax, NumericVector pars, bool species, IntegerVector Zc, IntegerVector Hpc, IntegerVector Qtc, IntegerVector kind, NumericVector fac, IntegerVector code2, IntegerVector da0, IntegerVector dq, IntegerVector dn0);
+RcppExport SEXP _BDR_BDR_event_apply(SEXP QSEXP, SEXP NRSEXP, SEXP LSEXP, SEXP L2SEXP, SEXP NR2SEXP, SEXP nmaxSEXP, SEXP parsSEXP, SEXP speciesSEXP, SEXP ZcSEXP, SEXP HpcSEXP, SEXP QtcSEXP, SEXP kindSEXP, SEXP facSEXP, SEXP code2SEXP, SEXP da0SEXP, SEXP dqSEXP, SEXP dn0SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< int >::type NR(NRSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    Rcpp::traits::input_parameter< int >::type L2(L2SEXP);
+    Rcpp::traits::input_parameter< int >::type NR2(NR2SEXP);
+    Rcpp::traits::input_parameter< int >::type nmax(nmaxSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type pars(parsSEXP);
+    Rcpp::traits::input_parameter< bool >::type species(speciesSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Zc(ZcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Hpc(HpcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type Qtc(QtcSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type kind(kindSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type fac(facSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type code2(code2SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type da0(da0SEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dq(dqSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type dn0(dn0SEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_event_apply(Q, NR, L, L2, NR2, nmax, pars, species, Zc, Hpc, Qtc, kind, fac, code2, da0, dq, dn0));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_rhs_create
+SEXP BDR_rhs_create(NumericVector dg, IntegerVector S, NumericVector C);
+RcppExport SEXP _BDR_BDR_rhs_create(SEXP dgSEXP, SEXP SSEXP, SEXP CSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type dg(dgSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type S(SSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type C(CSEXP);
-    rcpp_result_gen = Rcpp::wrap(bdr_rhs_create(dg, S, C));
+    rcpp_result_gen = Rcpp::wrap(BDR_rhs_create(dg, S, C));
     return rcpp_result_gen;
 END_RCPP
 }
-// bdr_rhs_eval
-NumericVector bdr_rhs_eval(SEXP ptr, NumericVector x);
-RcppExport SEXP _BDR_bdr_rhs_eval(SEXP ptrSEXP, SEXP xSEXP) {
+// BDR_rhs_direct_create
+SEXP BDR_rhs_direct_create(IntegerVector rad, int L, int nmax, NumericVector pars, bool species);
+RcppExport SEXP _BDR_BDR_rhs_direct_create(SEXP radSEXP, SEXP LSEXP, SEXP nmaxSEXP, SEXP parsSEXP, SEXP speciesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type rad(radSEXP);
+    Rcpp::traits::input_parameter< int >::type L(LSEXP);
+    Rcpp::traits::input_parameter< int >::type nmax(nmaxSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type pars(parsSEXP);
+    Rcpp::traits::input_parameter< bool >::type species(speciesSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_rhs_direct_create(rad, L, nmax, pars, species));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_rhs_info
+NumericVector BDR_rhs_info(SEXP ptr);
+RcppExport SEXP _BDR_BDR_rhs_info(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_rhs_info(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_rhs_counter
+double BDR_rhs_counter(bool reset);
+RcppExport SEXP _BDR_BDR_rhs_counter(SEXP resetSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< bool >::type reset(resetSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_rhs_counter(reset));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_rhs_eval
+NumericVector BDR_rhs_eval(SEXP ptr, NumericVector x);
+RcppExport SEXP _BDR_BDR_rhs_eval(SEXP ptrSEXP, SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(bdr_rhs_eval(ptr, x));
+    rcpp_result_gen = Rcpp::wrap(BDR_rhs_eval(ptr, x));
     return rcpp_result_gen;
 END_RCPP
 }
-// bdr_integrate_odeint
-NumericVector bdr_integrate_odeint(SEXP ptr, NumericVector ry, double t0, double t1, double atol, double rtol, std::string stepper);
-RcppExport SEXP _BDR_bdr_integrate_odeint(SEXP ptrSEXP, SEXP rySEXP, SEXP t0SEXP, SEXP t1SEXP, SEXP atolSEXP, SEXP rtolSEXP, SEXP stepperSEXP) {
+// BDR_integrate_odeint
+NumericVector BDR_integrate_odeint(SEXP ptr, NumericVector ry, double t0, double t1, double atol, double rtol, std::string stepper);
+RcppExport SEXP _BDR_BDR_integrate_odeint(SEXP ptrSEXP, SEXP rySEXP, SEXP t0SEXP, SEXP t1SEXP, SEXP atolSEXP, SEXP rtolSEXP, SEXP stepperSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -48,15 +112,86 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type atol(atolSEXP);
     Rcpp::traits::input_parameter< double >::type rtol(rtolSEXP);
     Rcpp::traits::input_parameter< std::string >::type stepper(stepperSEXP);
-    rcpp_result_gen = Rcpp::wrap(bdr_integrate_odeint(ptr, ry, t0, t1, atol, rtol, stepper));
+    rcpp_result_gen = Rcpp::wrap(BDR_integrate_odeint(ptr, ry, t0, t1, atol, rtol, stepper));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_integrate_unif
+NumericVector BDR_integrate_unif(SEXP ptr, NumericVector ry, double dt, double eps);
+RcppExport SEXP _BDR_BDR_integrate_unif(SEXP ptrSEXP, SEXP rySEXP, SEXP dtSEXP, SEXP epsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type ry(rySEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_integrate_unif(ptr, ry, dt, eps));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_sim_graph_cpp
+List BDR_sim_graph_cpp(NumericVector pars11, double age, int soc, bool species_dd, double time_limit, bool log_events, double sampling);
+RcppExport SEXP _BDR_BDR_sim_graph_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP time_limitSEXP, SEXP log_eventsSEXP, SEXP samplingSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type pars11(pars11SEXP);
+    Rcpp::traits::input_parameter< double >::type age(ageSEXP);
+    Rcpp::traits::input_parameter< int >::type soc(socSEXP);
+    Rcpp::traits::input_parameter< bool >::type species_dd(species_ddSEXP);
+    Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
+    Rcpp::traits::input_parameter< bool >::type log_events(log_eventsSEXP);
+    Rcpp::traits::input_parameter< double >::type sampling(samplingSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_sim_graph_cpp(pars11, age, soc, species_dd, time_limit, log_events, sampling));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_make_net_cpp
+List BDR_make_net_cpp(IntegerVector ntype, IntegerVector ef, IntegerVector et, bool extant_only);
+RcppExport SEXP _BDR_BDR_make_net_cpp(SEXP ntypeSEXP, SEXP efSEXP, SEXP etSEXP, SEXP extant_onlySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type ntype(ntypeSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type ef(efSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type et(etSEXP);
+    Rcpp::traits::input_parameter< bool >::type extant_only(extant_onlySEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_make_net_cpp(ntype, ef, et, extant_only));
+    return rcpp_result_gen;
+END_RCPP
+}
+// BDR_sim_tes_cpp
+List BDR_sim_tes_cpp(NumericVector pars11, double age, int soc, bool species_dd, double maxtries, double time_limit, double max_species, double sampling);
+RcppExport SEXP _BDR_BDR_sim_tes_cpp(SEXP pars11SEXP, SEXP ageSEXP, SEXP socSEXP, SEXP species_ddSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP max_speciesSEXP, SEXP samplingSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type pars11(pars11SEXP);
+    Rcpp::traits::input_parameter< double >::type age(ageSEXP);
+    Rcpp::traits::input_parameter< int >::type soc(socSEXP);
+    Rcpp::traits::input_parameter< bool >::type species_dd(species_ddSEXP);
+    Rcpp::traits::input_parameter< double >::type maxtries(maxtriesSEXP);
+    Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
+    Rcpp::traits::input_parameter< double >::type max_species(max_speciesSEXP);
+    Rcpp::traits::input_parameter< double >::type sampling(samplingSEXP);
+    rcpp_result_gen = Rcpp::wrap(BDR_sim_tes_cpp(pars11, age, soc, species_dd, maxtries, time_limit, max_species, sampling));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_BDR_bdr_rhs_create", (DL_FUNC) &_BDR_bdr_rhs_create, 3},
-    {"_BDR_bdr_rhs_eval", (DL_FUNC) &_BDR_bdr_rhs_eval, 2},
-    {"_BDR_bdr_integrate_odeint", (DL_FUNC) &_BDR_bdr_integrate_odeint, 7},
+    {"_BDR_BDR_event_apply", (DL_FUNC) &_BDR_BDR_event_apply, 17},
+    {"_BDR_BDR_rhs_create", (DL_FUNC) &_BDR_BDR_rhs_create, 3},
+    {"_BDR_BDR_rhs_direct_create", (DL_FUNC) &_BDR_BDR_rhs_direct_create, 5},
+    {"_BDR_BDR_rhs_info", (DL_FUNC) &_BDR_BDR_rhs_info, 1},
+    {"_BDR_BDR_rhs_counter", (DL_FUNC) &_BDR_BDR_rhs_counter, 1},
+    {"_BDR_BDR_rhs_eval", (DL_FUNC) &_BDR_BDR_rhs_eval, 2},
+    {"_BDR_BDR_integrate_odeint", (DL_FUNC) &_BDR_BDR_integrate_odeint, 7},
+    {"_BDR_BDR_integrate_unif", (DL_FUNC) &_BDR_BDR_integrate_unif, 4},
+    {"_BDR_BDR_sim_graph_cpp", (DL_FUNC) &_BDR_BDR_sim_graph_cpp, 7},
+    {"_BDR_BDR_make_net_cpp", (DL_FUNC) &_BDR_BDR_make_net_cpp, 4},
+    {"_BDR_BDR_sim_tes_cpp", (DL_FUNC) &_BDR_BDR_sim_tes_cpp, 8},
     {NULL, NULL, 0}
 };
 
