@@ -78,4 +78,4 @@ dce829185bc6d479567fd79807cd54a5  ./v4/status_nn.sh
 ff026b3703d9ca4c7f6ccd94c7121f1e  ./v4/submit_nn.sh
 e49ea19fd70be0526aef0995c26836d1  ./v4/submit_validation.sh
 c7f72e14d79341b8c58886e70a30bb45  ./v4/train_mdn.py
-d41be720f1192f4d98883ba876a1d827  ./v4/validate_prod.R
+3f4dad242d6c07ac5f5a505ba69bf3f1  ./v4/validate_prod.R

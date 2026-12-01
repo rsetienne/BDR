@@ -56,7 +56,7 @@ tab <- function(sc, idx) data.frame(parameter = pn, n = length(idx), MAE_log10 =
 by_group <- function(sc, g) do.call(rbind, lapply(levels(factor(g)), function(k) if (any(g == k)) cbind(group = k, tab(sc, which(g == k)))))
 
 ## version 4
-L4 <- ens_nll(model, F); sc4 <- score(model, F, Sx, paste(dd, "version 4"))
+L4 <- ens_nll(model, F); set.seed(2026); sc4 <- score(model, F, Sx, paste(dd, "version 4"))      # fixed seed: the posterior draws, and so the tables, can be repeated exactly
 res <- list(version = 4L, dd = dd, ntrain = n_train, nd = nd, n = nc, meta = meta, truth = truth, par = pn, levs = levs, prior = prior, prior_width = prior_w,
             class = cls, S = S, extant = Sx, fraction = fr, fraction_class = frc, tips_class = tb, model_sampling = model$sampling,
             nll = L4$nll, nll_members = L4$nll_members, med = sc4$med, lo90 = sc4$lo90, hi90 = sc4$hi90, rank = sc4$rank, cov = sc4$cov, share_outside = sc4$share_outside, secs_posterior = sc4$secs)
@@ -73,7 +73,7 @@ res$warn_rate <- c(mahal = mean(d2 > model$ref$thr), outside_range = mean(rowSum
 ## version 3 on the same networks, used as if the networks were complete (what a user gets who ignores the missing species)
 if (!is.null(v3file)) {
   m3 <- readRDS(v3file); stopifnot(inherits(m3, "bdr_nn_model"), identical(m3$dd_type, dd), length(m3$x_mean) == 69L)
-  L3 <- ens_nll(m3, F[, 1:69, drop = FALSE]); sc3 <- score(m3, F[, 1:69, drop = FALSE], S, paste(dd, "version 3"))
+  L3 <- ens_nll(m3, F[, 1:69, drop = FALSE]); set.seed(2027); sc3 <- score(m3, F[, 1:69, drop = FALSE], S, paste(dd, "version 3"))
   d <- L4$nll - L3$nll
   pair <- function(idx) data.frame(n = length(idx), loss_v4 = mean(L4$nll[idx]), loss_v3 = mean(L3$nll[idx]), median_v4 = median(L4$nll[idx]), median_v3 = median(L3$nll[idx]),
                                    diff_v4_minus_v3 = mean(d[idx]), se = sd(d[idx]) / sqrt(length(idx)), median_diff = median(d[idx]), share_v4_better = mean(d[idx] < 0))
