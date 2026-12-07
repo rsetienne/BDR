@@ -1,6 +1,6 @@
 # BDR_NN version 4 on Habrok: models for networks with missing species
 
-Written 2026-11-29 for BDR 1.0.18. These scripts make two new model files (species and population) that `BDR_NN(..., missnumspec = )` can use for networks in which some extant species are missing. They are the scripts of version 3 (`../current/`) with the changes listed in section 9.
+Written 2026-11-29 for BDR 1.0.18; since 2026-12-07 the scripts need BDR 1.0.19 (section 2). These scripts make two new model files (species and population) that `BDR_NN(..., missnumspec = )` can use for networks in which some extant species are missing. They are the scripts of version 3 (`../current/`) with the changes listed in section 9.
 
 ## 1. Summary in plain words
 
@@ -13,7 +13,7 @@ Written 2026-11-29 for BDR 1.0.18. These scripts make two new model files (speci
 
 ## 2. Once: the package
 
-The run needs **BDR 1.0.18** (the simulator with missing species, models with 70 inputs, `BDR_NN(..., missnumspec)`). Apply the patch of 1.0.18 to your checkout (or pull it from GitHub once it is pushed), then on Habrok, in a checkout of the repository on `/scratch`:
+The run needs **BDR 1.0.19** (the simulator with missing species, models with 70 inputs, `BDR_NN(..., missnumspec)`, and, since 1.0.19, summary numbers that take seconds instead of days for the rare networks with hundreds of thousands of hybridizations; with 1.0.18, species task 364 of the production run could not finish). Apply the patch of 1.0.18 to your checkout (or pull it from GitHub once it is pushed), then on Habrok, in a checkout of the repository on `/scratch`:
 
 ```
 cd /scratch/$USER/BDR_repo            # your checkout, with 1.0.18 in it
@@ -25,7 +25,7 @@ bash check_environment.sh          # the modules (R, PyTorch); every line should
 exit
 ```
 
-* `install_BDR.sh` ends with `OK: the package fits these scripts.` If it says `WRONG`, do not submit anything; the line above it says what is wrong (for example `BDR is older than 1.0.18`). The test simulates two networks whose numbers must be exactly the expected ones: the network of version 3 (34 tips) and the same history with half of the species sampled (19 of 34).
+* `install_BDR.sh` ends with `OK: the package fits these scripts.` If it says `WRONG`, do not submit anything; the line above it says what is wrong (for example `BDR is older than 1.0.19`). The test simulates two networks whose numbers must be exactly the expected ones: the network of version 3 (34 tips) and the same history with half of the species sampled (19 of 34).
 * The library folder is the one of version 3 (`$HOME/R/BDR_lib_R451`); installing 1.0.18 there replaces 1.0.17 or older. The scripts of version 3 (`../current/`) also work with 1.0.18.
 * Start every script with `bash`. The module names are at the top of `config.sh` (`R/4.5.1-gfbf-2025a`, `PyTorch/2.7.1-foss-2024a-CUDA-12.6.0`), as in version 3.
 

@@ -1,16 +1,17 @@
 # Settings shared by all steps of the BDR_NN run VERSION 4: networks WITH MISSING SPECIES (sampling fraction from 0.2 to 1; prior_def.R), 70 inputs,
 # 40 million training networks per model (4 times version 3, so that about as many complete networks are in it as in all of version 3: about 29% are
-# simulated with sampling fraction 1).  These scripts need BDR 1.0.18 or later (sampling in the simulator since 1.0.17; models with 70 inputs and
-# BDR_NN(..., missnumspec) since 1.0.18); install_BDR.sh / check_BDR.R test the installed package.
+# simulated with sampling fraction 1).  These scripts need BDR 1.0.19 or later (sampling in the simulator since 1.0.17; models with 70 inputs and
+# BDR_NN(..., missnumspec) since 1.0.18; since 1.0.19 the summary numbers of networks with hundreds of thousands of hybridizations take seconds instead of days);
+# install_BDR.sh / check_BDR.R test the installed package.
 # Edit here, not in the other scripts.  Every script does:  source ./config.sh   (from the folder that holds the scripts).
 #   MODE=trial        tiny sizes, folder trial/   (run this first)
 #   MODE=production   the real run, folder run/   (default)
 
 export R_MODULE=${R_MODULE:-R/4.5.1-gfbf-2025a}                                       # the R module of Habrok; check with `module spider R`
 export PY_MODULE=${PY_MODULE:-PyTorch/2.7.1-foss-2024a-CUDA-12.6.0}                   # the PyTorch module (brings Python and numpy); check with `module spider PyTorch`
-# The R library with BDR: the first of these two folders that holds a BDR of version 1.0.18 or later is used; if none does, install_BDR.sh installs into the first one.
+# The R library with BDR: the first of these two folders that holds a BDR of version 1.0.19 or later is used; if none does, install_BDR.sh installs into the first one.
 # Or set BDR_LIB yourself:  export BDR_LIB=/path/to/library
-MIN_BDR=1.0.18                                                                         # the first version with BDR_NN(..., missnumspec) and models with 70 inputs
+MIN_BDR=1.0.19                                                                         # 1.0.18: BDR_NN(..., missnumspec), models with 70 inputs; 1.0.19: fast summary numbers
 version_ok() { [ -n "$1" ] && [ "$(printf '%s\n%s\n' "$MIN_BDR" "$1" | sort -V | head -n 1)" = "$MIN_BDR" ]; }
 if [ -z "$BDR_LIB" ]; then
   for d in "$HOME/R/BDR_lib_R451" "$HOME/R/BDR_lib"; do

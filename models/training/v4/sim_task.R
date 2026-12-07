@@ -14,7 +14,7 @@
 suppressMessages(library(BDR))
 a <- commandArgs(TRUE); dd <- a[1]; nacc <- as.integer(a[2]); seed0 <- as.integer(a[3]); outfile <- a[4]; nseeds <- if (length(a) > 4) as.numeric(a[5]) else Inf
 source("prior_def.R")                                         # nn_sim.sh runs this from the folder with the scripts
-if (package_version(as.character(utils::packageVersion("BDR"))) < "1.0.17") stop("BDR 1.0.17 or later is needed (the argument sampling_fraction of the simulator)")
+if (package_version(as.character(utils::packageVersion("BDR"))) < "1.0.19") stop("BDR 1.0.19 or later is needed (the argument sampling_fraction of the simulator since 1.0.17; since 1.0.19 the summary numbers of networks with very many hybridizations take seconds instead of days)")
 prior_draw <- function() { x <- exp(stats::rnorm(7, prior_meanlog, prior_sdlog)); names(x) <- prior_par; x }
 fraction_draw <- function() if (stats::runif(1) < P_COMPLETE) 1 else stats::runif(1, F_MIN, 1)
 pars_of <- function(p) { x <- c(p[1:4], p[5] / p[7], p[6] / p[7], p[7]); names(x) <- NULL; x }

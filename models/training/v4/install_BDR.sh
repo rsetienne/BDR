@@ -6,7 +6,7 @@
 #     bash install_BDR.sh /path/to/BDR_x.y.z.tar.gz     # or BDR from a tarball
 #     bash install_BDR.sh /path/to/BDR-folder           # or from a folder that has DESCRIPTION (it is built first, like a tarball, without the vignette)
 # With no argument it looks, in this order, at the variable BDR_SRC, at the repository root three folders up (it must have a DESCRIPTION with "Package: BDR"), and at a file
-# BDR_*.tar.gz in this folder.  Version 4 needs BDR 1.0.18 or later: check_BDR.R tests that the package gives the numbers that the run needs.
+# BDR_*.tar.gz in this folder.  Version 4 needs BDR 1.0.19 or later: check_BDR.R tests that the package gives the numbers that the run needs.
 # It uses the R_MODULE and BDR_LIB of config.sh (R/4.5.1-gfbf-2025a and $HOME/R/BDR_lib_R451 unless you changed them).  Use a library folder that is new for this R version:
 # packages compiled under an older R may not load under a newer one.  If BDR is already installed there, running it again just reinstalls BDR.
 set -e

@@ -1,4 +1,4 @@
-# Tests that the installed BDR can be used by the scripts of this folder (VERSION 4: needs BDR 1.0.18 or later).  It changes nothing.   Rscript check_BDR.R
+# Tests that the installed BDR can be used by the scripts of this folder (VERSION 4: needs BDR 1.0.19 or later).  It changes nothing.   Rscript check_BDR.R
 # Prints the version, whether the functions that the scripts call exist, and two small simulations whose results must be the expected ones: the complete network of the run
 # that made the published models (the same 34 tips and the same 69 numbers) and the same history observed with sampling fraction 0.5 (19 of the 34 species sampled).
 # The simulation and the summary numbers are not allowed to change between BDR versions, or the networks of a run could no longer be regenerated.
@@ -6,11 +6,11 @@
 .libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths()))
 suppressMessages(library(BDR))
 bad <- character(0); say <- function(...) cat(..., "\n", sep = "")
-v <- as.character(packageVersion("BDR")); say("BDR ", v, "   (needs 1.0.18 or later)")
-if (package_version(v) < "1.0.18") bad <- c(bad, "BDR is older than 1.0.18 (version 4 needs the sampling in the simulator and models with 70 inputs)")
+v <- as.character(packageVersion("BDR")); say("BDR ", v, "   (needs 1.0.19 or later)")
+if (package_version(v) < "1.0.19") bad <- c(bad, "BDR is older than 1.0.19 (version 4 needs the sampling in the simulator, models with 70 inputs, and the fast summary numbers of 1.0.19)")
 ns <- asNamespace("BDR")
 fun <- c("BDR_nn_read_member", "BDR_nn_logp", "BDR_nn_feature_names", "BDR_sim_tes", "BDR_nn_features", "BDR_nn_lognormal_prior", "BDR_nn_build_model", "BDR_nn_par_names", "BDR_nn_posterior",
-         "BDR_nn_outside_range", "BDR_nn_n_inputs", "BDR_NN")
+         "BDR_nn_outside_range", "BDR_nn_n_inputs", "BDR_NN", "BDR_nn_tips_below")
 miss <- fun[!vapply(fun, exists, NA, envir = ns, inherits = FALSE)]
 say("functions that the scripts call: ", length(fun) - length(miss), " of ", length(fun), " found", if (length(miss)) paste0("   MISSING: ", paste(miss, collapse = ", ")) else "")
 if (length(miss)) bad <- c(bad, paste("missing functions:", paste(miss, collapse = ", ")))

@@ -35,7 +35,11 @@ BDR_nn_feature_names <- function() {
 #' @param age Crown age used to rescale the branch lengths. Default: the age of the network.
 #' @return A named numeric vector of length 69 without missing values. See the comments at the top of the source file for the groups.
 #' @export BDR_nn_features
-BDR_nn_features <- function(net, age = net$age) {
+BDR_nn_features <- function(net, age = net$age) BDR_nn_features_core(net, age, BDR_nn_bfs_limit)
+
+# the work of BDR_nn_features(); bfs_limit (since 1.0.19) only chooses the method for the fraction of the tips below the hybridization nodes (both methods give the
+# same numbers), so that the tests can compare the two methods on the same network
+BDR_nn_features_core <- function(net, age, bfs_limit) {
   nd <- net$nodes; ed <- net$edges
   n <- nrow(nd); id <- match(ed$from, nd$id); to <- match(ed$to, nd$id)
   a <- nd$age / age; len <- ed$length / age                     # crown age = 1
@@ -54,14 +58,22 @@ BDR_nn_features <- function(net, age = net$age) {
   term <- len[to %in% which(is_tip)]
   inter <- len[type[to] == "subdivision" & len > 0]
   hp <- len[is_hyb[to]]; hp <- hp[hp > 0]
-  # fraction of the tips below each hybridization node (breadth-first search down the network)
+  # fraction of the tips below each hybridization node (every tip counted once, also if it can be reached along several paths).  A breadth-first search down the
+  # network from every hybridization node costs (hybridization nodes) x (nodes); since 1.0.19 a network for which that product is above BDR_nn_bfs_limit is done
+  # with BDR_nn_tips_below() (bit sets built from the children upwards, one pass), which gives exactly the same numbers.  (A simulated network with 505,518
+  # hybridizations and 1 million nodes, from the far tail of the prior, took days with the search and takes about 10 seconds with the bit sets.)
   ch <- numeric(0)
   if (any(is_hyb)) {
-    kids <- split(to, factor(id, levels = seq_len(n)))
-    for (v in which(is_hyb)) {
-      seen <- logical(n); seen[v] <- TRUE; fr <- v
-      while (length(fr)) { nx <- unlist(kids[fr], use.names = FALSE); nx <- nx[!seen[nx]]; nx <- unique(nx); seen[nx] <- TRUE; fr <- nx }
-      ch <- c(ch, sum(seen & is_tip) / S)
+    hv <- which(is_hyb)
+    if (as.numeric(length(hv)) * n > bfs_limit) {
+      ch <- BDR_nn_tips_below(id, to, n, is_tip, hv) / S
+    } else {
+      kids <- split(to, factor(id, levels = seq_len(n)))
+      for (v in hv) {
+        seen <- logical(n); seen[v] <- TRUE; fr <- v
+        while (length(fr)) { nx <- unlist(kids[fr], use.names = FALSE); nx <- nx[!seen[nx]]; nx <- unique(nx); seen[nx] <- TRUE; fr <- nx }
+        ch <- c(ch, sum(seen & is_tip) / S)
+      }
     }
   }
   pl <- c(0.1, 0.25, 0.5, 0.75, 0.9)
@@ -76,4 +88,44 @@ BDR_nn_features <- function(net, age = net$age) {
          mn(ch), if (length(ch)) max(ch) else 0, if (length(ch)) min(1, sum(ch)) else 0)
   names(f) <- BDR_nn_feature_names()
   f
+}
+
+# Since 1.0.19: the limit above which BDR_nn_features() uses BDR_nn_tips_below() (hybridization nodes x nodes; both methods give the same numbers)
+BDR_nn_bfs_limit <- 2e7
+
+# Number of tips below every node in `targets` of a network (a directed acyclic graph), counting every tip once even if it can be reached along several paths.
+# from, to: the edges as node numbers 1..n; is_tip: logical of length n.  The set of tips below a node is kept as a bit set (31 tips per integer; the 32nd bit is
+# not used, because an integer with only that bit set is NA in R) and built from the children upwards in one pass over the nodes, children before parents.
+# The work grows with (number of nodes) x (number of tips / 31), not with (number of target nodes) x (number of nodes) as a search from every target node does.
+BDR_nn_tips_below <- function(from, to, n, is_tip, targets) {
+  tips <- which(is_tip); S <- length(tips); W <- max(1L, (S + 30L) %/% 31L)
+  # only the nodes that can be reached from a target need a bit set: a search down from all targets at once
+  kids <- split(to, factor(from, levels = seq_len(n)))
+  need <- logical(n); need[targets] <- TRUE; fr <- unique(targets)
+  while (length(fr)) { nx <- unlist(kids[fr], use.names = FALSE); nx <- unique(nx[!need[nx]]); need[nx] <- TRUE; fr <- nx }
+  nodes <- which(need)
+  # an order with every child before its parents (among the needed nodes): repeatedly take the nodes whose children have all been placed
+  sel <- need[from] & need[to]; f2 <- from[sel]; t2 <- to[sel]
+  nkid <- tabulate(f2, n); pars <- split(f2, factor(t2, levels = seq_len(n)))
+  ord <- integer(length(nodes)); k <- 0L; ready <- nodes[nkid[nodes] == 0L]
+  while (length(ready)) {
+    ord[k + seq_along(ready)] <- ready; k <- k + length(ready)
+    p <- unlist(pars[ready], use.names = FALSE)
+    if (!length(p)) break
+    cnt <- table(p); pi <- as.integer(names(cnt)); nkid[pi] <- nkid[pi] - as.integer(cnt)
+    ready <- unique(pi[nkid[pi] == 0L])
+  }
+  if (k != length(nodes)) stop("the network has a cycle")
+  # bit sets, children first
+  B <- matrix(0L, W, n); ti <- match(seq_len(n), tips)
+  for (v in ord) {
+    x <- integer(W)
+    if (!is.na(ti[v])) { j <- ti[v] - 1L; w <- j %/% 31L + 1L; x[w] <- bitwShiftL(1L, j %% 31L) }
+    for (c in kids[[v]]) x <- bitwOr(x, B[, c])
+    B[, v] <- x
+  }
+  # count the bits of the targets: popcount of the two 16-bit halves from a table
+  tab <- integer(65536L); s <- 0:65535; for (b in 0:15) tab <- tab + bitwAnd(bitwShiftR(s, b), 1L)
+  X <- B[, targets, drop = FALSE]
+  colSums(matrix(tab[bitwAnd(X, 65535L) + 1L] + tab[bitwShiftR(X, 16L) + 1L], nrow = W))
 }
