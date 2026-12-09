@@ -159,10 +159,17 @@ test_that("BDR_nn_download_model (the exported function): the version is checked
   expect_error(BDR_nn_download_model("species", version = 3, dest = new_dir()), "character string")
   expect_error(BDR_nn_download_model("neither"), "should be one of")
   # a file with the right name but the wrong content (not the model of the package): refused by the checksum of the package, nothing saved
-  reg <- BDR_nn_models(); reg <- reg[reg$dd_type == "population", ][1, ]
-  src <- new_dir("bdr_src_"); writeLines("not the model", file.path(src, reg$file)); dest <- file.path(new_dir(), "never_made")
+  # (the default is the newest version of the list; since 1.0.20 that is v4, and v3 is fetched only when asked for)
+  reg <- BDR_nn_models(); reg <- reg[reg$dd_type == "population", ]; newest <- reg[which.max(BDR_nn_version_number(reg$version)), ]
+  src <- new_dir("bdr_src_"); for (f in reg$file) writeLines("not the model", file.path(src, f)); dest <- file.path(new_dir(), "never_made")
   expect_error(BDR_nn_download_model("population", dest = dest, base_url = src, quiet = TRUE), "checksum differs")
+  for (v in reg$version) expect_error(BDR_nn_download_model("population", version = v, dest = dest, base_url = src, quiet = TRUE), "checksum differs")
   expect_false(dir.exists(dest))
+  e_new <- tryCatch(BDR_nn_download_model("population", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
+  expect_match(e_new, newest$file, fixed = TRUE)
+  expect_true("v4" %in% BDR_nn_models()$version); expect_identical(newest$version, "v4")
+  e_v3 <- tryCatch(BDR_nn_download_model("population", version = "v3", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
+  expect_match(e_v3, "BDR_NN_population_v3.rds", fixed = TRUE); expect_false(grepl("_v4.rds", e_v3, fixed = TRUE)); expect_false(dir.exists(dest))
   # a folder that does not hold the file: a message that gives the address and says what to do
   err <- tryCatch(BDR_nn_download_model("species", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
   expect_match(err, "could not be downloaded"); expect_match(err, "model =", fixed = TRUE); expect_false(dir.exists(dest))

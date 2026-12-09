@@ -38,6 +38,12 @@
 #' it only marks that the introgression happened at that age on both lineages. A branch of length zero can end only
 #' in an introgression node, and both branches into an introgression node must have length zero.
 #'
+#' A branch into a hybridization node keeps its length however short it is, and so does a branch from an internal node to a tip. Within
+#' \code{tol}, only three things are adjusted: the two paths from the root to a reticulation node may differ in length (the node is then
+#' placed at the end of the first path, or of the longer path if a branch into a hybridization node would otherwise lose half or more of its length),
+#' a tip may lie off the present (it is moved to the present), and the two branches into an introgression node, which must be zero, may
+#' come out slightly positive (their attachment nodes are given the age of the introgression).
+#'
 #' The outermost pair of parentheses is the root. If the root has a branch length larger than zero,
 #' the network gets a stem: a root with one child. Lines that start with \code{#} are comments and
 #' are skipped. Names of tips cannot contain the characters \code{( ) , : ;} and \code{#}, and
@@ -190,11 +196,18 @@ BDR_newick2net <- function(text, age = NULL, tol = 1e-6) {
     for (w in et[ef == v]) { rem[w] <- rem[w] - 1L; if (rem[w] == 0L) queue <- c(queue, w) }
   }
   if (length(ord) != n) stop("The network contains a cycle or a node that cannot be reached from the root")
+  # A reticulation node is reached along two paths, whose lengths may differ a little (within tol) when the branch lengths are written with a
+  # limited number of digits.  The node is placed at the end of the first path.  Since 1.0.20, for a hybridization node, if that would make a branch
+  # into it that is written with a positive length less than half as long (a very short branch and a path difference of the same size), the node is
+  # placed at the end of the longer path instead, so that no branch into it becomes shorter than it is written (and none becomes zero or negative).
   dist <- rep(NA_real_, n); dist[root] <- 0; mismatch <- 0
   for (v in ord[-1]) {
-    cand <- dist[ef[et == v]] + el[et == v]
+    ie <- which(et == v); cand <- dist[ef[ie]] + el[ie]
     dist[v] <- cand[1]
-    if (length(cand) > 1) mismatch <- max(mismatch, abs(cand[1] - cand[2]))
+    if (length(cand) > 1) {
+      mismatch <- max(mismatch, abs(cand[1] - cand[2]))
+      if (kind[v] == "hybridization" && any(el[ie] > 0 & dist[v] - dist[ef[ie]] < el[ie] / 2)) dist[v] <- max(cand)
+    }
   }
   rootage <- max(dist)
   if (!is.null(age)) {
@@ -209,21 +222,27 @@ BDR_newick2net <- function(text, age = NULL, tol = 1e-6) {
          format(mismatch, digits = 3), " (relative to the root age: ", format(mismatch / rootage, digits = 3), ")")
   }
   nage <- rootage - dist
-  nage[abs(nage) <= tol * rootage] <- 0
-  # A branch of length zero joins a lineage that continues to a reticulation node: both ends have the same
+  indeg <- tabulate(et, nbins = n); outdeg <- tabulate(ef, nbins = n)
+  # a tip within tol of the present is at the present.  Since 1.0.20 this is done for tips only: an internal node that is younger than tol * rootage
+  # keeps its age, so that its short branches to the tips keep their length (before, such a node was moved to the present and its branches became zero)
+  leaf <- outdeg == 0 & indeg == 1
+  nage[leaf & abs(nage) <= tol * rootage] <- 0
+  # A branch of length zero joins a lineage that continues to an INTROGRESSION node: both ends have the same
   # age.  Branch lengths that are written with a limited number of digits can leave a tiny difference in the ages
   # of the two ends (a tiny positive branch length would turn an attachment into a lineage of positive length), so the age of
-  # the attachment node is set equal to the age of the reticulation node.
-  zero_e <- which(el <= tol * rootage & tabulate(et, nbins = n)[et] >= 2)
+  # the attachment node is set equal to the age of the introgression node.  Since 1.0.20 this is done only for branches into an introgression
+  # node: a branch into a HYBRIDIZATION node is a lineage of positive length, however short, and keeps its length (before, a branch shorter than
+  # tol * rootage into a hybridization node was set to zero, and the network was then rejected by BDR_network_check()).
+  isintro <- indeg >= 2 & outdeg == 0
+  zero_e <- which(el <= tol * rootage & isintro[et])
   nage[ef[zero_e]] <- nage[et[zero_e]]
 
   # ---- the network: nodes in topological order (root first), node types, and BDR_make_net ----
   newpos <- integer(n); newpos[ord] <- seq_len(n)
-  indeg <- tabulate(et, nbins = n); outdeg <- tabulate(ef, nbins = n)
   type <- rep("subdivision", n)
   type[outdeg == 0] <- ifelse(nage[outdeg == 0] == 0, "tip", "extinct")
   type[indeg >= 2] <- ifelse(outdeg[indeg >= 2] == 0, "introgression", "hybridization")
-  zero_in <- ef[el <= tol * rootage & indeg[et] >= 2]            # nodes with a branch of length zero to an introgression node
+  zero_in <- ef[zero_e]                                            # nodes with a branch of length zero to an introgression node
   type[zero_in] <- "attachment"
   type[root] <- "root"
   nodes <- data.frame(id = seq_len(n), age = nage[ord], type = type[ord],

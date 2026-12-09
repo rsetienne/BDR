@@ -18,11 +18,12 @@
 # `ref` is the branch of the repository under which the file is looked for first (no tag is used); if it is not found there, the branches in BDR_nn_models_fallback_refs
 # are tried (the development branch has the models before they are merged into the main one).  Whatever branch it comes from, a file is kept only if its md5 agrees
 # with the one in this list, so a branch that moves cannot give a wrong file.
+# Version 3 (69 inputs): complete networks only.  Version 4 (since 1.0.20; 70 inputs): also networks with missing species (BDR_NN(..., missnumspec)).
 BDR_nn_models <- function() {
-  data.frame(dd_type = c("species", "population"), version = "v3", ref = "master",
-             file = c("BDR_NN_species_v3.rds", "BDR_NN_population_v3.rds"),
-             md5 = c("372d44d948f6805a438e8a3ed04da237", "e10a08da13f19d72a343783f147a8c29"),
-             size = c(5336548, 5337284), stringsAsFactors = FALSE)
+  data.frame(dd_type = c("species", "population", "species", "population"), version = c("v3", "v3", "v4", "v4"), ref = "master",
+             file = c("BDR_NN_species_v3.rds", "BDR_NN_population_v3.rds", "BDR_NN_species_v4.rds", "BDR_NN_population_v4.rds"),
+             md5 = c("372d44d948f6805a438e8a3ed04da237", "e10a08da13f19d72a343783f147a8c29", "28fca524abfc993f928e8989ee8619b6", "0396f42921fa54d45f340808bad8cc05"),
+             size = c(5336548, 5337284, 5357544, 5357992), stringsAsFactors = FALSE)
 }
 BDR_nn_models_fallback_refs <- "develop"
 BDR_nn_models_base_url <- function(ref) paste0("https://raw.githubusercontent.com/rsetienne/BDR/", ref, "/models/")
@@ -65,7 +66,9 @@ BDR_nn_no_model_message <- function(dd_type, dir = BDR_nn_model_dir()) {
 #' the checksum that is stored in the package.
 #'
 #' @param dd_type \code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_NN}}.
-#' @param version The version of the trained model, such as \code{"v3"}. Default: the newest that this version of the package knows.
+#' @param version The version of the trained model, such as \code{"v4"} or \code{"v3"}. Default: the newest that this version of the package knows
+#'   (\code{"v4"} since BDR 1.0.20: trained also on networks with missing species, for \code{BDR_NN(..., missnumspec)}; \code{"v3"} is for complete
+#'   networks only).
 #' @param dest The folder in which the file is saved (it is made if it does not exist). Default: the folder of the option \code{BDR.model_dir}
 #'   if it is set; otherwise the user data folder of R, \code{tools::R_user_dir("BDR", "data")}, but only in an interactive session and after you have
 #'   answered yes to a question. In a non-interactive session without \code{dest} and without the option the function stops. The user data folder is kept small:

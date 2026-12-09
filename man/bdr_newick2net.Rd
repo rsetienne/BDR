@@ -52,6 +52,12 @@ example \code{((A:2,(i1:0)#LGT1:0):3,(B:2,#LGT1:0):3);}. The branch of length ze
 it only marks that the introgression happened at that age on both lineages. A branch of length zero can end only
 in an introgression node, and both branches into an introgression node must have length zero.
 
+A branch into a hybridization node keeps its length however short it is, and so does a branch from an internal node to a tip. Within
+\code{tol}, only three things are adjusted: the two paths from the root to a reticulation node may differ in length (the node is then
+placed at the end of the first path, or of the longer path if a branch into a hybridization node would otherwise lose half or more of its length),
+a tip may lie off the present (it is moved to the present), and the two branches into an introgression node, which must be zero, may
+come out slightly positive (their attachment nodes are given the age of the introgression).
+
 The outermost pair of parentheses is the root. If the root has a branch length larger than zero,
 the network gets a stem: a root with one child. Lines that start with \code{#} are comments and
 are skipped. Names of tips cannot contain the characters \code{( ) , : ;} and \code{#}, and

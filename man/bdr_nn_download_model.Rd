@@ -9,7 +9,9 @@ BDR_nn_download_model(dd_type = c("species", "population"), version = NULL, dest
 \arguments{
 \item{dd_type}{\code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_NN}}.}
 
-\item{version}{The version of the trained model, such as \code{"v3"}. Default: the newest that this version of the package knows.}
+\item{version}{The version of the trained model, such as \code{"v4"} or \code{"v3"}. Default: the newest that this version of the package knows
+(\code{"v4"} since BDR 1.0.20: trained also on networks with missing species, for \code{BDR_NN(..., missnumspec)}; \code{"v3"} is for complete
+networks only).}
 
 \item{dest}{The folder in which the file is saved (it is made if it does not exist). Default: the folder of the option \code{BDR.model_dir}
 if it is set; otherwise the user data folder of R, \code{tools::R_user_dir("BDR", "data")}, but only in an interactive session and after you have

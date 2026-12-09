@@ -15,6 +15,10 @@ The function asks where to save the file (or use `dest =` or `options(BDR.model_
 |---|---|---|---|
 | `BDR_NN_species_v3.rds` | `dd_type = "species"` | 5,336,548 | `372d44d948f6805a438e8a3ed04da237` |
 | `BDR_NN_population_v3.rds` | `dd_type = "population"` | 5,337,284 | `e10a08da13f19d72a343783f147a8c29` |
+| `BDR_NN_species_v4.rds` | `dd_type = "species"` | 5,357,544 | `28fca524abfc993f928e8989ee8619b6` |
+| `BDR_NN_population_v4.rds` | `dd_type = "population"` | 5,357,992 | `0396f42921fa54d45f340808bad8cc05` |
+
+`BDR_nn_download_model()` fetches the newest version (version 4) unless you ask for another one, for example `BDR_nn_download_model("species", version = "v3")`.
 
 `MD5SUMS` holds the same checksums; check a file by hand with `md5sum -c MD5SUMS` (Linux, macOS) or `tools::md5sum()` in R. **Do not change or recompress these files**: the package accepts a file only if its checksum is the stored one.
 
@@ -26,9 +30,12 @@ The function asks where to save the file (or use `dest =` or `options(BDR.model_
 * A report on the training and on how well the models recover known parameters is in the project documentation (`BDR_NN_lognormal_v3_results_README.md`).
 * The scripts that made them (simulation, merging, training of the 5 members, building of the model file, validation), with the settings, the random seeds and the commands to run them again on a Slurm cluster, are in the folder `training/`. Start with `training/README.md`.
 
-## Version 4 (models for networks with missing species): not here yet
+## What the version 4 models are (since BDR 1.0.20)
 
-Since BDR 1.0.18, `BDR_NN()` has the argument `missnumspec` (the number of extant species that are not in the network). It needs a model with 70 inputs, trained on networks with missing species; the version 3 models above were trained on complete networks only and stop with an error when `missnumspec` is above 0. The scripts for the version 4 models are in `training/v4/` (start with `training/v4/README_HABROK.md`). When that run is done and checked, its two files will be added here as `BDR_NN_species_v4.rds` and `BDR_NN_population_v4.rds` (steps below); a version 4 model also works for complete networks.
+* **For networks with missing species, and for complete ones.** Every extant species of a training network was in it with a probability f (f = 1 for a quarter of the draws, otherwise uniform between 0.2 and 1). The model has a 70th input, log(all extant species / species in the network); `BDR_NN(net, dd_type, missnumspec = <number of missing species>)` gives it. With `missnumspec = 0` (the default) the network is complete. The species in the network must be a random sample of the extant species.
+* Trained on 40 million simulated networks per model (8 to 1,000 tips in the network), using BDR 1.0.18 and 1.0.19 (the same networks; 1.0.19 only makes the summary numbers faster for networks with very many hybridizations); an ensemble of 5 networks per model, 60 passes over the data; made on 2026-12-07 and 2026-12-08 on Habrok. Prior of the 7 parameters: the lognormal prior of version 3.
+* **Checked on 100,000 held-out networks per model**: the 90% intervals of all seven parameters contain the true value in 0.896 to 0.910 of the networks in every class of sampling fraction from 0.2 to 1 (0.89 to 0.93 below 0.2, where there are few networks), and the posterior median of K is nearly unbiased (on average 0.02 to 0.04 too low in log10). On the same networks the version 3 models, which ignore missing species, underestimate K by about the sampling fraction (90% coverage of K 0.38 to 0.63 when species are missing). On the complete networks version 4 is as good as version 3 for the species model (the mean loss differs by +0.0003, standard error 0.0016) and very slightly worse for the population model (+0.022, standard error 0.002; the coverage and the error of K are the same as with version 3). Member 4 of the population model became unstable after pass 33 and kept the weights of that pass; it is kept in the ensemble (without it the ensemble would be 0.004 better). An independent check with the package itself (BDR 1.0.20, 3,500 new networks of both models, 2,359 of them with missing species) gave a coverage of the 90% interval of K of 0.900 and of the other six parameters 0.895 to 0.915.
+* A report on the run is in the project documentation (`BDR_NN_v4_results_README.md`). The scripts that made the models are in `training/v4/` (start with `training/v4/README_HABROK.md`).
 
 ## Adding a new version of a model
 
