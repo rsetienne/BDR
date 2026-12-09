@@ -7,16 +7,17 @@
 \method{plot}{bdrsim}(x, which = c("both", "tes", "tas"), ...)
 }
 \arguments{
-\item{x}{A \code{bdrsim} object from \code{\link{bdr_sim}}.}
+\item{x}{A \code{bdrsim} object from \code{\link{BDR_sim}}.}
 
 \item{which}{\code{"both"} (default), \code{"tes"} (extant species only) or
-\code{"tas"} (all species, extinct ones marked with a cross).}
+\code{"tas"} (all species; an extinction is marked with a cross, see the section on crosses and labels of
+\code{\link{plot.bdrnet}}).}
 
 \item{...}{Passed on to \code{\link{plot.bdrnet}}.}
 }
 \description{
-Plots the network of the extant species (\code{tes}) and of all species
-including extinct ones (\code{tas}) side by side.
+Plots the network of all species including extinct ones (\code{tas}, left) and
+the network of the extant species (\code{tes}, right) side by side.
 }
 \author{
 Rampal S. Etienne & Bart Haegeman

@@ -9,3 +9,6 @@ src/*.dll
 .httr-oauth
 .DS_Store
 .quarto
+# products of building the vignette (R CMD build makes them anew; the source is the .Rmd)
+vignettes/*.html
+vignettes/*.R

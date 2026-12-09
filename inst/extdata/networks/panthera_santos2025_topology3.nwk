@@ -1,0 +1,8 @@
+# Extended Newick, extant species only (tes), BDR convention (version 1.0.0). #H = hybridization (creates a species),
+# #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
+# Network: Panthera, MSci model on topology 3 ((jaguar, leopard), lion) (Fig. 4, right).
+# Source: Santos SHD, Figueiro HV, Flouri T, Ramalho E, Cullen L, Yang Z, Murphy WJ, Eizirik E (2025) Massive Inter-species Introgression Overwhelms Phylogenomic Relationships Among Jaguar, Lion, and Leopard. Systematic Biology 74(4):583-599. https://doi.org/10.1093/sysbio/syaf021
+# Time unit: Ma. Root age: 5.2.
+# Time source: node ages 5.2, 4.98, 3.87 and 3.55 Ma are printed in the figure and the text; the introgression time (0.8 Ma) is read from the figure, about +/-0.1 Ma.
+# Version 1.0.0: the two parents of an introgression are attachment nodes on the two lineages, joined to the introgression node by branches of length zero.
+(((jaguar:3.87,(leopard:0.8,(i1:0)#LGT1:0):3.07):1.11,(lion:0.8,#LGT1:0):4.18):0.22,(tiger:3.55,snow_leopard:3.55):1.65);

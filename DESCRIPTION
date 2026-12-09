@@ -1,32 +1,36 @@
 Package: BDR
 Type: Package
 Title: Birth-Death-Reticulation Model for Phylogenetic Networks
-Version: 0.2.5
+Version: 1.0.20
 Authors@R: c(
     person("Rampal S.", "Etienne", email = "r.s.etienne@rug.nl", role = c("aut", "cre")),
     person("Bart", "Haegeman", role = "aut"))
 Description: Computes the likelihood and the maximum likelihood estimates of the
-    extended birth-death-reticulation model for a given phylogenetic network, and
-    simulates networks under the model. The model tracks species with and without a
-    subpopulation (0-species and 1-species) and has diversity-dependent rates for
-    speciation (lambda), subdivision (lambda_s), extinction (mu), subpopulation
-    extinction (mu_s), hybridization (eta_h; the subpopulations of two 1-species
-    form a new species) and introgression (eta_i; the subpopulations of two
-    1-species exchange genes without creating a species). The likelihood sums
-    over the interpretations of the nodes of the network. It uses the Q-approach
-    of Etienne & Haegeman (2012) and the optimizer of the DDD package.
+    diversity-dependent birth-death-reticulation model for a given phylogenetic network,
+    and simulates networks under the model. A species is a 0-species (one subpopulation)
+    or a 1-species (two subpopulations). A 0-species subdivides into a 1-species at a
+    rate (lambda_s0; it depends on the number of subpopulations, or not, see dd_type), a 1-species either
+    loses a subpopulation (mu_s) or completes the speciation (lambda), in which case the
+    two subpopulations become two species that diverged at the moment of the subdivision
+    (the completion rate and the rate of the hybridization of two 1-species depend on the number of species if dd_type = "species");
+    species go extinct (mu). Two species hybridize (a new species is formed, eta_h) or
+    introgress (genes are exchanged and no species is formed, eta_i), with rates that may
+    depend on the types of the two species. Subdivisions are not seen in a network: the
+    likelihood integrates over the unobserved history by following the types of the
+    lineages in time. It uses the Q-approach of Etienne & Haegeman (2012) and the optimizer
+    of the DDD package.
 License: GPL (>= 3)
+URL: https://github.com/rsetienne/BDR
 Encoding: UTF-8
 Depends: R (>= 3.5.0)
-Imports: Rcpp (>= 1.0.10), deSolve, graphics, Matrix, stats, DDD
+Imports: Rcpp (>= 1.0.10), deSolve, graphics, Matrix, stats, tools, utils, DDD
 LinkingTo: Rcpp (>= 1.0.10), BH (>= 1.81.0-1)
-Suggests: ape, testthat (>= 3.0.0)
+Suggests: ape, knitr, reticulate, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 NeedsCompilation: yes
-Packaged: 2026-10-15 09:56:31 UTC; root
+Config/roxygen2/version: 8.1.0
 Author: Rampal S. Etienne [aut, cre],
   Bart Haegeman [aut]
 Maintainer: Rampal S. Etienne <r.s.etienne@rug.nl>
-Config/roxygen2/version: 8.1.0
-URL: https://github.com/rsetienne/BDR
-BugReports: https://github.com/rsetienne/BDR/issues
+RoxygenNote: 7.3.1

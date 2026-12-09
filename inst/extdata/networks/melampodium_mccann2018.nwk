@@ -1,0 +1,12 @@
+# Extended Newick, extant species only (tes), BDR convention (version 1.0.0). #H = hybridization (creates a species),
+# #LGT = introgression (no species is created): written as (i1:0)#LGT1, the zero-length leaf i1 only marks the event.
+# Network: Melampodium sect. Melampodium, single allopolyploid origin scenario (Fig. 2a).
+# Source: McCann J, Jang T-S, Macas J, Schneeweiss GM, Matzke NJ, Novak P, Stuessy TF, Villasenor JL, Weiss-Schneeweiss H (2018) Dating the Species Network: Allopolyploidy and Repetitive DNA Evolution in American Daisies (Melampodium sect. Melampodium, Asteraceae). Systematic Biology 67(6):1010-1024. https://doi.org/10.1093/sysbio/syy024
+# Time unit: Ma. Root age: 5.1.
+# Time source: text: root 5.1 Ma, tetraploid origin about 0.9 Ma, hexaploid origin 0.584 Ma; figure 2a (read from the figure, about +/-0.05 Ma): AME/LIN split 0.98 Ma, SER/PRG split 0.47 Ma.
+# Version 1.0.0: in this file the parents of the hybridizations continue (zero-length branches into the hybrid nodes, the convention of versions 0.2.9 to 0.3.3).
+# NOTE (version 1.0.0): the zero-length branches (:0) into the hybridization nodes mark parents that continue as species after the
+# hybridization (the convention of versions 0.2.9 to 0.3.3). Version 1.0.0 needs a subdivision time for every such parent
+# (the node where the continuing species separates from the subpopulation that takes part), which the source does not give.
+# BDR_network_check() therefore refuses this file in version 1.0.0; add the subdivision times to use it.
+((GBB:0.9,#H1:0):4.2,((LIN:0.584,((SER:0.47,PRG:0.47):0.114)#H2:0):0.396,(AME:0.9,((STR:0.584,#H2:0):0.316)#H1:0):0.08):4.12);
