@@ -21,9 +21,7 @@ unless you give the number of missing species with \code{missnumspec}.}
 \item{crown_age}{Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 (the first divided by \code{crown_age}); K is not changed.}
 
-\item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{BDR_nn_download_model}} (looked for in the folder
-of the option \code{BDR.model_dir}, or else in the user data folder of R, \code{tools::R_user_dir("BDR", "data")}), or the model of the package (installed in \code{extdata}) if there is one.
-The trained models are not part of the package; see \code{\link{BDR_nn_download_model}}.}
+\item{model}{The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}. With no explicit ID, BDR keeps the GM model as the default. To use NSF, first download it with \code{BDR_nn_download_model("NSF_species")} and then pass \code{model = "NSF_species"}. Models downloaded with \code{BDR_nn_download_model()} are found in the folder of \code{BDR.model_dir} or R's user data folder. The trained models are not part of the installed package.}
 
 \item{n_draws}{Number of posterior draws.}
 
@@ -87,3 +85,5 @@ it underestimates K by about the sampling fraction (with 90\% of the species in 
 The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{BDR_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 }
 \seealso{\code{\link{BDR_nn_download_model}}, \code{\link{BDR_nn_features}}}
+
+

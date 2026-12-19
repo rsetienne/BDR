@@ -1,3 +1,9 @@
+# BDR 1.0.21
+
+## Neural spline flow models
+
+BDR_NN now supports the Gaussian mixture (GM) and Neural Spline Flow (NSF) model families. Download models with the explicit IDs `GM_species`, `GM_population`, `NSF_species`, or `NSF_population`; the old `species` and `population` downloader IDs are removed. Calls to `BDR_NN()` use GM by default; select NSF with the `model` argument. GM model files are renamed to include the `GM` family name without changing their contents or MD5 checksums. NSF artifacts become downloadable after their model files, sizes, and checksums are registered.
+
 # BDR 1.0.20
 
 The trained models of version 4 (for networks with missing species) are now in the repository and are what `BDR_nn_download_model()` fetches by default, and `BDR_newick2net()` no longer shortens short branches into hybridization nodes to zero. Nothing else changes: the simulation, the likelihood and the results of `BDR_NN()` with a given model file are the same as in 1.0.19.

@@ -262,9 +262,8 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #' @param dd_type \code{"species"} or \code{"population"}: the model, as in \code{\link{BDR_loglik}}. A separately trained network exists for each.
 #' @param crown_age Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 #'   (the first divided by \code{crown_age}); K is not changed.
-#' @param model The trained model: a file (.rds) or a model object. Default: the model that you downloaded with \code{\link{BDR_nn_download_model}} (looked for in the folder
-#'   of the option \code{BDR.model_dir}, or else in the user data folder of R, \code{tools::R_user_dir("BDR", "data")}), or the model of the package (installed in \code{extdata}) if there is one.
-#'   The trained models are not part of the package; see \code{\link{BDR_nn_download_model}}.
+#' @param model The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}.
+#'   GM remains the default. To use NSF, first download it with \code{BDR_nn_download_model("NSF_species")} and then pass \code{model = "NSF_species"}.
 #' @param n_draws Number of posterior draws.
 #' @param level Credible level of the intervals (default 0.95).
 #' @param seed Optional seed of the random number generator.

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Submit one Slurm array per model. The output folder is resumable.
+
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
+
+mkdir -p "${OUT_ROOT}/logs"
+CPUS="${CPUS:-4}"
+MEMORY="${MEMORY:-32G}"
+WALLTIME="${WALLTIME:-23:50:00}"
+if [[ "${MODE}" == trial ]]; then MEMORY="${MEMORY_TRIAL:-8G}"; WALLTIME="${WALLTIME_TRIAL:-00:30:00}"; fi
+PARTITION="${PARTITION:-}"
+PARTITION_ARGS=()
+if [[ -n "${PARTITION}" ]]; then PARTITION_ARGS=(--partition="${PARTITION}"); fi
+
+for dd in species population; do
+  job_id=$(sbatch --parsable \
+    --job-name="nsf-${dd}" \
+    --array="0-$((N_MEMBERS - 1))" \
+    --cpus-per-task="${CPUS}" \
+    --mem="${MEMORY}" \
+    --time="${WALLTIME}" \
+    "${PARTITION_ARGS[@]}" \
+    --output="${OUT_ROOT}/logs/%x-%A_%a.out" \
+    "${HERE}/train_member.sh" "${dd}")
+  echo "Submitted NSF_${dd} array: ${job_id}"
+done
+
