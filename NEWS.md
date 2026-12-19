@@ -1,3 +1,7 @@
+# BDR 1.0.23
+
+* **Reduce NSF training memory use.** Standardize the production arrays in place to avoid allocating several extra full-size copies of the 40-million-row inputs.
+
 # BDR 1.0.22
 
 * **Fix NSF Slurm jobs on Habrok.** Array tasks now load their configuration from the shared checkout instead of Slurm's temporary script spool directory. NSF path overrides use NSF_RUN and NSF_OUT_ROOT, avoiding accidental reuse of the v4 workflow's RUN and OUT_ROOT.

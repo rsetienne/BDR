@@ -168,8 +168,15 @@ def main():
     xm = Xtr.mean(axis=0, dtype=np.float64).astype("<f4"); xs = Xtr.std(axis=0, dtype=np.float64).astype("<f4")
     zm = Ztr.mean(axis=0, dtype=np.float64).astype("<f4"); zs = Ztr.std(axis=0, dtype=np.float64).astype("<f4")
     xs[xs < 1e-6] = 1.0; zs[zs < 1e-6] = 1.0
-    Xtr = ((Xtr - xm) / xs).astype("float32"); Ztr = ((Ztr - zm) / zs).astype("float32")
-    Xc = ((Xc - xm) / xs).astype("float32"); Zc = ((Zc - zm) / zs).astype("float32")
+    # Normalize in place to avoid multiple full-size copies of the production arrays.
+    np.subtract(Xtr, xm, out=Xtr)
+    np.divide(Xtr, xs, out=Xtr)
+    np.subtract(Ztr, zm, out=Ztr)
+    np.divide(Ztr, zs, out=Ztr)
+    np.subtract(Xc, xm, out=Xc)
+    np.divide(Xc, xs, out=Xc)
+    np.subtract(Zc, zm, out=Zc)
+    np.divide(Zc, zs, out=Zc)
     os.makedirs(args.out, exist_ok=True)
     for name, arr in (("x_mean.bin", xm), ("x_sd.bin", xs), ("z_mean.bin", zm), ("z_sd.bin", zs)):
         tmp = os.path.join(args.out, name + f".{os.getpid()}.tmp")
