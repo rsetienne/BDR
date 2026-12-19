@@ -3,7 +3,12 @@
 # Usage: sbatch ... train_member.sh species|population
 
 set -euo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
+CONFIG_FILE="${NSF_CONFIG:-${SLURM_SUBMIT_DIR:-$PWD}/models/training/nsf_v1/config.sh}"
+if [[ ! -r "${CONFIG_FILE}" ]]; then
+  echo "Cannot read NSF config: ${CONFIG_FILE}" >&2
+  exit 1
+fi
+source "${CONFIG_FILE}"
 
 DD_TYPE="${1:?pass species or population}"
 case "${DD_TYPE}" in species|population) ;; *) echo "dd_type must be species or population" >&2; exit 2 ;; esac

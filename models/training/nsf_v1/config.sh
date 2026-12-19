@@ -14,11 +14,11 @@ case "${MODE}" in
   production) DEFAULT_RUN="${HERE}/../v4/run" ;;
   trial)      DEFAULT_RUN="${HERE}/../v4/trial" ;;
 esac
-RUN="${RUN:-${DEFAULT_RUN}}"
+RUN="${NSF_RUN:-${DEFAULT_RUN}}"
 
 # The v4 data directories contain X.bin, Z.bin, and dims.txt (40M production
 # rows, or the small trial data). Keep NSF outputs separate from the MDN runs.
-OUT_ROOT="${OUT_ROOT:-${RUN}/models_nsf}"
+OUT_ROOT="${NSF_OUT_ROOT:-${RUN}/models_nsf}"
 N_MEMBERS="${N_MEMBERS:-5}"
 if [[ "${MODE}" == trial ]]; then
   N_MEMBERS="${N_MEMBERS_TRIAL:-1}"

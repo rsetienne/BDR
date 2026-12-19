@@ -4,6 +4,10 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
+# Slurm stages the submitted script in a spool directory, so pass the config path explicitly.
+NSF_CONFIG="${HERE}/config.sh"
+export NSF_CONFIG
+
 mkdir -p "${OUT_ROOT}/logs"
 CPUS="${CPUS:-4}"
 MEMORY="${MEMORY:-32G}"
@@ -20,6 +24,7 @@ for dd in species population; do
     --cpus-per-task="${CPUS}" \
     --mem="${MEMORY}" \
     --time="${WALLTIME}" \
+    --export="ALL,NSF_CONFIG=${NSF_CONFIG}" \
     "${PARTITION_ARGS[@]}" \
     --output="${OUT_ROOT}/logs/%x-%A_%a.out" \
     "${HERE}/train_member.sh" "${dd}")

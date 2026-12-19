@@ -8,16 +8,18 @@ Before using Habrok, make sure your local BDR checkout has the package changes c
 
 ## 1. Update your checkout and install the package on an interactive node
 
+If `/scratch/$USER/BDR_NSF` does not exist yet, clone the NSF branch with `git clone --branch NSF --single-branch https://github.com/rsetienne/BDR.git /scratch/$USER/BDR_NSF`. For an existing checkout, use the commands below to update the NSF branch.
+
 ```bash
-cd /scratch/$USER/BDR_repo
-git switch develop
-git pull --ff-only origin develop
+cd /scratch/$USER/BDR_NSF
+git switch NSF
+git pull --ff-only origin NSF
 cd models/training/v4
 srun --time=01:00:00 --cpus-per-task=2 --mem=4G --pty bash
 bash install_BDR.sh
 bash check_environment.sh
 exit
-cd /scratch/$USER/BDR_repo
+cd /scratch/$USER/BDR_NSF
 ```
 
 `install_BDR.sh` compiles and installs BDR from the checkout into `$HOME/R/BDR_lib_R451`. Check that it ends with `OK`. The default module versions in the NSF config match the v4 scripts: `R/4.5.1-gfbf-2025a` and `PyTorch/2.7.1-foss-2024a-CUDA-12.6.0`.
@@ -38,7 +40,7 @@ models/training/v4/run/data_population/dims.txt
 Check the files and dimensions:
 
 ```bash
-cd /scratch/$USER/BDR_repo
+cd /scratch/$USER/BDR_NSF
 for dd in species population; do
   d="models/training/v4/run/data_${dd}"
   test -s "$d/X.bin" && test -s "$d/Z.bin" && test -s "$d/dims.txt" || {
@@ -107,7 +109,7 @@ After all ten production members finish, run the finalizer on an interactive nod
 
 ```bash
 srun --time=02:00:00 --cpus-per-task=1 --mem=8G --pty bash
-cd /scratch/$USER/BDR_repo
+cd /scratch/$USER/BDR_NSF
 bash models/training/nsf_v1/finalize_nsf.sh
 exit
 ```

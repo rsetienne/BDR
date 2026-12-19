@@ -1,3 +1,7 @@
+# BDR 1.0.22
+
+* **Fix NSF Slurm jobs on Habrok.** Array tasks now load their configuration from the shared checkout instead of Slurm's temporary script spool directory. NSF path overrides use NSF_RUN and NSF_OUT_ROOT, avoiding accidental reuse of the v4 workflow's RUN and OUT_ROOT.
+
 # BDR 1.0.21
 
 ## Neural spline flow models
