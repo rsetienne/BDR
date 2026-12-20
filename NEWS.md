@@ -1,3 +1,7 @@
+# BDR 1.0.24
+
+* Compute NSF training means and standard deviations in bounded row chunks, avoiding the large temporary arrays created by a full-matrix float64 standard deviation calculation.
+
 # BDR 1.0.23
 
 * **Reduce NSF training memory use.** Standardize the production arrays in place to avoid allocating several extra full-size copies of the 40-million-row inputs.

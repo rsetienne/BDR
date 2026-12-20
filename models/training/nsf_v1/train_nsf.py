@@ -121,6 +121,25 @@ def load_rows(mm, a, b):
     return np.asarray(mm[a:b]).copy()
 
 
+def column_stats(arr, chunk_size=250_000):
+    """Compute population means and SDs with bounded temporary memory."""
+    n, p = arr.shape
+    total = np.zeros(p, dtype=np.float64)
+    for start in range(0, n, chunk_size):
+        end = min(start + chunk_size, n)
+        total += arr[start:end].sum(axis=0, dtype=np.float64)
+    mean = total / n
+    sumsq = np.zeros(p, dtype=np.float64)
+    for start in range(0, n, chunk_size):
+        end = min(start + chunk_size, n)
+        delta = arr[start:end].astype(np.float64, copy=True)
+        delta -= mean
+        np.square(delta, out=delta)
+        sumsq += delta.sum(axis=0, dtype=np.float64)
+    sd = np.sqrt(sumsq / n)
+    return mean.astype("<f4"), sd.astype("<f4")
+
+
 def export_member(net, folder, args, nin, dim):
     os.makedirs(folder, exist_ok=True)
     rows = []
@@ -165,8 +184,8 @@ def main():
     Zmm = np.memmap(os.path.join(args.data, "Z.bin"), dtype="<f4", mode="r", shape=(n_all, dim))
     Xtr, Ztr = load_rows(Xmm, 0, args.ntrain), load_rows(Zmm, 0, args.ntrain)
     Xc, Zc = load_rows(Xmm, n_pool, n_all), load_rows(Zmm, n_pool, n_all)
-    xm = Xtr.mean(axis=0, dtype=np.float64).astype("<f4"); xs = Xtr.std(axis=0, dtype=np.float64).astype("<f4")
-    zm = Ztr.mean(axis=0, dtype=np.float64).astype("<f4"); zs = Ztr.std(axis=0, dtype=np.float64).astype("<f4")
+    xm, xs = column_stats(Xtr)
+    zm, zs = column_stats(Ztr)
     xs[xs < 1e-6] = 1.0; zs[zs < 1e-6] = 1.0
     # Normalize in place to avoid multiple full-size copies of the production arrays.
     np.subtract(Xtr, xm, out=Xtr)
