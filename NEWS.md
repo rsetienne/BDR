@@ -1,3 +1,7 @@
+# BDR 1.0.25
+
+* NSF Slurm tasks automatically submit a checkpoint-based continuation when a member reaches the configured training pause. The default 23-hour pause is chained through new Slurm jobs.
+
 # BDR 1.0.24
 
 * Compute NSF training means and standard deviations in bounded row chunks, avoiding the large temporary arrays created by a full-matrix float64 standard deviation calculation.
