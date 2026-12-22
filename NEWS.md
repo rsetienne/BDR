@@ -1,3 +1,7 @@
+# BDR 1.0.28
+
+* Fix NSF posterior sampling when an ensemble member receives a single draw.
+
 # BDR 1.0.27
 
 * Add a resumable NSF/GM posterior calibration validator for held-out v4 networks, reporting interval coverage and rank histograms.

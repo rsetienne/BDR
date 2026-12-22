@@ -55,6 +55,10 @@ BDR_nn_nsf_softmax <- function(x) {
 # and K-1 unconstrained interior derivatives. The two tail derivatives are 1.
 BDR_nn_nsf_spline <- function(x, raw, K, bound, inverse = FALSE) {
   n <- length(x); min_bin <- 1e-3; min_deriv <- 1e-3
+  # Subsetting an array drops dimensions when a member receives one draw.
+  # Restore the row-by-parameter matrix before indexing spline parameters.
+  if (length(raw) != n * (3L * K - 1L)) stop("RQS parameters have unexpected dimensions", call. = FALSE)
+  raw <- matrix(raw, nrow = n, ncol = 3L * K - 1L)
   widths <- min_bin + (2 * bound - K * min_bin) * BDR_nn_nsf_softmax(raw[, seq_len(K), drop = FALSE])
   heights <- min_bin + (2 * bound - K * min_bin) * BDR_nn_nsf_softmax(raw[, K + seq_len(K), drop = FALSE])
   cw <- cbind(rep(-bound, n), -bound + t(apply(widths, 1, cumsum)))
@@ -150,4 +154,5 @@ BDR_nn_build_nsf_model <- function(dir, dd_type, ref, info = list(), file = NULL
   if (!is.null(file)) saveRDS(model, file, compress = "xz")
   model
 }
+
 
