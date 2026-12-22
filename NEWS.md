@@ -1,3 +1,7 @@
+# BDR 1.0.26
+
+* Fix NSF model building when parsing manifests with two-field metadata rows and three-field layer rows.
+
 # BDR 1.0.25
 
 * NSF Slurm tasks automatically submit a checkpoint-based continuation when a member reaches the configured training pause. The default 23-hour pause is chained through new Slurm jobs.

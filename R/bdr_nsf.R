@@ -3,7 +3,11 @@
 # posterior sampling and density evaluation in base R at package run time.
 
 BDR_nn_read_nsf_member <- function(dir) {
-  man <- utils::read.table(file.path(dir, "manifest.txt"), stringsAsFactors = FALSE, fill = TRUE)
+  # Metadata rows have two fields and layer rows have three. Specify all three
+  # columns because read.table infers the width from the first lines by default.
+  man <- utils::read.table(file.path(dir, "manifest.txt"),
+                           col.names = c("V1", "V2", "V3"), row.names = NULL,
+                           stringsAsFactors = FALSE, fill = TRUE)
   meta <- function(nm) {
     i <- match(nm, man$V1)
     if (is.na(i)) stop("missing ", nm, " in NSF manifest", call. = FALSE)
