@@ -1,3 +1,7 @@
+# BDR 1.0.27
+
+* Add a resumable NSF/GM posterior calibration validator for held-out v4 networks, reporting interval coverage and rank histograms.
+
 # BDR 1.0.26
 
 * Fix NSF model building when parsing manifests with two-field metadata rows and three-field layer rows.
@@ -652,3 +656,4 @@ From now on, updates change the third digit (1.0.1, 1.0.2, ...) until announced 
 
 ## Tests
 * testthat tests compare the likelihood with DDD, with exact densities and with simulations.
+
