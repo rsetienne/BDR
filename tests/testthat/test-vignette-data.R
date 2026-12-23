@@ -13,6 +13,10 @@ test_that("the stored results of the vignette are complete and consistent", {
   expect_equal(sum(big$nodes$type == "tip"), r$example_large$tips)
   expect_s3_class(r$nn_small, "bdr_nn")
   expect_s3_class(r$nn_large, "bdr_nn")
+  # since 1.0.31 the neural network results are those of the default model, NSF version 2 (inst/extdata/BDR_vignette_refresh_nn.R)
+  expect_identical(c(r$nn_small$model_family, r$nn_large$model_family, r$population$nn$model_family), rep("NSF", 3))
+  expect_identical(r$info$nn$model_files, c("BDR_NN_NSF_species_v2.rds", "BDR_NN_NSF_population_v2.rds"))
+  expect_equal(length(unique(r$calibration$id)), 60L); expect_true(all(r$calibration$tips >= 8 & r$calibration$tips <= 300))
   expect_equal(nrow(r$ml$fit), 1L)
   expect_equal(r$ml$fit$conv, 0)
   # the log-likelihood at the true parameters, for the smallest nmax of the table (fast), is the stored one

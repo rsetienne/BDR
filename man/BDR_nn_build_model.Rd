@@ -9,5 +9,7 @@ BDR_nn_build_model(dir, dd_type, ref, info = list(), file = NULL, prior = NULL)
 \description{
 Not needed by users of \code{BDR_NN}. \code{dir} holds the standardization files and the member directories written by \code{train_mdn.py};
 \code{ref} is the matrix (n x 69) of the (raw) features of the training networks, used for the warnings about networks outside the training range.
+For a model trained with missing species (since 1.0.18) \code{ref} has 70 columns: the 69 numbers and \code{log((S + missnumspec) / S)}; the model file then also
+stores the smallest sampling fraction and the largest number of extant species of the reference networks (element \code{sampling}).
 }
 \keyword{internal}
