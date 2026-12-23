@@ -26,38 +26,58 @@ BDR_nn_find_named_model <- function(model_id, dir = BDR_nn_model_dir()) {
   ""
 }
 
-# Implicit BDR_NN() calls use GM only. NSF must be requested with an explicit ID.
+# The model that BDR_NN() uses when 'model' is not given (since 1.0.31): the newest NSF model of dd_type in the model folder; if there is none, the newest GM
+# model (also under the names of BDR 1.0.20 and earlier); then a model installed with the package (none at present). Up to 1.0.30 only GM was used.
 BDR_nn_find_model <- function(dd_type, dir = BDR_nn_model_dir()) {
   if (!dd_type %in% c("species", "population")) return("")
-  pat <- paste0("^BDR_NN_(GM_)?", dd_type, "_v([0-9]+)\\.rds$")      # BDR_NN_GM_species_v4.rds, or the old name BDR_NN_species_v4.rds
-  files <- if (!is.null(dir) && dir.exists(dir)) list.files(dir, pattern = pat) else character()
-  if (length(files)) {
-    v <- as.integer(sub(pat, "\\2", files)); gm <- grepl("^BDR_NN_GM_", files)
-    newest <- files[order(-v, !gm)[1]]                                 # the newest version; of two names of the same version, the GM name
-    return(file.path(dir, newest))
+  if (!is.null(dir) && dir.exists(dir)) {
+    pat_nsf <- paste0("^BDR_NN_NSF_", dd_type, "_v([0-9]+)\\.rds$")
+    files <- list.files(dir, pattern = pat_nsf)
+    if (length(files)) return(file.path(dir, files[which.max(as.integer(sub(pat_nsf, "\\1", files)))]))
+    pat <- paste0("^BDR_NN_(GM_)?", dd_type, "_v([0-9]+)\\.rds$")      # BDR_NN_GM_species_v4.rds, or the old name BDR_NN_species_v4.rds
+    files <- list.files(dir, pattern = pat)
+    if (length(files)) {
+      v <- as.integer(sub(pat, "\\2", files)); gm <- grepl("^BDR_NN_GM_", files)
+      return(file.path(dir, files[order(-v, !gm)[1]]))                 # the newest version; of two names of the same version, the GM name
+    }
   }
   reg <- BDR_nn_models()
-  reg <- reg[reg$model_id == paste0("GM_", dd_type), , drop = FALSE]
-  reg <- reg[order(BDR_nn_version_number(reg$version), decreasing = TRUE), , drop = FALSE]
-  for (i in seq_len(nrow(reg))) {
-    f <- system.file("extdata", reg$file[[i]], package = "BDR")
-    if (nzchar(f)) return(f)
+  for (fam in c("NSF_", "GM_")) {
+    r <- reg[reg$model_id == paste0(fam, dd_type), , drop = FALSE]
+    r <- r[order(BDR_nn_version_number(r$version), decreasing = TRUE), , drop = FALSE]
+    for (i in seq_len(nrow(r))) {
+      f <- system.file("extdata", r$file[[i]], package = "BDR")
+      if (nzchar(f)) return(f)
+    }
   }
   ""
 }
 
 BDR_nn_no_model_message <- function(dd_type, dir = BDR_nn_model_dir()) {
-  paste0("No trained GM model for dd_type = '", dd_type, "' was found",
+  paste0("No trained model for dd_type = '", dd_type, "' was found",
          if (!is.null(dir)) paste0(" (folder searched: ", dir, ").") else ".",
-         " Download it with BDR_nn_download_model(\"GM_", dd_type,
-         "\"). To use NSF, download BDR_nn_download_model(\"NSF_", dd_type,
-         "\") and pass that ID through the 'model' argument.")
+         " Download the default model, the neural spline flow, with BDR_nn_download_model(\"NSF_", dd_type,
+         "\"), or the Gaussian mixture with BDR_nn_download_model(\"GM_", dd_type, "\").")
+}
+
+# When BDR_NN() falls back on a GM model because no NSF model is installed, it says so once per session and dd_type.
+BDR_nn_state <- new.env(parent = emptyenv())
+BDR_nn_note_fallback <- function(file, dd_type) {
+  if (grepl("^BDR_NN_NSF_", basename(file))) return(invisible(FALSE))
+  key <- paste0("fallback_", dd_type)
+  if (isTRUE(BDR_nn_state[[key]])) return(invisible(FALSE))
+  BDR_nn_state[[key]] <- TRUE
+  message("BDR_NN() uses the Gaussian mixture (GM) model ", basename(file), ", because no neural spline flow (NSF) model for dd_type = '", dd_type,
+          "' was found. Since BDR 1.0.31 NSF is the default; download it with BDR_nn_download_model(\"NSF_", dd_type,
+          "\"), or choose GM explicitly with model = \"GM_", dd_type, "\". (This note is shown once per session.)")
+  invisible(TRUE)
 }
 
 BDR_nn_load_model <- function(model, dd_type) {
   if (is.null(model)) {
     model <- BDR_nn_find_model(dd_type)
     if (!nzchar(model)) stop(BDR_nn_no_model_message(dd_type), call. = FALSE)
+    BDR_nn_note_fallback(model, dd_type)
   } else if (is.character(model) && length(model) == 1L &&
              model %in% BDR_nn_models()$model_id) {
     model_id <- model

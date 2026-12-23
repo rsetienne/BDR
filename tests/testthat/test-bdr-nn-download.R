@@ -32,8 +32,9 @@ test_that("the family model registry is complete and well formed", {
   nsf <- reg[grepl("^NSF_", reg$model_id), , drop = FALSE]
   expect_true(all(!is.na(gm$md5))); expect_true(all(gm$size > 1e6))
   expect_true(all(!is.na(nsf$md5))); expect_true(all(nsf$size > 1e6))
-  expect_identical(nsf$md5, c("7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274"))
-  expect_identical(nsf$size, c(4080172, 4073248))
+  expect_identical(nsf$md5, c("7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274", "c2dbf9ba80092b53f9721da0fdccec1b", "cf691f5c6bb84e8655d8042e74f70a60"))
+  expect_identical(nsf$size, c(4080172, 4073248, 4057208, 4061156))
+  expect_identical(nsf$version, c("v1", "v1", "v2", "v2"))
   expect_setequal(unique(gm$model_id), c("GM_species", "GM_population"))
   expect_setequal(unique(nsf$model_id), c("NSF_species", "NSF_population"))
   for (v in unique(reg$version)) expect_setequal(reg$dd_type[reg$version == v], c("species", "population"))
@@ -61,28 +62,35 @@ test_that("BDR_nn_find_model takes the newest version, in numeric order, and ign
               "BDR_NN_GM_species_v3.rds.part", "BDR_NN_GM_species_vX.rds", "BDR_NN_GM_species_production.rds", "other.rds")) writeLines("x", file.path(d, f))
   expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_GM_species_v10.rds")            # v10 is newer than v3 (alphabetical order would say v3)
   expect_identical(basename(BDR_nn_find_model("population", d)), "BDR_NN_GM_population_v4.rds")
+  # since 1.0.31 an NSF model is taken first, whatever the GM versions; of several NSF versions the newest
+  for (f in c("BDR_NN_NSF_species_v2.rds", "BDR_NN_NSF_species_v1.rds", "BDR_NN_NSF_species_v2.rds.part")) writeLines("x", file.path(d, f))
+  expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_NSF_species_v2.rds")
+  expect_identical(basename(BDR_nn_find_model("population", d)), "BDR_NN_GM_population_v4.rds")         # no NSF model for the population: GM
 })
 
 test_that("BDR_NN without a model gives a message that names the download function; with a downloaded model in the folder it finds it by itself", {
-  expect_match(BDR_nn_no_model_message("population", dir = NULL), "BDR_nn_download_model(\"GM_population\")", fixed = TRUE)
+  msg <- BDR_nn_no_model_message("population", dir = NULL)
+  expect_match(msg, "BDR_nn_download_model(\"NSF_population\")", fixed = TRUE); expect_match(msg, "BDR_nn_download_model(\"GM_population\")", fixed = TRUE)
   net8 <- BDR_newick2net("(((A:1,B:1):1,(C:1,D:1):1):1,((E:1,F:1):1,(G:1,H:1):1):1);")
   d <- new_dir("bdr_models_")
-  nsf_file <- file.path(d, "BDR_NN_NSF_species_v1.rds"); writeLines("not used by implicit selection", nsf_file)
-  expect_identical(BDR_nn_find_model("species", d), "")
-  expect_identical(basename(BDR_nn_find_named_model("NSF_species", d)), basename(nsf_file))
   err <- with_options(list(BDR.model_dir = d), tryCatch(BDR_NN(net8, "species", n_draws = 10), error = function(e) conditionMessage(e)))
-  expect_match(err, "No trained GM model for dd_type = 'species'"); expect_match(err, "BDR_nn_download_model", fixed = TRUE); expect_match(err, d, fixed = TRUE)
+  expect_match(err, "No trained model for dd_type = 'species'"); expect_match(err, "BDR_nn_download_model(\"NSF_species\")", fixed = TRUE); expect_match(err, d, fixed = TRUE)
   # a (toy) model saved under the name that BDR_nn_download_model uses
   make_net <- function(seed) { set.seed(seed)
     for (i in 1:50) { s <- BDR_sim_tes(c(10, 30, 1, 3, 0.05, 0.05, 40), age = 1.7, soc = 2, dd_type = "species", maxtries = 1000); if (s$status == "ok" && s$n_extant >= 8) return(s$tes) }
     stop("no network") }
   ref <- t(vapply(1:40, function(i) BDR_nn_features(make_net(100 + i)), numeric(69)))
   BDR_nn_build_model(test_path("nn_toy"), "species", ref, info = list(note = "toy"), file = file.path(d, "BDR_NN_GM_species_v1.rds"))
-  r1 <- with_options(list(BDR.model_dir = d), BDR_NN(net8, "species", n_draws = 20, seed = 1, check = FALSE))
+  # only a GM model in the folder: BDR_NN uses it, and says once per session that NSF is the default and how to get it
+  rm(list = ls(BDR:::BDR_nn_state), envir = BDR:::BDR_nn_state)
+  expect_message(r1 <- with_options(list(BDR.model_dir = d), BDR_NN(net8, "species", n_draws = 20, seed = 1, check = FALSE)),
+                 "uses the Gaussian mixture \\(GM\\) model BDR_NN_GM_species_v1.rds.*BDR_nn_download_model\\(\"NSF_species\"\\)")
+  expect_identical(r1$model_family, "GM")
+  expect_silent(r1b <- with_options(list(BDR.model_dir = d), BDR_NN(net8, "species", n_draws = 20, seed = 1, check = FALSE)))   # not a second time
   r2 <- BDR_NN(net8, "species", model = file.path(d, "BDR_NN_GM_species_v1.rds"), n_draws = 20, seed = 1, check = FALSE)
-  expect_identical(r1$draws, r2$draws)
+  expect_identical(r1$draws, r2$draws); expect_identical(r1b$draws, r2$draws)
   # the population model is not there, and a species model is refused for the population
-  expect_match(with_options(list(BDR.model_dir = d), tryCatch(BDR_NN(net8, "population", n_draws = 10), error = function(e) conditionMessage(e))), "No trained GM model for dd_type = 'population'")
+  expect_match(with_options(list(BDR.model_dir = d), tryCatch(BDR_NN(net8, "population", n_draws = 10), error = function(e) conditionMessage(e))), "No trained model for dd_type = 'population'")
 })
 
 test_that("the folder of the download: dest, or the option (the choices of the user); messages", {

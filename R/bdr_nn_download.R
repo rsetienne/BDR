@@ -17,21 +17,25 @@
 # ---- the family-specific model registry -----------------------------------------------------------------------------------------------
 # `ref` is the branch of the repository tried first; the configured fallback branches are then checked.
 # A downloaded file is kept only if its MD5 agrees with this registry.
-# GM v3 models have 69 inputs and support complete networks; GM v4 and NSF v1 use 70 inputs and support missing species.
+# GM v3 models have 69 inputs and support complete networks; GM v4 and NSF v1 and v2 use 70 inputs and support missing species.
+# NSF v2 (since 1.0.31) has the weights of NSF v1; only the reference for the warnings about the input differs: the first 500,000 training networks,
+# as for GM v4, instead of 20,000 held-out networks.
 BDR_nn_models <- function() {
   data.frame(
-    model_id = c("GM_species", "GM_population", "GM_species", "GM_population", "NSF_species", "NSF_population"),
-    dd_type = c("species", "population", "species", "population", "species", "population"),
-    architecture = c(rep("GM_FULL_COV_MDN", 4), rep("NSF_RQS_COUPLING_V1", 2)),
-    version = c("v3", "v3", "v4", "v4", "v1", "v1"),
-    ref = rep("NSF", 6),
+    model_id = c("GM_species", "GM_population", "GM_species", "GM_population", "NSF_species", "NSF_population", "NSF_species", "NSF_population"),
+    dd_type = rep(c("species", "population"), 4),
+    architecture = c(rep("GM_FULL_COV_MDN", 4), rep("NSF_RQS_COUPLING_V1", 4)),
+    version = c("v3", "v3", "v4", "v4", "v1", "v1", "v2", "v2"),
+    ref = rep("NSF", 8),
     file = c("BDR_NN_GM_species_v3.rds", "BDR_NN_GM_population_v3.rds",
              "BDR_NN_GM_species_v4.rds", "BDR_NN_GM_population_v4.rds",
-             "BDR_NN_NSF_species_v1.rds", "BDR_NN_NSF_population_v1.rds"),
+             "BDR_NN_NSF_species_v1.rds", "BDR_NN_NSF_population_v1.rds",
+             "BDR_NN_NSF_species_v2.rds", "BDR_NN_NSF_population_v2.rds"),
     md5 = c("372d44d948f6805a438e8a3ed04da237", "e10a08da13f19d72a343783f147a8c29",
             "28fca524abfc993f928e8989ee8619b6", "0396f42921fa54d45f340808bad8cc05",
-            "7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274"),
-    size = c(5336548, 5337284, 5357544, 5357992, 4080172, 4073248),
+            "7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274",
+            "c2dbf9ba80092b53f9721da0fdccec1b", "cf691f5c6bb84e8655d8042e74f70a60"),
+    size = c(5336548, 5337284, 5357544, 5357992, 4080172, 4073248, 4057208, 4061156),
     stringsAsFactors = FALSE
   )
 }
@@ -63,7 +67,8 @@ BDR_nn_model_dir <- function() {
 #'   quiet = FALSE, base_url = NULL)
 #' @param model The family-specific ID: \code{"GM_species"}, \code{"GM_population"},
 #'   \code{"NSF_species"}, or \code{"NSF_population"}.
-#' @param version Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models start at \code{"v1"}.
+#' @param version Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models have \code{"v1"} and \code{"v2"} (the same networks; v2 compares
+#'   the input with 500,000 training networks, as GM v4 does, instead of 20,000).
 #'   The default is the newest registered version for the selected ID.
 #' @param dest The folder in which the file is saved. If omitted, the function uses
 #'   \code{BDR.model_dir}, or the user data folder of R after consent in an interactive session.
@@ -75,16 +80,18 @@ BDR_nn_model_dir <- function() {
 #' @details Model files are not included in the installed R package. Download a model once;
 #'   \code{BDR_NN()} does not download one automatically. The registered MD5 and byte size are checked.
 #'   GM files use names such as \code{BDR_NN_GM_species_v4.rds}; NSF files use names such as
-#'   \code{BDR_NN_NSF_species_v1.rds}. Choose the architecture explicitly with the model ID.
+#'   \code{BDR_NN_NSF_species_v2.rds}. Since BDR 1.0.31 NSF is the default of \code{BDR_NN()}: it uses a downloaded NSF model, and a GM model only
+#'   if no NSF model was downloaded (or if you pass \code{model = "GM_species"}).
 #' @seealso \code{\link{BDR_NN}}
 #' @examples
 #' \dontrun{
 #' options(BDR.model_dir = file.path(tempdir(), "BDR_models"))
-#' BDR_nn_download_model("GM_species")
-#' BDR_nn_download_model("NSF_species")
+#' BDR_nn_download_model("NSF_species")       # the default model
+#' BDR_nn_download_model("GM_species")        # the alternative
 #' set.seed(1)
 #' net <- BDR_sim(c(10, 30, 1, 3, 0.05, 0.05, 40), age = 1.7, dd_type = "species")$tes
-#' BDR_NN(net, "species", model = "NSF_species")
+#' BDR_NN(net, "species")                     # uses NSF
+#' BDR_NN(net, "species", model = "GM_species")
 #' }
 #' @export
 BDR_nn_download_model <- function(model, version = NULL, dest = NULL, overwrite = FALSE, quiet = FALSE, base_url = NULL) {

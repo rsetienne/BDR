@@ -105,8 +105,9 @@ test_that("an NSF model file is built, used by BDR_NN by object, by file and by 
   expect_error(BDR_NN(net, "population", model = model, n_draws = 10, check = FALSE), "trained for dd_type = 'species'")
   e <- tempfile("bdr_empty_"); dir.create(e)
   expect_error(withr_options(list(BDR.model_dir = e), BDR_NN(net, "species", model = "NSF_species", n_draws = 10)), "is not downloaded")
-  # an implicit call never takes the NSF file: it looks for a GM model
-  expect_error(withr_options(list(BDR.model_dir = d), BDR_NN(net, "species", n_draws = 10)), "No trained GM model")
+  # since 1.0.31 an implicit call takes the NSF file (the default), without a note
+  expect_silent(r5 <- withr_options(list(BDR.model_dir = d), BDR_NN(net, "species", n_draws = 300, seed = 5, check = FALSE)))
+  expect_identical(r5$model_family, "NSF"); expect_identical(r1$draws, r5$draws)
 })
 
 test_that("the files of BDR 1.0.20 and earlier (BDR_NN_<dd_type>_v<n>.rds, the same bytes as the GM files) are found", {
@@ -116,7 +117,8 @@ test_that("the files of BDR 1.0.20 and earlier (BDR_NN_<dd_type>_v<n>.rds, the s
   expect_identical(basename(ns("BDR_nn_find_named_model")("GM_population", d)), "BDR_NN_population_v4.rds")
   writeLines("x", file.path(d, "BDR_NN_GM_species_v4.rds"))                                                      # both names of the same version: the GM name
   expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_GM_species_v4.rds")
-  writeLines("x", file.path(d, "BDR_NN_NSF_species_v9.rds"))                                                     # an NSF file is never taken implicitly
-  expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_GM_species_v4.rds")
+  writeLines("x", file.path(d, "BDR_NN_NSF_species_v1.rds"))                                                     # since 1.0.31 an NSF file is taken first
+  expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_NSF_species_v1.rds")
+  expect_identical(basename(BDR_nn_find_model("population", d)), "BDR_NN_population_v4.rds")
   expect_identical(ns("BDR_nn_find_named_model")("NSF_population", d), "")
 })

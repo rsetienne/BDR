@@ -21,7 +21,7 @@ unless you give the number of missing species with \code{missnumspec}.}
 \item{crown_age}{Crown age in your own time unit. Default: the age of the network. The rates are returned per crown age and per unit of your time
 (the first divided by \code{crown_age}); K is not changed.}
 
-\item{model}{The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}. With no explicit ID, BDR keeps the GM model as the default. To use NSF, first download it with \code{BDR_nn_download_model("NSF_species")} and then pass \code{model = "NSF_species"}. Models downloaded with \code{BDR_nn_download_model()} are found in the folder of \code{BDR.model_dir} or R's user data folder. The trained models are not part of the installed package.}
+\item{model}{The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}. Default (since BDR 1.0.31): the newest neural spline flow (NSF) model of \code{dd_type} in the model folder; if no NSF model was downloaded, the newest Gaussian mixture (GM) model, with a note once per session. Download the default model once with \code{BDR_nn_download_model("NSF_species")} (or \code{"NSF_population"}); pass \code{model = "GM_species"} (or \code{"GM_population"}) to use GM. Models downloaded with \code{BDR_nn_download_model()} are found in the folder of \code{BDR.model_dir} or R's user data folder. The trained models are not part of the installed package.}
 
 \item{n_draws}{Number of posterior draws.}
 

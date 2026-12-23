@@ -293,26 +293,27 @@ For each `dd_type` there are two model architectures:
 * **Gaussian mixture (GM).** The network predicts the weights, means and covariance matrices of a finite mixture of multivariate normal distributions. The posterior is a weighted sum of Gaussian components, which can represent multiple modes. The model's shape is built from those components.
 * **Neural spline flow (NSF).** The network predicts parameters for a sequence of invertible rational-quadratic spline transformations. These transform a simple base distribution into a flexible posterior density and provide its density through the transformation Jacobians.
 
-Both families use the same network summaries and parameter prior, and both are evaluated in base R after download. GM remains the implicit default; NSF is selected explicitly with the `model` argument.
+Both families use the same network summaries and parameter prior, and both are evaluated in base R after download. Since BDR 1.0.31 NSF is the default: `BDR_NN()` uses a downloaded NSF model, and a GM model only when no NSF model was downloaded (it then says so once per session) or when you ask for it with `model = "GM_species"` or `model = "GM_population"`. On new simulated networks the two give practically the same estimate and interval for each parameter separately; NSF describes better how the parameters depend on each other (`models/README.md`).
 
 On 100,000 held-out networks with 1,000 posterior draws per network, NSF central 90% interval coverage across the seven parameters ranged from 0.8986 to 0.9018 for species and 0.8965 to 0.9032 for population. Across sampling-fraction groups, it ranged from 0.8932 to 0.9158 and 0.8902 to 0.9154, respectively. The below-0.2 groups contained 843 and 792 networks. Coverage of the central 50%, 80%, and 95% intervals was also close to nominal.
 
 The ten-bin rank histograms were close to uniform for NSF. On all networks, the largest difference from the expected 10% in a bin was 0.41 percentage points for species and 0.39 for population; GM's largest differences were 1.50 and 1.38 points. Small rank deviations remain detectable with 100,000 networks, and NSF posterior medians have modest systematic biases. On the separate 5,000-row density check, NSF's mean negative log density was lower than GM's by 0.177 for species and 0.195 for population. Full calibration results and limitations are in `models/README.md`.
 
-The current GM `v4` models and NSF `v1` models were trained using networks with species missing at random as well as complete networks; give the number of missing species with `BDR_NN(net, dd_type, missnumspec = ...)` (Section 11). They work for networks with a crown and 8 to 1000 tips. When no model is installed on the computer that builds this document, the result shown below is one made in advance with the GM version 3 model, which was trained on complete networks only.
+The current models (NSF `v2`, GM `v4`) were trained using networks with species missing at random as well as complete networks; give the number of missing species with `BDR_NN(net, dd_type, missnumspec = ...)` (Section 11). They work for networks with a crown and 8 to 1000 tips. NSF `v2` has the same networks as NSF `v1`; it only compares your network with more training networks (500,000 instead of 20,000) before it warns that a summary number is outside the range of the training networks. When no model is installed on the computer that builds this document, the results shown below were made in advance with the NSF `v2` model and the same calls.
 
 **Getting the model.** The trained models are about 4 to 5 MB each and are not part of the package. You download one once, to a folder that you choose:
 
 ```{r nn-download, eval = FALSE}
 # a folder of your choice (the option is remembered for this session)
 options(BDR.model_dir = "~/BDR_models")
-BDR_nn_download_model("GM_species")          # or "GM_population"
+BDR_nn_download_model("NSF_species")         # the default model; or "NSF_population"
+# BDR_nn_download_model("GM_species")        # the alternative: the Gaussian mixture
 ```
 
 The function checks the downloaded file against a checksum that is stored in the package, and `BDR_NN()` never downloads anything by itself. After that, one call is enough:
 
 ```{r nn-call, eval = FALSE}
-fit_nn <- BDR_NN(net, dd_type = "species", model = "GM_species", seed = 1, n_draws = 2000)
+fit_nn <- BDR_NN(net, dd_type = "species", seed = 1, n_draws = 2000)
 ```
 
 ```{r nn-run, include = FALSE}
@@ -320,7 +321,8 @@ fit_nn <- BDR_NN(net, dd_type = "species", model = "GM_species", seed = 1, n_dra
 # result that was made in advance with the same call (and the same network) is used. Either way, the text below refers to `fit_nn`.
 net <- sim$tes
 if (!identical(BDR_net2newick(net), stored$example$newick)) net <- BDR_newick2net(stored$example$newick)   # same network as in the stored results
-fit_nn <- tryCatch(BDR_NN(net, dd_type = "species", model = "GM_species", seed = 1, n_draws = 2000), error = function(e) NULL)
+# model = "NSF_species": the default model, also when a GM model is installed as well (the result must be the one that the text describes)
+fit_nn <- tryCatch(BDR_NN(net, dd_type = "species", model = "NSF_species", seed = 1, n_draws = 2000), error = function(e) NULL)
 nn_live <- !is.null(fit_nn)
 if (!nn_live) fit_nn <- stored$nn_small
 ```
@@ -378,7 +380,7 @@ knitr::kable(tab, align = "lrrrrr", col.names = c("parameter", "true value", "ML
              caption = "True values, ML estimates and neural network posteriors for the example network (rates per unit of time).")
 ```
 
-With `r n_tips(net)` species, a very small network, both methods give wide uncertainty. The true values of `r count_of(sum(s$lower_per_time <= pars & pars <= s$upper_per_time), 7)` parameters lie inside the 95% credible intervals of the neural network, which was not given any of the true values, whereas ML was given three of them. The ML estimates of the two reticulation rates are several times higher than the true values and the estimate of `K` is lower than the truth. That is not a failure of the method: with nine species and two visible reticulations the likelihood is flat (see the slices above), and the maximum of one simulated network can lie far from the truth. The medians of the neural network are closer to the truth here, partly because they are pulled towards the prior, which is the sensible behavior for a small network, but one network does not show that a method is more accurate; Section 9 shows the typical errors of the neural network. ML is exact and gives you the likelihood, with which you can compare models and test hypotheses; the neural network is fast, estimates all parameters and gives a posterior. Whenever ML is possible, it is worth running both.
+With `r n_tips(net)` species, a very small network, both methods give wide uncertainty. The true values of `r count_of(sum(s$lower_per_time <= pars & pars <= s$upper_per_time), 7)` parameters lie inside the 95% credible intervals of the neural network, which was not given any of the true values, whereas ML was given three of them. The ML estimates of the two reticulation rates are several times higher than the true values and the estimate of `K` is lower than the truth. That is not a failure of the method: with nine species and two visible reticulations the likelihood is flat (see the slices above), and the maximum of one simulated network can lie far from the truth. For these three parameters the medians of the neural network are closer to the truth here (for `lambda_s0` the ML estimate is closer), partly because they are pulled towards the prior, which is the sensible behavior for a small network, but one network does not show that a method is more accurate; Section 9 shows the typical errors of the neural network. ML is exact and gives you the likelihood, with which you can compare models and test hypotheses; the neural network is fast, estimates all parameters and gives a posterior. Whenever ML is possible, it is worth running both.
 
 ## 8. A larger network: only the neural network is fast enough
 
@@ -397,7 +399,7 @@ plot(sim_large$tes, show.tip.label = FALSE)
 ```
 
 ```{r large-nn, include = FALSE}
-fit_large <- tryCatch(BDR_NN(sim_large$tes, dd_type = "species", seed = 1, n_draws = 2000), error = function(e) NULL)
+fit_large <- tryCatch(BDR_NN(sim_large$tes, dd_type = "species", model = "NSF_species", seed = 1, n_draws = 2000), error = function(e) NULL)
 if (is.null(fit_large)) fit_large <- stored$nn_large
 ```
 
@@ -463,7 +465,7 @@ These networks were simulated with `dd_type = "species"` and a crown age of 5 (t
 Sections 3 to 8 used `dd_type = "species"`. The other version of the model, `dd_type = "population"`, is used in exactly the same way. This section goes through the same steps for it, with a network of its own. Three things are different:
 
 * **The carrying capacity.** `K` limits the number of *subpopulations* (a 1-species has two), and only the subdivision rate is slowed down, to `lambda_s0 * f(N)` (Section 2). All other rates are constants. The same seven parameter values therefore describe a different process than in the species model.
-* **The neural network.** The population model has GM and NSF architectures. Download the Gaussian mixture with `BDR_nn_download_model("GM_population")`; select the NSF alternative with `BDR_nn_download_model("NSF_population")` and `model = "NSF_population"` in `BDR_NN()`. The population model output calls the first two parameters `lambda` and `lambda_s0`, as in the other functions of the package, and not `lambda_0` and `lambda_s`.
+* **The neural network.** The population model has its own trained models, NSF (the default) and GM. Download the default with `BDR_nn_download_model("NSF_population")`; the Gaussian mixture is `BDR_nn_download_model("GM_population")`, used with `model = "GM_population"` in `BDR_NN()`. The population model output calls the first two parameters `lambda` and `lambda_s0`, as in the other functions of the package, and not `lambda_0` and `lambda_s`.
 * **Nothing else.** The arguments, the results and the plots are the same.
 
 **Simulation.** We use the seven values of Section 3 again, now with `dd_type = "population"`:
@@ -591,13 +593,13 @@ par(mfrow = c(1, 1))
 **The neural network.** After downloading the population model, the call is the same as in Section 7 with another `dd_type`:
 
 ```{r pop-nn-call, eval = FALSE}
-BDR_nn_download_model("GM_population")
-fit_pop_nn <- BDR_NN(net_pop, dd_type = "population", model = "GM_population", seed = 1, n_draws = 2000)
+BDR_nn_download_model("NSF_population")
+fit_pop_nn <- BDR_NN(net_pop, dd_type = "population", seed = 1, n_draws = 2000)
 ```
 
 ```{r pop-nn-run, include = FALSE}
 # As in Section 7: run live when a trained model is found on this computer, otherwise use the result that was made in advance.
-fit_pop_nn <- tryCatch(BDR_NN(net_pop, dd_type = "population", model = "GM_population", seed = 1, n_draws = 2000), error = function(e) NULL)
+fit_pop_nn <- tryCatch(BDR_NN(net_pop, dd_type = "population", model = "NSF_population", seed = 1, n_draws = 2000), error = function(e) NULL)
 pop_nn_live <- !is.null(fit_pop_nn)
 if (!pop_nn_live) fit_pop_nn <- sp$nn
 ```
@@ -650,13 +652,13 @@ knitr::kable(tab, align = "lrrrrr", col.names = c("parameter", "true value", "ML
 
 * **Time.** The network must be time-scaled, for example the two paths from the root to a reticulation node must have the same length (`BDR_network_check()` tests this) and all species must be extant. `BDR_NN()` reports rates per crown age and per unit of your own time. If the branch lengths of your network are not in your own unit of time (for example because the network was scaled to a crown age of 1), give the crown age in your own unit with the argument `crown_age`.
 * **Format.** `BDR_NN()` accepts a network of class `bdrnet` (from `BDR_sim()` or `BDR_newick2net()`), an Extended Newick text or file, or an `ape` tree. `BDR_loglik()` and `BDR_ML()` need a `bdrnet`; `BDR_newick2net()` makes one from Extended Newick text.
-* **Complete sampling.** If species are missing at random, give their number with `missnumspec`. For `BDR_NN()`, use a model trained with missing species: GM `v4` or NSF `v1`. Choose it explicitly with its family ID, for example `model = "GM_species"` or `model = "NSF_species"`. GM `v3` was trained on complete networks only and refuses `missnumspec > 0`. The species in the network must be a random sample: a sample chosen by taxonomy (for example one species per genus) is not covered.
+* **Complete sampling.** If species are missing at random, give their number with `missnumspec`. For `BDR_NN()`, use a model trained with missing species: NSF `v1` or `v2` (the default) or GM `v4`. GM `v3` was trained on complete networks only and refuses `missnumspec > 0`. The species in the network must be a random sample: a sample chosen by taxonomy (for example one species per genus) is not covered.
 * **Size.** The neural network needs a crown (two lineages at the root) and 8 to 1000 tips. `BDR_NN()` warns when the network lies outside what the training networks cover (`check = TRUE`, the default) or when the posterior looks unreliable; take such a warning seriously.
 * **Which `dd_type`.** The two forms of diversity dependence are different models and give different parameters. Section 10 shows the population model. Choose by what you assume about the biology, or fit both and compare (the neural network gives no likelihood, so compare the exact likelihoods where they can be computed).
 
 ## 12. Reproducing the stored results
 
-The stored results come from three scripts in the folder `extdata` of the installed package (find one with `system.file("extdata", "BDR_vignette_precompute.R", package = "BDR")`). They use only functions of the package, with the seeds shown in this document.
+The stored results come from four scripts in the folder `extdata` of the installed package (find one with `system.file("extdata", "BDR_vignette_precompute.R", package = "BDR")`). They use only functions of the package, with the seeds shown in this document. The neural network results were made again with the NSF version 2 models by `BDR_vignette_refresh_nn.R` (BDR 1.0.31); before, they came from the GM version 3 models.
 
 * `BDR_vignette_precompute.R` makes the stored file with the results of Sections 5 to 9 and needs the trained model of `dd_type = "species"`. It was run with package version `r stored$info$BDR_version` and `r stored$info$R_version` on `r stored$info$date`, with the model file `r stored$info$model_file`.
 * `BDR_vignette_precompute_population.R` adds the results of Section 10 to that file and needs the trained model of `dd_type = "population"`. It was run with package version `r sp$info$BDR_version` and `r sp$info$R_version` on `r sp$info$date`, with the model file `r sp$info$model_file`.
