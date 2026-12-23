@@ -20,10 +20,11 @@ make_prior <- get("BDR_nn_lognormal_prior", envir = asNamespace("BDR"), inherits
 # the Mahalanobis distance) is the first 500,000 TRAINING rows, as for the GM v4
 # models (models/training/v4/validate_prod.R). The NSF and GM v4 models have the
 # same input scaling (x_mean, x_sd), so they get exactly the same reference.
-# (NSF v1, built by the first version of this script, used 20,000 rows drawn from
-# the held-out rows; with so few rows the observed range of each input is narrower
-# than that of the training data, so BDR_NN warned "outside the range" more often.
-# BDR_NN_NSF_<dd>_v2.rds = v1 with the reference of this version of the script.)
+# (The first NSF files, v1, built by the first version of this script, used 20,000
+# rows drawn from the held-out rows; with so few rows the observed range of each input
+# is narrower than that of the training data, so BDR_NN warned "outside the range" more
+# often. BDR_NN_NSF_<dd>_v2.rds has the same networks with the reference of this version
+# of the script; v1 was removed in BDR 1.0.32.)
 dims <- scan(file.path(data_dir, "dims.txt"), what = integer(), quiet = TRUE)
 if (length(dims) < 4L) stop("dims.txt must contain n_all n_inputs n_targets n_pool")
 n_all <- dims[[1L]]; n_inputs <- dims[[2L]]; n_pool <- dims[[4L]]

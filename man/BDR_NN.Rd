@@ -2,6 +2,8 @@
 % Please edit documentation in R/bdr_nn.R
 \name{BDR_NN}
 \alias{BDR_NN}
+\alias{print.bdr_nn}
+\alias{summary.bdr_nn}
 \alias{plot.bdr_nn}
 \title{Neural posterior estimation of the parameters of the birth-death-reticulation model}
 \usage{
@@ -32,7 +34,9 @@ unless you give the number of missing species with \code{missnumspec}.}
 \item{model}{The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}.
 Default (since BDR 1.0.31): the newest neural spline flow (NSF) model of \code{dd_type} in the model folder; if no NSF model was downloaded, the newest
 Gaussian mixture (GM) model, with a note once per session. Download the default model once with \code{BDR_nn_download_model("NSF_species")} (or
-\code{"NSF_population"}); pass \code{model = "GM_species"} (or \code{"GM_population"}) to use GM.}
+\code{"NSF_population"}); pass \code{model = "GM_species"} (or \code{"GM_population"}) to use GM. Models downloaded with
+\code{BDR_nn_download_model()} are found in the folder of the option \code{BDR.model_dir} or in R's user data folder. The trained models are not part of
+the installed package.}
 
 \item{n_draws}{Number of posterior draws.}
 
@@ -69,9 +73,9 @@ It is computed in a fraction of a second whatever the size of the network, by ba
 \details{
 The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{BDR_loglik}}.
-  The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
+  All rates are per crown age. The summary numbers of the network are computed by \code{\link{BDR_nn_features}}. The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
   subdivision rate in [1, 1000] (per crown age), mu in [0.01, 10], mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates. Models trained with a
-  lognormal prior have the same bounds as the central 95% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
+  lognormal prior have the same bounds as the central 95\% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
   can take any positive value. The posterior is relative to the prior of the model file; it is in the \code{prior} element of the result.
 
   For a model with a lognormal prior the posterior draws are restricted to the region that the prior can reach: a draw is discarded (and replaced by a new one) if the

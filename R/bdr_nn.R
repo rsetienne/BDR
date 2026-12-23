@@ -257,7 +257,9 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #' @param model The trained model: a file (.rds), a model object, or an ID: \code{"NSF_species"}, \code{"NSF_population"}, \code{"GM_species"}, or \code{"GM_population"}.
 #'   Default (since BDR 1.0.31): the newest neural spline flow (NSF) model of \code{dd_type} in the model folder; if no NSF model was downloaded, the newest
 #'   Gaussian mixture (GM) model, with a note once per session. Download the default model once with \code{BDR_nn_download_model("NSF_species")} (or
-#'   \code{"NSF_population"}); pass \code{model = "GM_species"} (or \code{"GM_population"}) to use GM.
+#'   \code{"NSF_population"}); pass \code{model = "GM_species"} (or \code{"GM_population"}) to use GM. Models downloaded with
+#'   \code{BDR_nn_download_model()} are found in the folder of the option \code{BDR.model_dir} or in R's user data folder. The trained models are not part of
+#'   the installed package.
 #' @param n_draws Number of posterior draws.
 #' @param level Credible level of the intervals (default 0.95).
 #' @param seed Optional seed of the random number generator.
@@ -273,9 +275,9 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #'   \code{model_family} (\code{"GM"} or \code{"NSF"}), \code{n_members} (the number of networks in its ensemble) and \code{model_info}.
 #' @details The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
 #'   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{BDR_loglik}}.
-#'   The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
+#'   All rates are per crown age. The summary numbers of the network are computed by \code{\link{BDR_nn_features}}. The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
 #'   subdivision rate in [1, 1000] (per crown age), mu in [0.01, 10], mu_s in [0.01, 100], and eta * K in [0.001, 10] for both reticulation rates. Models trained with a
-#'   lognormal prior have the same bounds as the central 95% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
+#'   lognormal prior have the same bounds as the central 95\% interval of a lognormal distribution (meanlog = log(sqrt(L U)), sdlog = log(U / L) / 3.92), so every parameter
 #'   can take any positive value. The posterior is relative to the prior of the model file; it is in the \code{prior} element of the result.
 #'
 #'   For a model with a lognormal prior the posterior draws are restricted to the region that the prior can reach: a draw is discarded (and replaced by a new one) if the
@@ -299,6 +301,7 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #'
 #'   The trained models (about 5 MB each) are not part of the package. Download the model once with \code{\link{BDR_nn_download_model}}; \code{BDR_NN} never downloads by itself.
 #' @seealso \code{\link{BDR_nn_download_model}}, \code{\link{BDR_nn_features}}
+#' @aliases print.bdr_nn summary.bdr_nn
 #' @export BDR_NN
 BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, model = NULL, n_draws = 10000, level = 0.95, seed = NULL, check = TRUE, missnumspec = 0) {
   dd_type <- match.arg(dd_type)

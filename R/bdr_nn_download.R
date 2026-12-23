@@ -17,25 +17,23 @@
 # ---- the family-specific model registry -----------------------------------------------------------------------------------------------
 # `ref` is the branch of the repository tried first; the configured fallback branches are then checked.
 # A downloaded file is kept only if its MD5 agrees with this registry.
-# GM v3 models have 69 inputs and support complete networks; GM v4 and NSF v1 and v2 use 70 inputs and support missing species.
-# NSF v2 (since 1.0.31) has the weights of NSF v1; only the reference for the warnings about the input differs: the first 500,000 training networks,
-# as for GM v4, instead of 20,000 held-out networks.
+# GM v3 models have 69 inputs and support complete networks; GM v4 and NSF v2 use 70 inputs and support missing species.
+# NSF v2 (since 1.0.31) compares the input with the first 500,000 training networks, as GM v4 does. NSF v1 (1.0.29 to 1.0.31) had the same networks
+# with a reference of 20,000 held-out networks; it was removed in 1.0.32 because v2 gives the same draws and fewer needless warnings.
 BDR_nn_models <- function() {
   data.frame(
-    model_id = c("GM_species", "GM_population", "GM_species", "GM_population", "NSF_species", "NSF_population", "NSF_species", "NSF_population"),
-    dd_type = rep(c("species", "population"), 4),
-    architecture = c(rep("GM_FULL_COV_MDN", 4), rep("NSF_RQS_COUPLING_V1", 4)),
-    version = c("v3", "v3", "v4", "v4", "v1", "v1", "v2", "v2"),
-    ref = rep("NSF", 8),
+    model_id = c("GM_species", "GM_population", "GM_species", "GM_population", "NSF_species", "NSF_population"),
+    dd_type = rep(c("species", "population"), 3),
+    architecture = c(rep("GM_FULL_COV_MDN", 4), rep("NSF_RQS_COUPLING_V1", 2)),
+    version = c("v3", "v3", "v4", "v4", "v2", "v2"),
+    ref = rep("NSF", 6),
     file = c("BDR_NN_GM_species_v3.rds", "BDR_NN_GM_population_v3.rds",
              "BDR_NN_GM_species_v4.rds", "BDR_NN_GM_population_v4.rds",
-             "BDR_NN_NSF_species_v1.rds", "BDR_NN_NSF_population_v1.rds",
              "BDR_NN_NSF_species_v2.rds", "BDR_NN_NSF_population_v2.rds"),
     md5 = c("372d44d948f6805a438e8a3ed04da237", "e10a08da13f19d72a343783f147a8c29",
             "28fca524abfc993f928e8989ee8619b6", "0396f42921fa54d45f340808bad8cc05",
-            "7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274",
             "c2dbf9ba80092b53f9721da0fdccec1b", "cf691f5c6bb84e8655d8042e74f70a60"),
-    size = c(5336548, 5337284, 5357544, 5357992, 4080172, 4073248, 4057208, 4061156),
+    size = c(5336548, 5337284, 5357544, 5357992, 4057208, 4061156),
     stringsAsFactors = FALSE
   )
 }
@@ -67,8 +65,8 @@ BDR_nn_model_dir <- function() {
 #'   quiet = FALSE, base_url = NULL)
 #' @param model The family-specific ID: \code{"GM_species"}, \code{"GM_population"},
 #'   \code{"NSF_species"}, or \code{"NSF_population"}.
-#' @param version Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models have \code{"v1"} and \code{"v2"} (the same networks; v2 compares
-#'   the input with 500,000 training networks, as GM v4 does, instead of 20,000).
+#' @param version Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models have \code{"v2"} (NSF \code{"v1"}, with the same
+#'   networks but fewer reference networks for the warnings, was removed in BDR 1.0.32).
 #'   The default is the newest registered version for the selected ID.
 #' @param dest The folder in which the file is saved. If omitted, the function uses
 #'   \code{BDR.model_dir}, or the user data folder of R after consent in an interactive session.

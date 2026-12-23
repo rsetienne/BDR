@@ -114,15 +114,15 @@ bash models/training/nsf_v1/finalize_nsf.sh
 exit
 ```
 
-The finalizer builds `models/BDR_NN_NSF_species_v1.rds` and `models/BDR_NN_NSF_population_v1.rds`. For each model it checks held-out negative log density on 5,000 v4 check networks against the GM model on the same rows, compares the R log density with the PyTorch values saved for every member, then prints the exact file size and MD5. It stops if the held-out values are non-finite or the largest R/PyTorch log-density difference exceeds 0.005.
+The finalizer builds `models/BDR_NN_NSF_species_v2.rds` and `models/BDR_NN_NSF_population_v2.rds` (the first files of this run were named v1; they had the same networks and were removed in BDR 1.0.32). For each model it checks held-out negative log density on 5,000 v4 check networks against the GM model on the same rows, compares the R log density with the PyTorch values saved for every member, then prints the exact file size and MD5. It stops if the held-out values are non-finite or the largest R/PyTorch log-density difference exceeds 0.005.
 
-These checks establish R/PyTorch density agreement and provide an average held-out loss comparison; they do not measure posterior interval coverage. Review calibration before presenting NSF as an accuracy improvement. GM remains the default in the staged package code, so downloading NSF does not silently change existing `BDR_NN()` calls.
+These checks establish R/PyTorch density agreement and provide an average held-out loss comparison; they do not measure posterior interval coverage. Review calibration before presenting NSF as an accuracy improvement. (When this run was made, GM was the default of `BDR_NN()`; since BDR 1.0.31 NSF is the default.)
 
 Keep the finalizer output. Use its MD5s and byte sizes to replace the two pending rows in `R/bdr_nsf_dispatch.R`, then add the two NSF lines to `models/MD5SUMS`:
 
 ```text
-<species-md5>  BDR_NN_NSF_species_v1.rds
-<population-md5>  BDR_NN_NSF_population_v1.rds
+<species-md5>  BDR_NN_NSF_species_v2.rds
+<population-md5>  BDR_NN_NSF_population_v2.rds
 ```
 
 Copy the two RDS files and the checksum/registry edits back to your local package checkout, review them, and push them yourself. The calls `BDR_nn_download_model("NSF_species")` and `BDR_nn_download_model("NSF_population")` will work after those rows are registered and the files are available on the configured GitHub branch.

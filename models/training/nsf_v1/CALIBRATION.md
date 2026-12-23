@@ -33,13 +33,13 @@ Use a separate output root for a smoke run; checkpoints intentionally reject
 different sample sizes or draw counts so a partial run cannot be mixed with a
 production run.
 
-The production run writes, per data type:
+The production run writes, per data type (the published results were made with the v1 files, which had the same networks as v2 and were removed in BDR 1.0.32; their output files are named `NSF_<dd_type>_v1_...`):
 
-* `NSF_species_v1_calibration_summary.csv` (or `population`): metric rows for
+* `NSF_species_v2_calibration_summary.csv` (or `population`): metric rows for
   NSF and GM, each parameter, and each sampling-fraction group.
-* `NSF_species_v1_calibration_ranks.csv` (or `population`): ten-bin rank
+* `NSF_species_v2_calibration_ranks.csv` (or `population`): ten-bin rank
   histograms for the same model, parameter, and group combinations.
-* `NSF_species_v1_calibration.rds` (or `population`): both tables plus run
+* `NSF_species_v2_calibration.rds` (or `population`): both tables plus run
   metadata.
 
 Review the 90% coverage values against 0.90, 50% against 0.50, and rank

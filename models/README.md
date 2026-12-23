@@ -23,14 +23,16 @@ The downloader asks where to save a model (or accepts `dest =` or `options(BDR.m
 | `BDR_NN_GM_species_v4.rds` | `GM_species` | 5,357,544 | `28fca524abfc993f928e8989ee8619b6` |
 | `BDR_NN_GM_population_v4.rds` | `GM_population` | 5,357,992 | `0396f42921fa54d45f340808bad8cc05` |
 
-### NSF v1 files
-
-The NSF training scripts are under `models/training/nsf_v1/`. The two v1 artifacts were trained from the v4 simulation data with five ensemble members, six rational-quadratic spline flows per member, eight bins, and width 128. PyTorch is needed for training; prediction from a saved NSF model uses base R.
+### NSF files (the default model since BDR 1.0.31)
 
 | file | model ID | size (bytes) | md5 |
 |---|---|---:|---|
-| `BDR_NN_NSF_species_v1.rds` | `NSF_species` | 4,080,172 | `7a34c40ace07503c68ca7401c0aa05fc` |
-| `BDR_NN_NSF_population_v1.rds` | `NSF_population` | 4,073,248 | `5e0bc4342fdfa9bc7fd493aea68f5274` |
+| `BDR_NN_NSF_species_v2.rds` | `NSF_species` | 4,057,208 | `c2dbf9ba80092b53f9721da0fdccec1b` |
+| `BDR_NN_NSF_population_v2.rds` | `NSF_population` | 4,061,156 | `cf691f5c6bb84e8655d8042e74f70a60` |
+
+The NSF training scripts are under `models/training/nsf_v1/` (the name of the training run). The networks were trained from the v4 simulation data with five ensemble members, six rational-quadratic spline flows per member, eight bins, and width 128. PyTorch is needed for training; prediction from a saved NSF model uses base R.
+
+Version 2 is the only NSF version. The first NSF files, version 1 (BDR 1.0.29 to 1.0.31), held exactly the same networks (the same weights, input scaling, output scaling and prior) and gave the same posterior draws for the same seed; they differed only in the reference for the warnings about the input (below). Version 1 was removed in BDR 1.0.32. The checks in this section and in the comparison below were made with version 1; because the networks are the same, they hold for version 2.
 
 Each model was checked on 100,000 held-out networks with 1,000 posterior draws per network. Across the seven parameters on all networks, NSF central 90% interval coverage ranged from 0.8986 to 0.9018 for species and 0.8965 to 0.9032 for population. Across sampling-fraction groups it ranged from 0.8932 to 0.9158 and 0.8902 to 0.9154, respectively; the below-0.2 groups contained 843 and 792 networks. The central 50%, 80%, and 95% intervals were also close to their nominal coverage.
 
@@ -38,22 +40,16 @@ The ten-bin rank histograms were close to uniform. The largest bin departure fro
 
 On the same 5,000 held-out rows used by the finalizer's density check, mean negative log density was 7.0388448 for NSF and 7.2153514 for GM (difference -0.17650655) for species, and 6.9001022 versus 7.0948041 (difference -0.19470189) for population. The maximum absolute R/PyTorch log-density differences were 0.0019894 and 0.0002295, respectively.
 
-### NSF v2 files (since BDR 1.0.31; the default model)
 
-| file | model ID | size (bytes) | md5 |
-|---|---|---:|---|
-| `BDR_NN_NSF_species_v2.rds` | `NSF_species` | 4,057,208 | `c2dbf9ba80092b53f9721da0fdccec1b` |
-| `BDR_NN_NSF_population_v2.rds` | `NSF_population` | 4,061,156 | `cf691f5c6bb84e8655d8042e74f70a60` |
-
-Version 2 holds the networks of version 1, unchanged (the same weights, input scaling, output scaling and prior); the posterior draws are identical for the same seed. Only the reference for the warnings of `BDR_NN()` about the input differs:
+#### The reference for the warnings about the input
 
 * **What the reference is.** `BDR_NN()` warns when a summary number of the network is outside the range of the reference networks, or when the network as a whole is far from them (its Mahalanobis distance is larger than that of 99.9% of the reference networks). It also warns when the sampling fraction is below, or the number of species above, that of every reference network.
-* **Version 1** used 20,000 networks drawn from the held-out rows. With so few networks the range of each summary number is narrower than that of the training data (62 of the 70 inputs for species, 64 for population), so `BDR_NN()` warned "outside the range" for networks that are well inside the training data.
-* **Version 2** uses the first 500,000 training networks, as GM v4 does (`models/training/v4/validate_prod.R`). NSF v1 and GM v4 have the same input scaling, so the reference of the GM v4 file of the same `dd_type` was copied exactly (also the range of the sampling fraction and of the number of species). `models/training/nsf_v1/build_nsf_model.R` makes the same reference from the training data.
+* **Version 2** uses the first 500,000 training networks, as GM v4 does (`models/training/v4/validate_prod.R`). The NSF and GM v4 files have the same input scaling, so the reference of the GM v4 file of the same `dd_type` was copied exactly (also the range of the sampling fraction and of the number of species). `models/training/nsf_v1/build_nsf_model.R` makes the same reference from the training data.
+* **The removed version 1** used 20,000 networks drawn from the held-out rows. With so few networks the range of each summary number is narrower than that of the training data (62 of the 70 inputs for species, 64 for population), so `BDR_NN()` warned "outside the range" for networks that are well inside the training data.
 
 On the 12,000 networks of the comparison below (rebuilt from their seeds):
 
-| warning | species: GM v4 | NSF v1 | NSF v2 | population: GM v4 | NSF v1 | NSF v2 |
+| warning | species: GM v4 | NSF v1 (removed) | NSF v2 | population: GM v4 | NSF v1 (removed) | NSF v2 |
 |---|---:|---:|---:|---:|---:|---:|
 | outside the range of the training networks | 0 | 8 | 0 | 1 | 15 | 1 |
 | far from the training networks (Mahalanobis distance) | 3 | 3 | 3 | 2 | 3 | 2 |
@@ -62,9 +58,9 @@ On the 12,000 networks of the comparison below (rebuilt from their seeds):
 
 Each number is a count of networks out of 6,000. NSF v2 and GM v4 warn for exactly the same networks.
 
-### Independent comparison of NSF v1 and GM v4 (BDR 1.0.30)
+### Independent comparison of NSF and GM v4 (BDR 1.0.30)
 
-12,000 new networks (6,000 per model) were simulated exactly as the v4 training networks (`models/training/v4/prior_def.R`: the lognormal prior, sampling fraction 1 with probability 0.25 and otherwise uniform between 0.2 and 1, 8 to 1,000 tips), with seeds that no training or check set used. Both models were applied to the same networks, through `BDR_NN()` with 1000 draws per network. The loss is minus the natural logarithm of the density of the true parameters (z = ln parameter); lower is better.
+This comparison was made with NSF version 1, which has the same networks as version 2; only the row on the warning "outside the range" would differ (see the table above). 12,000 new networks (6,000 per model) were simulated exactly as the v4 training networks (`models/training/v4/prior_def.R`: the lognormal prior, sampling fraction 1 with probability 0.25 and otherwise uniform between 0.2 and 1, 8 to 1,000 tips), with seeds that no training or check set used. Both models were applied to the same networks, through `BDR_NN()` with 1000 draws per network. The loss is minus the natural logarithm of the density of the true parameters (z = ln parameter); lower is better.
 
 | | species GM | species NSF | population GM | population NSF |
 |---|---|---|---|---|
@@ -80,7 +76,7 @@ Each number is a count of networks out of 6,000. NSF v2 and GM v4 warn for exact
 * NSF is better in every class of sampling fraction (most below 0.4: 0.29 to 0.42) and of network size.
 * For single parameters the two give practically the same answer: the error of the median and the width of the 90% interval differ by at most 0.013 (log10) for every parameter. The gain of NSF is in the joint shape of the posterior (how the parameters depend on each other): on 600 further networks per model, the densities of the seven parameters one at a time account for only 0.04 to 0.05 of the gain (not significant), the dependence between them for 0.15 to 0.17. Its rank histograms are also closer to uniform, most of all for the two reticulation rates.
 * The medians of NSF are somewhat higher for mu, mu_s and the reticulation rates (mean bias +0.03 to +0.09 in log10, GM -0.01 to +0.06).
-* The NSF v1 files use 20,000 held-out networks as the reference for the warnings about the input, the GM files 500,000 training networks; this is why NSF v1 warns more often that a network is outside the range. The input scaling of the two files is identical, so NSF v2 (BDR 1.0.31, above) has the reference of the GM file, and then the warnings are the same.
+* The NSF v1 files used 20,000 held-out networks as the reference for the warnings about the input, the GM files 500,000 training networks; this is why NSF v1 warned more often that a network is outside the range. NSF v2 has the reference of the GM file, and the warnings are the same.
 
 Check a file with `md5sum -c MD5SUMS` (Linux and macOS) or `tools::md5sum()` in R.
 

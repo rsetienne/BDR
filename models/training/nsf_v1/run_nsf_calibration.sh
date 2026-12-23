@@ -20,11 +20,11 @@ if [[ "${dd}" != species && "${dd}" != population ]]; then
 fi
 
 REPO_ROOT="$(cd "${HERE}/../../.." && pwd)"
-NSF_MODEL="${REPO_ROOT}/models/BDR_NN_NSF_${dd}_v1.rds"
+NSF_MODEL="${REPO_ROOT}/models/BDR_NN_NSF_${dd}_v2.rds"     # v1 (same networks) was removed in BDR 1.0.32
 GM_MODEL="${REPO_ROOT}/models/BDR_NN_GM_${dd}_v4.rds"
 DATA_DIR="${RUN}/data_${dd}"
 OUT_DIR="${OUT_ROOT}/calibration"
-OUT_PREFIX="${OUT_DIR}/NSF_${dd}_v1"
+OUT_PREFIX="${OUT_DIR}/NSF_${dd}_v2"
 mkdir -p "${OUT_DIR}/logs"
 for path in "${NSF_MODEL}" "${GM_MODEL}" "${DATA_DIR}/dims.txt"; do
   if [[ ! -e "${path}" ]]; then echo "Required input is missing: ${path}" >&2; exit 1; fi

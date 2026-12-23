@@ -88,7 +88,7 @@ test_that("an NSF model file is built, used by BDR_NN by object, by file and by 
   writeBin(numeric(70), file.path(td, "x_mean.bin"), size = 4); writeBin(rep(1, 70), file.path(td, "x_sd.bin"), size = 4)
   writeBin(pr$meanlog, file.path(td, "z_mean.bin"), size = 4); writeBin(pr$sdlog, file.path(td, "z_sd.bin"), size = 4)
   ref <- cbind(t(vapply(1:30, function(i) BDR_nn_features(make_net(200 + i)), numeric(69))), c(rep(0, 20), log(1 / seq(0.95, 0.5, length.out = 10))))
-  d <- tempfile("bdr_models_"); dir.create(d); f <- file.path(d, "BDR_NN_NSF_species_v1.rds")
+  d <- tempfile("bdr_models_"); dir.create(d); f <- file.path(d, "BDR_NN_NSF_species_v2.rds")      # the registered name, so that model = "NSF_species" finds it
   model <- ns("BDR_nn_build_nsf_model")(td, "species", ref, info = list(note = "toy"), file = f, prior = pr)
   expect_true(ns("BDR_nn_is_nsf")(model)); expect_length(model$members, 2L); expect_identical(model$feature_names[70], "log_missing_ratio")
   expect_true(file.exists(f)); expect_false(is.null(model$sampling))
@@ -117,8 +117,8 @@ test_that("the files of BDR 1.0.20 and earlier (BDR_NN_<dd_type>_v<n>.rds, the s
   expect_identical(basename(ns("BDR_nn_find_named_model")("GM_population", d)), "BDR_NN_population_v4.rds")
   writeLines("x", file.path(d, "BDR_NN_GM_species_v4.rds"))                                                      # both names of the same version: the GM name
   expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_GM_species_v4.rds")
-  writeLines("x", file.path(d, "BDR_NN_NSF_species_v1.rds"))                                                     # since 1.0.31 an NSF file is taken first
-  expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_NSF_species_v1.rds")
+  writeLines("x", file.path(d, "BDR_NN_NSF_species_v2.rds"))                                                     # since 1.0.31 an NSF file is taken first
+  expect_identical(basename(BDR_nn_find_model("species", d)), "BDR_NN_NSF_species_v2.rds")
   expect_identical(basename(BDR_nn_find_model("population", d)), "BDR_NN_population_v4.rds")
   expect_identical(ns("BDR_nn_find_named_model")("NSF_population", d), "")
 })

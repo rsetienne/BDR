@@ -32,9 +32,10 @@ test_that("the family model registry is complete and well formed", {
   nsf <- reg[grepl("^NSF_", reg$model_id), , drop = FALSE]
   expect_true(all(!is.na(gm$md5))); expect_true(all(gm$size > 1e6))
   expect_true(all(!is.na(nsf$md5))); expect_true(all(nsf$size > 1e6))
-  expect_identical(nsf$md5, c("7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274", "c2dbf9ba80092b53f9721da0fdccec1b", "cf691f5c6bb84e8655d8042e74f70a60"))
-  expect_identical(nsf$size, c(4080172, 4073248, 4057208, 4061156))
-  expect_identical(nsf$version, c("v1", "v1", "v2", "v2"))
+  expect_identical(nsf$md5, c("c2dbf9ba80092b53f9721da0fdccec1b", "cf691f5c6bb84e8655d8042e74f70a60"))
+  expect_identical(nsf$size, c(4057208, 4061156))
+  expect_identical(nsf$version, c("v2", "v2"))                                       # NSF v1 was removed in 1.0.32
+  expect_error(BDR_nn_download_model("NSF_species", version = "v1", dest = new_dir(), quiet = TRUE), "no model with version .v1. is known")
   expect_setequal(unique(gm$model_id), c("GM_species", "GM_population"))
   expect_setequal(unique(nsf$model_id), c("NSF_species", "NSF_population"))
   for (v in unique(reg$version)) expect_setequal(reg$dd_type[reg$version == v], c("species", "population"))

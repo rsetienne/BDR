@@ -11,8 +11,8 @@ BDR_nn_download_model(model, version = NULL, dest = NULL, overwrite = FALSE,
 \item{model}{The family-specific ID: \code{"GM_species"}, \code{"GM_population"},
 \code{"NSF_species"}, or \code{"NSF_population"}.}
 
-\item{version}{Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models have \code{"v1"} and \code{"v2"} (the same networks; v2 compares
-the input with 500,000 training networks, as GM v4 does, instead of 20,000).
+\item{version}{Optional version. GM models have \code{"v3"} and \code{"v4"}; NSF models have \code{"v2"} (NSF \code{"v1"}, with the same
+networks but fewer reference networks for the warnings, was removed in BDR 1.0.32).
 The default is the newest registered version for the selected ID.}
 
 \item{dest}{The folder in which the file is saved. If omitted, the function uses

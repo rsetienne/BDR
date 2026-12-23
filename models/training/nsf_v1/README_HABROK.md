@@ -44,28 +44,28 @@ That script loads the configured R module, creates each RDS, checks held-out neg
 Rscript models/training/nsf_v1/build_nsf_model.R \
   species models/training/v4/run/data_species \
   models/training/v4/run/models_nsf/NSF_species_v1 \
-  models/BDR_NN_NSF_species_v1.rds
+  models/BDR_NN_NSF_species_v2.rds
 
 Rscript models/training/nsf_v1/build_nsf_model.R \
   population models/training/v4/run/data_population \
   models/training/v4/run/models_nsf/NSF_population_v1 \
-  models/BDR_NN_NSF_population_v1.rds
+  models/BDR_NN_NSF_population_v2.rds
 ```
 
-The builder reports each file's byte size and MD5. It takes its reference-feature sample from the held-out v4 rows. Then run the base-R density check on those held-out rows:
+The builder reports each file's byte size and MD5. It takes its reference sample for the warnings of `BDR_NN()` from the first 500,000 training rows (since BDR 1.0.31; the removed v1 files used 20,000 held-out rows). The training folders keep the name of the training run (`NSF_<dd_type>_v1`); the model files are version 2. Then run the base-R density check on those held-out rows:
 
 ```bash
 Rscript models/training/nsf_v1/validate_nsf.R \
-  models/BDR_NN_NSF_species_v1.rds models/training/v4/run/data_species
+  models/BDR_NN_NSF_species_v2.rds models/training/v4/run/data_species
 
 Rscript models/training/nsf_v1/validate_nsf.R \
-  models/BDR_NN_NSF_population_v1.rds models/training/v4/run/data_population
+  models/BDR_NN_NSF_population_v2.rds models/training/v4/run/data_population
 
 Rscript models/training/nsf_v1/validate_nsf_parity.R \
-  models/BDR_NN_NSF_species_v1.rds models/training/v4/run/models_nsf/NSF_species_v1
+  models/BDR_NN_NSF_species_v2.rds models/training/v4/run/models_nsf/NSF_species_v1
 
 Rscript models/training/nsf_v1/validate_nsf_parity.R \
-  models/BDR_NN_NSF_population_v1.rds models/training/v4/run/models_nsf/NSF_population_v1
+  models/BDR_NN_NSF_population_v2.rds models/training/v4/run/models_nsf/NSF_population_v1
 ```
 
 The validation reports mean held-out negative log density in the original `z = log(parameter)` coordinates and fails on non-finite values. Compare that metric against the GM model on the same held-out rows before choosing which architecture should become BDR's default. Do not register an NSF artifact until this check and posterior coverage checks pass.

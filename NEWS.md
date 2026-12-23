@@ -1,3 +1,25 @@
+# BDR 1.1.0
+
+The minor version number goes up because the neural network estimation changed in a way that users of 1.0.20 (the version on `master` and `develop`) will notice: there are now two families of trained models, the neural spline flow (NSF) is the default, and the model IDs of `BDR_nn_download_model()` are new. The likelihood, the simulator and the other functions are unchanged. In short, from 1.0.20 to 1.1.0 (details in the entries of 1.0.21 to 1.0.32 below):
+
+* **Two model families for `BDR_NN()`** (1.0.21): the Gaussian mixture (GM) of 1.0.20, and the neural spline flow (NSF), trained on the same simulated networks (`models/training/nsf_v1/`). Both are evaluated in base R.
+* **NSF is the default** (1.0.31). Without the `model` argument, `BDR_NN()` uses a downloaded NSF model; it uses GM when no NSF model was downloaded (with a note once per session), or when you ask for it with `model = "GM_species"` or `model = "GM_population"`. On 12,000 new simulated networks NSF gave the true parameters a higher density than GM for 62 to 64% of the networks; one parameter at a time the two models give practically the same estimates and intervals (1.0.30, `models/README.md`).
+* **New model IDs** (1.0.21): download with `BDR_nn_download_model("NSF_species")`, `"NSF_population"`, `"GM_species"` or `"GM_population"`. The IDs `"species"` and `"population"` of 1.0.20 no longer work. Model files that 1.0.20 downloaded (`BDR_NN_species_v4.rds` and so on) are still found and used as GM models (1.0.30).
+* **The model files:** NSF `v2` (since 1.0.31; it compares a network with 500,000 training networks before it warns that the network is outside the training data, as GM v4 does) and GM `v3` and `v4`.
+* **`BDR_NN()` says which model it used** (`model_family`, `n_members`, and a line in `print()`; 1.0.30).
+* **The vignette** shows NSF; its stored neural network results were made with NSF v2 (1.0.31).
+
+New in this version:
+
+* **The help pages are made by roxygen2** from the comments in the R files, like all other help pages of the package; up to 1.0.31 the pages of `BDR_NN()`, `BDR_nn_download_model()` and `BDR_nn_features()` were written by hand. Three things that the hand-written pages had and the comments lacked were added to the comments: the aliases `print.bdr_nn` and `summary.bdr_nn` (so that `?print.bdr_nn` finds the page of `BDR_NN()`), the sentences on where downloaded models are found, that all rates are per crown age and which function computes the summary numbers, and the list of the 69 summary numbers in the page of `BDR_nn_features()`.
+* **Fix in the help page of `BDR_NN()`:** an unescaped percent sign ("central 95% interval") made R read the rest of that line as a comment, so the explanation of the lognormal prior stopped after "95". It is now written `95\%`.
+* The changes of 1.0.32 (the removal of the NSF v1 files from the registry, `models/MD5SUMS` and the documentation) are included; on GitHub only the deletion of the two files had been committed.
+
+# BDR 1.0.32
+
+* **NSF version 1 removed.** The files `BDR_NN_NSF_species_v1.rds` and `BDR_NN_NSF_population_v1.rds` are deleted from `models/` and from the registry and `models/MD5SUMS`. They held exactly the same networks as version 2 and gave the same posterior draws for the same seed; they differed only in the reference for the warnings about the input (20,000 held-out networks instead of 500,000 training networks), which made them warn "outside the range" for networks that lie inside the training data. So there was no reason to use them. `BDR_nn_download_model("NSF_species", version = "v1")` now stops with "no model with version 'v1' is known". A v1 file that is still in a folder chosen by the user is not deleted by the package (and `BDR_NN()` without `model` would use it only if no v2 file is there; its draws are those of v2); downloading v2 into the user data folder of R removes v1 there, as for every older version.
+* The documentation (`models/README.md`, the help page of `BDR_nn_download_model()`, the vignette) and the training scripts and notes (`models/training/nsf_v1/`: the calibration and finalize scripts, `README_HABROK.md`, `HABROK_RUNBOOK.md`, `CALIBRATION.md`) now name version 2 only. The folder `models/training/nsf_v1/` and the training folders `NSF_<dd_type>_v1` on the cluster keep their names: they are the name of the training run, not of a model file. The checks that were made with version 1 (calibration on 100,000 held-out networks, the comparison with GM v4) hold for version 2, because the networks are the same.
+
 # BDR 1.0.31
 
 The neural spline flow (NSF) is now the default model of `BDR_NN()`, and its warnings about the input use the same reference networks as the Gaussian mixture (GM).
