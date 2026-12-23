@@ -1,3 +1,91 @@
+# BDR 1.1.0
+
+The minor version number goes up because the neural network estimation changed in a way that users of 1.0.20 (the version on `master` and `develop`) will notice: there are now two families of trained models, the neural spline flow (NSF) is the default, and the model IDs of `BDR_nn_download_model()` are new. The likelihood, the simulator and the other functions are unchanged. In short, from 1.0.20 to 1.1.0 (details in the entries of 1.0.21 to 1.0.32 below):
+
+* **Two model families for `BDR_NN()`** (1.0.21): the Gaussian mixture (GM) of 1.0.20, and the neural spline flow (NSF), trained on the same simulated networks (`models/training/nsf_v1/`). Both are evaluated in base R.
+* **NSF is the default** (1.0.31). Without the `model` argument, `BDR_NN()` uses a downloaded NSF model; it uses GM when no NSF model was downloaded (with a note once per session), or when you ask for it with `model = "GM_species"` or `model = "GM_population"`. On 12,000 new simulated networks NSF gave the true parameters a higher density than GM for 62 to 64% of the networks; one parameter at a time the two models give practically the same estimates and intervals (1.0.30, `models/README.md`).
+* **New model IDs** (1.0.21): download with `BDR_nn_download_model("NSF_species")`, `"NSF_population"`, `"GM_species"` or `"GM_population"`. The IDs `"species"` and `"population"` of 1.0.20 no longer work. Model files that 1.0.20 downloaded (`BDR_NN_species_v4.rds` and so on) are still found and used as GM models (1.0.30).
+* **The model files:** NSF `v2` (since 1.0.31; it compares a network with 500,000 training networks before it warns that the network is outside the training data, as GM v4 does) and GM `v3` and `v4`.
+* **`BDR_NN()` says which model it used** (`model_family`, `n_members`, and a line in `print()`; 1.0.30).
+* **The vignette** shows NSF; its stored neural network results were made with NSF v2 (1.0.31).
+
+New in this version:
+
+* **The help pages are made by roxygen2** from the comments in the R files, like all other help pages of the package; up to 1.0.31 the pages of `BDR_NN()`, `BDR_nn_download_model()` and `BDR_nn_features()` were written by hand. Three things that the hand-written pages had and the comments lacked were added to the comments: the aliases `print.bdr_nn` and `summary.bdr_nn` (so that `?print.bdr_nn` finds the page of `BDR_NN()`), the sentences on where downloaded models are found, that all rates are per crown age and which function computes the summary numbers, and the list of the 69 summary numbers in the page of `BDR_nn_features()`.
+* **Fix in the help page of `BDR_NN()`:** an unescaped percent sign ("central 95% interval") made R read the rest of that line as a comment, so the explanation of the lognormal prior stopped after "95". It is now written `95\%`.
+* The changes of 1.0.32 (the removal of the NSF v1 files from the registry, `models/MD5SUMS` and the documentation) are included; on GitHub only the deletion of the two files had been committed.
+* **Downloads look on `master` first**, then on `develop`, as in 1.0.20 (on the `NSF` branch they looked there first).
+* **Versions before 1.1.0 should no longer be used.** BDR 1.0.20 and earlier download the GM models under the names `BDR_NN_species_v4.rds` and so on; these files are no longer in the repository (they were renamed in 1.0.21), so those versions can no longer download a model. Update to 1.1.0 and download a model again with `BDR_nn_download_model("NSF_species")` or `("NSF_population")`.
+
+# BDR 1.0.32
+
+* **NSF version 1 removed.** The files `BDR_NN_NSF_species_v1.rds` and `BDR_NN_NSF_population_v1.rds` are deleted from `models/` and from the registry and `models/MD5SUMS`. They held exactly the same networks as version 2 and gave the same posterior draws for the same seed; they differed only in the reference for the warnings about the input (20,000 held-out networks instead of 500,000 training networks), which made them warn "outside the range" for networks that lie inside the training data. So there was no reason to use them. `BDR_nn_download_model("NSF_species", version = "v1")` now stops with "no model with version 'v1' is known". A v1 file that is still in a folder chosen by the user is not deleted by the package (and `BDR_NN()` without `model` would use it only if no v2 file is there; its draws are those of v2); downloading v2 into the user data folder of R removes v1 there, as for every older version.
+* The documentation (`models/README.md`, the help page of `BDR_nn_download_model()`, the vignette) and the training scripts and notes (`models/training/nsf_v1/`: the calibration and finalize scripts, `README_HABROK.md`, `HABROK_RUNBOOK.md`, `CALIBRATION.md`) now name version 2 only. The folder `models/training/nsf_v1/` and the training folders `NSF_<dd_type>_v1` on the cluster keep their names: they are the name of the training run, not of a model file. The checks that were made with version 1 (calibration on 100,000 held-out networks, the comparison with GM v4) hold for version 2, because the networks are the same.
+
+# BDR 1.0.31
+
+The neural spline flow (NSF) is now the default model of `BDR_NN()`, and its warnings about the input use the same reference networks as the Gaussian mixture (GM).
+
+* **NSF version 2 model files** (`BDR_NN_NSF_species_v2.rds`, `BDR_NN_NSF_population_v2.rds`). They hold the networks of version 1, unchanged, with another reference for the warnings that a summary number of the network is outside the range of the training networks, or that the network as a whole is far from them (Mahalanobis distance). Version 1 used 20,000 held-out networks; version 2 uses the first 500,000 training networks, as GM v4 does. NSF v1 and GM v4 scale the inputs in the same way (the same means and standard deviations), so the reference of v2 is that of GM v4, copied exactly, together with the range of the sampling fraction and of the number of species. The posterior draws of v2 are identical to those of v1 for the same seed; only the warnings differ. On the 12,000 comparison networks of 1.0.30 the warning "outside the range" now comes for 0 of the 6,000 species networks and 1 of the 6,000 population networks (0% and 0.02%), instead of 8 and 15 (0.13% and 0.25%) with v1; NSF v2 and GM v4 now warn for exactly the same networks (details in `models/README.md`). The build script `models/training/nsf_v1/build_nsf_model.R` now makes this reference, and `finalize_nsf.sh` saves a rebuild as v2. The v1 files stay registered and can still be downloaded with `version = "v1"`.
+* **NSF is the default.** Without the `model` argument, `BDR_NN()` uses the newest NSF model of the right `dd_type` in the model folder. If no NSF model was downloaded, it uses the newest GM model, as before, and says once per session that NSF is the default and how to download it. When no model at all is found, the error message names `BDR_nn_download_model("NSF_species")` first and GM as the alternative.
+* **What changes for existing code.** A call with `model = "GM_species"` (or a GM file or model object) gives the same result as before. A call without `model` gives the NSF result when an NSF model has been downloaded; before, it gave the GM result. Pass `model = "GM_species"` or `model = "GM_population"` to keep GM. Why NSF: on 12,000 new networks NSF gave the true parameters a higher log density (by 0.19 and 0.20 on average, standard error 0.009) and was better for 62% and 64% of the networks; the estimates and intervals of single parameters are practically the same for both (BDR 1.0.30).
+* **Vignette.** It shows NSF as the default. The neural network results stored for it (the small and the large example, the 60 simulated networks of Section 9 and the population example) were made again with the NSF v2 models by the new script `inst/extdata/BDR_vignette_refresh_nn.R`; before, they came from the GM v3 models. The 60 networks of Section 9 are now simulated before they are estimated, so they no longer depend on the model; they are therefore other networks than before (407 of 420 intervals contain the truth, against 410 of 420 before). One sentence of Section 7 was corrected to the new result: the ML estimate of `lambda_s0` is closer to the truth than the NSF median.
+* **Help pages, `models/README.md`.** The argument `model` of `BDR_NN()` and the help page of `BDR_nn_download_model()` describe NSF as the default; the examples download NSF first.
+* **Tests** for the new choice of the model: an NSF file is taken before any GM file, the newest NSF version first; without NSF the newest GM model is taken with a note that comes once; the error message without a model; the registry with the v2 files; the stored vignette results are NSF results.
+
+# BDR 1.0.30
+
+The neural spline flow (NSF) models are ready for use: the code that chooses between GM and NSF is cleaned up, the NSF code has its own tests, the NSF sampler is about twice as fast, `BDR_NN()` says which model it used, and model files downloaded with BDR 1.0.20 or earlier are found again. The results of the GM models are unchanged, and the NSF draws are the same as in 1.0.29 up to rounding (at most 1e-13 in the logarithm of a draw).
+
+* **Every function is defined once.** In 1.0.21 to 1.0.29 the file `R/bdr_nsf_dispatch.R` redefined `BDR_nn_forward()`, `BDR_nn_logp()`, `BDR_nn_sample_i()`, `BDR_nn_load_model()`, `BDR_nn_find_model()` and `BDR_nn_no_model_message()`, which were also defined in `R/bdr_nn.R` and `R/bdr_nn_download.R`; this worked only because R reads the files in alphabetical order. The Gaussian-mixture functions are now `BDR_nn_forward_GM()`, `BDR_nn_logp_GM()` and `BDR_nn_sample_i_GM()`, and the functions without suffix choose between GM and NSF. `BDR_nn_logp_GM()` now also works for a single network (it failed for one row).
+* **Old file names are found.** BDR 1.0.8 to 1.0.20 saved the GM models as `BDR_NN_species_v4.rds` and so on, with the same bytes as the renamed `BDR_NN_GM_species_v4.rds`. Since 1.0.21 they were no longer found, so `BDR_NN()` stopped with "No trained GM model" for a user who had downloaded a model before. Both names are now accepted (the GM name first); an NSF file is still never used unless it is asked for.
+* **`BDR_NN()` says which model it used**: the result has the new elements `model_family` (`"GM"` or `"NSF"`) and `n_members`, and `print()` shows them.
+* **Faster NSF sampling.** For the draws of one network the summary numbers are the same for every draw, so their part of the first layer of each spline flow is computed once, and two row-wise `apply()` calls are replaced by faster equivalents. A call of `BDR_NN()` with an NSF model and 1000 draws takes about 0.18 seconds instead of 0.29 (a GM model: 0.011 seconds).
+* **Comparison of NSF v1 and GM v4 on 12,000 new networks** (6,000 per model, simulated exactly as the v4 training networks with seeds that no training or check set used; 1000 draws per network; the same networks for both models). See `models/README.md` for the tables.
+  * The log density of the true parameters is higher with NSF by 0.192 (species, standard error 0.009) and 0.203 (population, standard error 0.009) on average; NSF is better for 62% and 64% of the networks, in every class of sampling fraction and network size, most at low sampling fractions (0.29 to 0.42 below a sampling fraction of 0.4). This agrees with the check on Habrok (0.177 and 0.195 on 5,000 held-out networks).
+  * The one-parameter results are practically the same: the error of the posterior median and the width of the 90% interval differ by at most 0.013 in log10 for every parameter, and both models are calibrated (coverage of the 90% interval 0.894 to 0.907 for NSF and 0.897 to 0.912 for GM; 0.898 expected with 1000 draws). The rank histograms are closer to uniform with NSF, most clearly for the reticulation rates (chi-square 7 to 20 against 33 to 69 for GM). The medians of NSF are somewhat higher for mu, mu_s and the reticulation rates (bias +0.03 to +0.09 in log10 against -0.01 to +0.06 for GM).
+  * So the gain of NSF is in the shape of the joint posterior (how the parameters depend on each other), not in narrower intervals for single parameters. On 600 further networks per model (4000 draws each, the density of each parameter alone estimated from the draws), the one-parameter densities of the true values gain 0.048 (species, standard error 0.037) and 0.042 (population, 0.025) summed over the seven parameters, and the dependence between the parameters gains the rest, 0.17 and 0.15 of the 0.21 and 0.20 of the joint density on these networks.
+  * The NSF models warn "outside the range of the training networks" for 0.1 to 0.25% of the networks (GM: 0 to 0.02%), because their reference sample is 20,000 held-out networks instead of 500,000 training networks; the warning is about the input, not the estimate.
+* **Tests:** the new file `tests/testthat/test-bdr-nn-nsf.R` writes a small NSF member with random weights in the format of the training script and checks reading it, the spline transformation and its inverse, the log-determinant against a numerical Jacobian, that the density integrates to 1, sampling with one draw, building a model file, `BDR_NN()` with an NSF model as object, file and model ID, the refusal of the other `dd_type`, and the lookup of old and new file names. One test of `test-bdr-nn-download.R` that still expected the message of 1.0.20 is corrected (it failed in 1.0.29).
+
+# BDR 1.0.29
+
+* Register the validated NSF v1 model files for download, with their checksums and byte sizes. Include the singleton-draw shape fix for NSF posterior sampling. The model README records held-out density, parity, calibration, and residual-bias results.
+
+# BDR 1.0.28
+
+* Fix NSF posterior sampling when an ensemble member receives a single draw.
+
+# BDR 1.0.27
+
+* Add a resumable NSF/GM posterior calibration validator for held-out v4 networks, reporting interval coverage and rank histograms.
+
+# BDR 1.0.26
+
+* Fix NSF model building when parsing manifests with two-field metadata rows and three-field layer rows.
+
+# BDR 1.0.25
+
+* NSF Slurm tasks automatically submit a checkpoint-based continuation when a member reaches the configured training pause. The default 23-hour pause is chained through new Slurm jobs.
+
+# BDR 1.0.24
+
+* Compute NSF training means and standard deviations in bounded row chunks, avoiding the large temporary arrays created by a full-matrix float64 standard deviation calculation.
+
+# BDR 1.0.23
+
+* **Reduce NSF training memory use.** Standardize the production arrays in place to avoid allocating several extra full-size copies of the 40-million-row inputs.
+
+# BDR 1.0.22
+
+* **Fix NSF Slurm jobs on Habrok.** Array tasks now load their configuration from the shared checkout instead of Slurm's temporary script spool directory. NSF path overrides use NSF_RUN and NSF_OUT_ROOT, avoiding accidental reuse of the v4 workflow's RUN and OUT_ROOT.
+
+# BDR 1.0.21
+
+## Neural spline flow models
+
+BDR_NN now supports the Gaussian mixture (GM) and Neural Spline Flow (NSF) model families. Download models with the explicit IDs `GM_species`, `GM_population`, `NSF_species`, or `NSF_population`; the old `species` and `population` downloader IDs are removed. Calls to `BDR_NN()` use GM by default; select NSF with the `model` argument. GM model files are renamed to include the `GM` family name without changing their contents or MD5 checksums. NSF artifacts become downloadable after their model files, sizes, and checksums are registered.
+
 # BDR 1.0.20
 
 The trained models of version 4 (for networks with missing species) are now in the repository and are what `BDR_nn_download_model()` fetches by default, and `BDR_newick2net()` no longer shortens short branches into hybridization nodes to zero. Nothing else changes: the simulation, the likelihood and the results of `BDR_NN()` with a given model file are the same as in 1.0.19.
@@ -626,3 +714,4 @@ From now on, updates change the third digit (1.0.1, 1.0.2, ...) until announced 
 
 ## Tests
 * testthat tests compare the likelihood with DDD, with exact densities and with simulations.
+
