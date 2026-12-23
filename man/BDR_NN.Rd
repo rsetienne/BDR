@@ -49,7 +49,8 @@ with the training range as whole numbers); stop if the number of tips is outside
 
 \item{missnumspec}{The number of extant species of the clade that are not in the network (one whole number, 0 or more), as in \code{\link{BDR_loglik}}.
 Default 0: the network has all extant species. A value above 0 needs a model that was trained with missing species (a model file with 70 inputs, made
-since BDR 1.0.18); the models of version 3 were trained on complete networks only, and \code{BDR_NN} stops with an error if you give them
+since BDR 1.0.18; all models that BDR 1.1.1 downloads); a model with 69 inputs (such as the GM models of version 3, which are no longer distributed)
+was trained on complete networks only, and \code{BDR_NN} stops with an error if you give it
 \code{missnumspec > 0} (see Details).}
 
 \item{x}{A \code{bdr_nn} object.}
@@ -93,7 +94,7 @@ The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciatio
   input, \code{log((tips + missnumspec) / tips)}, and was trained on networks with sampling fractions from 1 down to a lower limit (0.2 for the models made with
   the training scripts of version 4); \code{BDR_NN} warns when the sampling fraction of your network is below the smallest fraction of the training networks, or when
   the clade has more extant species than any training network. K cannot be below the number of extant species minus 1, so the lower edge of K
-  (described above) is \code{tips + missnumspec - 1}. A model trained on complete networks only (69 inputs, version 3) ignores missing species: tested on simulated networks,
+  (described above) is \code{tips + missnumspec - 1}. A model trained on complete networks only (69 inputs, such as GM version 3) ignores missing species: tested on simulated networks,
   it underestimates K by about the sampling fraction (with 90\% of the species in the network its 90\% interval contained the true K in 64\% of the networks, with 50\% in
   47\%), and the completion rate, mu and the introgression rate are underestimated too. For that reason \code{BDR_NN} stops if you give such a model \code{missnumspec > 0}.
 

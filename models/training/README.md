@@ -1,6 +1,8 @@
 # How the version 3 models were made, and how to make them again
 
-Written 2026-11-11 (rewritten for BDR 1.0.13). This folder holds the scripts that made the two files in the folder above (`BDR_NN_species_v3.rds` and `BDR_NN_population_v3.rds`), the settings and random seeds they used, and what has and has not been tested. The folder is not part of the R package (`models/` is listed in `.Rbuildignore`).
+(Since BDR 1.1.1 the version 3 model files are no longer in the repository; see `../README.md`. The scripts here remain the record of how they were made, and `v4/` is built on them.)
+
+Written 2026-11-11 (rewritten for BDR 1.0.13). This folder holds the scripts that made the two files that were in the folder above (`BDR_NN_species_v3.rds` and `BDR_NN_population_v3.rds`, later named `BDR_NN_GM_..._v3.rds`), the settings and random seeds they used, and what has and has not been tested. The folder is not part of the R package (`models/` is listed in `.Rbuildignore`).
 
 ## 1. Short answer
 

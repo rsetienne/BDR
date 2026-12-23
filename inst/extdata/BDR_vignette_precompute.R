@@ -7,11 +7,14 @@
 # and the maximum likelihood searches in the file were made again with BDR_vignette_refresh_times.R.)
 # Everything here is made by the functions of the package, with the seeds given below, so the file can be made again:
 #
-#   Rscript BDR_vignette_precompute.R <folder with BDR_NN_species_v3.rds> <output file>
+#   Rscript BDR_vignette_precompute.R <folder with BDR_NN_NSF_species_v2.rds> <output file>
 #
-# (the model file is the one of BDR_nn_download_model("species"); the output file is BDR_vignette_results.rds).
+# (the model file is the one of BDR_nn_download_model("NSF_species"); the output file is BDR_vignette_results.rds).
+# The file in the package was first made with the GM version 3 model (BDR_NN_species_v3.rds), which is no longer distributed (BDR 1.1.1);
+# its neural network results were made again with the NSF version 2 models by BDR_vignette_refresh_nn.R (BDR 1.0.31). To make the whole
+# file again: this script, BDR_vignette_precompute_population.R, BDR_vignette_refresh_times.R, then BDR_vignette_refresh_nn.R.
 args <- commandArgs(trailingOnly = TRUE)
-model_file <- file.path(args[1], "BDR_NN_species_v3.rds")
+model_file <- file.path(args[1], "BDR_NN_NSF_species_v2.rds")
 out_file   <- if (length(args) >= 2) args[2] else "BDR_vignette_results.rds"
 suppressPackageStartupMessages(library(BDR))
 stopifnot(file.exists(model_file))

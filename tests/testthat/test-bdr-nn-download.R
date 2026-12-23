@@ -36,6 +36,8 @@ test_that("the family model registry is complete and well formed", {
   expect_identical(nsf$size, c(4057208, 4061156))
   expect_identical(nsf$version, c("v2", "v2"))                                       # NSF v1 was removed in 1.0.32
   expect_error(BDR_nn_download_model("NSF_species", version = "v1", dest = new_dir(), quiet = TRUE), "no model with version .v1. is known")
+  expect_identical(gm$version, c("v4", "v4"))                                         # GM v3 was removed in 1.1.1
+  expect_error(BDR_nn_download_model("GM_species", version = "v3", dest = new_dir(), quiet = TRUE), "no model with version .v3. is known")
   expect_setequal(unique(gm$model_id), c("GM_species", "GM_population"))
   expect_setequal(unique(nsf$model_id), c("NSF_species", "NSF_population"))
   for (v in unique(reg$version)) expect_setequal(reg$dd_type[reg$version == v], c("species", "population"))
@@ -191,7 +193,7 @@ test_that("BDR_nn_download_model (the exported function): the version is checked
   expect_error(BDR_nn_download_model("population"), "'model' must be one of")
   expect_error(BDR_nn_download_model("neither"), "'model' must be one of")
   # a file with the right name but the wrong content (not the model of the package): refused by the checksum of the package, nothing saved
-  # (the default is the newest version of the list; since 1.0.20 that is v4, and v3 is fetched only when asked for)
+  # (the default is the newest version of the list; since 1.1.1 v4 is the only GM version)
   reg <- BDR_nn_models(); reg <- reg[reg$model_id == "GM_population", ]; newest <- reg[which.max(BDR_nn_version_number(reg$version)), ]
   src <- new_dir("bdr_src_"); for (f in reg$file) writeLines("not the model", file.path(src, f)); dest <- file.path(new_dir(), "never_made")
   expect_error(BDR_nn_download_model("GM_population", dest = dest, base_url = src, quiet = TRUE), "checksum differs")
@@ -200,8 +202,7 @@ test_that("BDR_nn_download_model (the exported function): the version is checked
   e_new <- tryCatch(BDR_nn_download_model("GM_population", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
   expect_match(e_new, newest$file, fixed = TRUE)
   expect_true("v4" %in% BDR_nn_models()$version); expect_identical(newest$version, "v4")
-  e_v3 <- tryCatch(BDR_nn_download_model("GM_population", version = "v3", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
-  expect_match(e_v3, "BDR_NN_GM_population_v3.rds", fixed = TRUE); expect_false(grepl("_v4.rds", e_v3, fixed = TRUE)); expect_false(dir.exists(dest))
+  expect_false(dir.exists(dest))
   # a folder that does not hold the file: a message that gives the address and says what to do
   err <- tryCatch(BDR_nn_download_model("GM_species", dest = dest, base_url = new_dir("bdr_empty_"), quiet = TRUE), error = function(e) conditionMessage(e))
   expect_match(err, "could not be downloaded"); expect_match(err, "model =", fixed = TRUE); expect_false(dir.exists(dest))
