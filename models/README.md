@@ -23,11 +23,22 @@ The downloader asks where to save a model (or accepts `dest =` or `options(BDR.m
 | `BDR_NN_GM_species_v4.rds` | `GM_species` | 5,357,544 | `28fca524abfc993f928e8989ee8619b6` |
 | `BDR_NN_GM_population_v4.rds` | `GM_population` | 5,357,992 | `0396f42921fa54d45f340808bad8cc05` |
 
-### NSF files
+### NSF v1 files
 
-The NSF training scripts are under `models/training/nsf_v1/`. The NSF RDS files and their exact byte sizes and checksums are generated on Habrok. Add their metadata to the model registry and `models/MD5SUMS` before publishing them. PyTorch is needed for training; prediction from a saved NSF model uses base R.
+The NSF training scripts are under `models/training/nsf_v1/`. The two v1 artifacts were trained from the v4 simulation data with five ensemble members, six rational-quadratic spline flows per member, eight bins, and width 128. PyTorch is needed for training; prediction from a saved NSF model uses base R.
 
-`models/MD5SUMS` contains the registered GM checksums; they are unchanged by renaming the files. Check a file with `md5sum -c MD5SUMS` (Linux and macOS) or `tools::md5sum()` in R.
+| file | model ID | size (bytes) | md5 |
+|---|---|---:|---|
+| `BDR_NN_NSF_species_v1.rds` | `NSF_species` | 4,080,172 | `7a34c40ace07503c68ca7401c0aa05fc` |
+| `BDR_NN_NSF_population_v1.rds` | `NSF_population` | 4,073,248 | `5e0bc4342fdfa9bc7fd493aea68f5274` |
+
+Each model was checked on 100,000 held-out networks with 1,000 posterior draws per network. Across the seven parameters on all networks, NSF central 90% interval coverage ranged from 0.8986 to 0.9018 for species and 0.8965 to 0.9032 for population. Across sampling-fraction groups it ranged from 0.8932 to 0.9158 and 0.8902 to 0.9154, respectively; the below-0.2 groups contained 843 and 792 networks. The central 50%, 80%, and 95% intervals were also close to their nominal coverage.
+
+The ten-bin rank histograms were close to uniform. The largest bin departure from 10% on all networks was 0.41 percentage points for species and 0.39 for population; the corresponding GM departures were 1.50 and 1.38 points. With 100,000 networks, some small NSF rank deviations are statistically detectable: the largest per-parameter chi-square statistics were 33.0 for species and 35.8 for population (9 degrees of freedom), despite the small bin-level departures. The below-0.2 sampling groups had 843 and 792 networks, so their coverage estimates are less precise. The average posterior-median bias across parameters ranged from -0.040 to +0.086 log10 for species and -0.044 to +0.086 log10 for population.
+
+On the same 5,000 held-out rows used by the finalizer's density check, mean negative log density was 7.0388448 for NSF and 7.2153514 for GM (difference -0.17650655) for species, and 6.9001022 versus 7.0948041 (difference -0.19470189) for population. The maximum absolute R/PyTorch log-density differences were 0.0019894 and 0.0002295, respectively.
+
+Check a file with `md5sum -c MD5SUMS` (Linux and macOS) or `tools::md5sum()` in R.
 
 ## What the version 3 models are
 

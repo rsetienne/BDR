@@ -31,7 +31,9 @@ test_that("the family model registry is complete and well formed", {
   gm <- reg[grepl("^GM_", reg$model_id), , drop = FALSE]
   nsf <- reg[grepl("^NSF_", reg$model_id), , drop = FALSE]
   expect_true(all(!is.na(gm$md5))); expect_true(all(gm$size > 1e6))
-  expect_true(all(is.na(nsf$md5))); expect_true(all(is.na(nsf$size)))
+  expect_true(all(!is.na(nsf$md5))); expect_true(all(nsf$size > 1e6))
+  expect_identical(nsf$md5, c("7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274"))
+  expect_identical(nsf$size, c(4080172, 4073248))
   expect_setequal(unique(gm$model_id), c("GM_species", "GM_population"))
   expect_setequal(unique(nsf$model_id), c("NSF_species", "NSF_population"))
   for (v in unique(reg$version)) expect_setequal(reg$dd_type[reg$version == v], c("species", "population"))
@@ -43,7 +45,7 @@ test_that("the family model registry is complete and well formed", {
   expect_error(BDR_nn_download_model("species"), "'model' must be one of")
   expect_error(BDR_nn_download_model("population"), "'model' must be one of")
   expect_error(BDR_nn_download_model(dd_type = "species"), "unused argument")
-  expect_error(BDR_nn_download_model("NSF_species", dest = new_dir()), "checksum and size .* not registered")
+  expect_error(BDR_nn_download_model("NSF_species", dest = new_dir(), base_url = new_dir(), quiet = TRUE), "the model could not be downloaded")
 })
 
 test_that("the folder in which BDR_NN looks for a downloaded model: the option, else the user data folder of R", {

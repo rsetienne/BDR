@@ -30,8 +30,8 @@ BDR_nn_models <- function() {
              "BDR_NN_NSF_species_v1.rds", "BDR_NN_NSF_population_v1.rds"),
     md5 = c("372d44d948f6805a438e8a3ed04da237", "e10a08da13f19d72a343783f147a8c29",
             "28fca524abfc993f928e8989ee8619b6", "0396f42921fa54d45f340808bad8cc05",
-            NA_character_, NA_character_),
-    size = c(5336548, 5337284, 5357544, 5357992, NA_integer_, NA_integer_),
+            "7a34c40ace07503c68ca7401c0aa05fc", "5e0bc4342fdfa9bc7fd493aea68f5274"),
+    size = c(5336548, 5337284, 5357544, 5357992, 4080172, 4073248),
     stringsAsFactors = FALSE
   )
 }

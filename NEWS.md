@@ -1,3 +1,7 @@
+# BDR 1.0.29
+
+* Register the validated NSF v1 model files for download, with their checksums and byte sizes. Include the singleton-draw shape fix for NSF posterior sampling. The model README records held-out density, parity, calibration, and residual-bias results.
+
 # BDR 1.0.28
 
 * Fix NSF posterior sampling when an ensemble member receives a single draw.
