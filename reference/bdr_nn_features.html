@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">BDR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.20</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.0</span>
       </span>
     </div>
 
@@ -31,7 +31,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/BDR-introduction.html">BDR: models, simulation and parameter estimation</a>
     </li>
   </ul></li>
@@ -54,7 +54,7 @@
   <div class="col-md-9 contents">
     <div class="page-header">
     <h1>The 69 summary numbers of a network (input of the neural network of BDR_NN)</h1>
-
+    <small class="dont-index">Source: <a href="https://github.com/rsetienne/BDR/blob/master/R/bdr_nn_features.R" class="external-link"><code>R/bdr_nn_features.R</code></a></small>
     <div class="hidden name"><code>bdr_nn_features.Rd</code></div>
     </div>
 
@@ -81,11 +81,12 @@
     <div id="value">
     <h2>Value</h2>
     <p>A named numeric vector of length 69 without missing values: the log of the number of tips (1); log(1 + number of hybridizations),
-log(1 + number of introgressions), each per tip, and two yes/no flags (6); 12 quantiles of the ages of the subdivision nodes; the log of the number of
-lineages at 20 equally spaced ages; five quantiles, the mean and the standard deviation of the terminal and of the internal branch lengths (7 each);
-minimum, quartiles, maximum and mean of the ages of the hybridizations (6) and minimum, median and maximum of the ages of the introgressions (3);
-minimum, median, maximum and mean of the positive branch lengths into hybridization nodes (4); and the mean, maximum and sum (at most 1) of the fraction of tips
-below a hybridization node (3). All times are relative to the crown age. A quantity that does not exist is 0.</p>
+  log(1 + number of introgressions), each per tip, and two yes/no flags (6); 12 quantiles of the ages of the subdivision nodes; the log of the number of
+  lineages at 20 equally spaced ages; five quantiles, the mean and the standard deviation of the terminal and of the internal branch lengths (7 each);
+  minimum, quartiles, maximum and mean of the ages of the hybridizations (6) and minimum, median and maximum of the ages of the introgressions (3);
+  minimum, median, maximum and mean of the positive branch lengths into hybridization nodes (4); and the mean, maximum and sum (at most 1) of the fraction of tips
+  below a hybridization node (3). All times are relative to the crown age. A quantity that does not exist is 0. (Models trained with missing species have a
+  70th input, which <code><a href="BDR_NN.html">BDR_NN</a></code> adds: the log of the number of extant species divided by the number of tips.)</p>
     </div>
 
   </div>

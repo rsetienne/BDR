@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">BDR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.0.20</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.0</span>
       </span>
     </div>
 
@@ -46,7 +46,7 @@
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu">
+  <ul class="dropdown-menu">
 <li>
       <a href="../articles/BDR-introduction.html">BDR: models, simulation and parameter estimation</a>
     </li>
@@ -81,7 +81,7 @@ estimation</h1>
                         <h4 data-toc-skip class="author">Rampal S.
 Etienne and Bart Haegeman</h4>
             
-            <h4 data-toc-skip class="date">Package version 1.0.20</h4>
+            <h4 data-toc-skip class="date">Package version 1.1.0</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/rsetienne/BDR/blob/master/vignettes/BDR-introduction.Rmd" class="external-link"><code>vignettes/BDR-introduction.Rmd</code></a></small>
       <div class="hidden name"><code>BDR-introduction.Rmd</code></div>
@@ -703,34 +703,72 @@ impossible for networks with many species or many reticulations.
 second for any size of network, estimates all seven parameters at once,
 and reports how uncertain each one is.</p>
 <p><strong>How it works.</strong> The network is summarized by 69
-numbers (<code><a href="../reference/bdr_nn_features.html">BDR_nn_features()</a></code>), for example the number of
-tips, hybridizations and introgressions, and the distribution of the
-branching times and of the ages of the reticulations. A neural network
-that was trained on simulated networks (40 million per model for the
-current models, version 4) turns these numbers into a <em>posterior
-distribution</em> of the parameters: a set of draws that shows which
-parameter values are plausible given this network. The posterior is
-relative to the prior distribution used in the training, which is broad
-(the central 95% interval is for example 0.1 to 100 for the completion
-rate per crown age and 10 to 1000 for <code>K</code>;
-<code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> returns the prior in the element
-<code>prior</code>). Two models were trained, one for each
-<code>dd_type</code>. They work for networks with a crown and 8 to 1000
-tips. The models of version 4 (since BDR 1.0.20) were also trained on
-networks from which species are missing at random; give the number of
-missing species with
-<code>BDR_NN(net, dd_type, missnumspec = ...)</code> (Section 11). When
-no model is installed on the computer that builds this document, the
-result shown below is one made in advance with the version 3 models,
-which were trained on complete networks only; on complete networks the
-two versions are about equally good.</p>
-<p><strong>Getting the model.</strong> The trained models are about 5 MB
-each and are not part of the package. You download one once, to a folder
-that you choose:</p>
+numbers (<code><a href="../reference/bdr_nn_features.html">BDR_nn_features()</a></code>), such as the number of tips,
+hybridizations and introgressions, and the distributions of branching
+times and reticulation ages. A neural density estimator trained on
+simulated networks turns these summaries into a <em>posterior
+distribution</em>: draws of parameter values that are plausible for the
+observed network. The posterior is relative to the training prior, which
+is broad; <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> returns it in the element
+<code>prior</code>.</p>
+<p>For each <code>dd_type</code> there are two model architectures:</p>
+<ul>
+<li>
+<strong>Gaussian mixture (GM).</strong> The network predicts the
+weights, means and covariance matrices of a finite mixture of
+multivariate normal distributions. The posterior is a weighted sum of
+Gaussian components, which can represent multiple modes. The model’s
+shape is built from those components.</li>
+<li>
+<strong>Neural spline flow (NSF).</strong> The network predicts
+parameters for a sequence of invertible rational-quadratic spline
+transformations. These transform a simple base distribution into a
+flexible posterior density and provide its density through the
+transformation Jacobians.</li>
+</ul>
+<p>Both families use the same network summaries and parameter prior, and
+both are evaluated in base R after download. Since BDR 1.0.31 NSF is the
+default: <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> uses a downloaded NSF model, and a GM
+model only when no NSF model was downloaded (it then says so once per
+session) or when you ask for it with <code>model = "GM_species"</code>
+or <code>model = "GM_population"</code>. On new simulated networks the
+two give practically the same estimate and interval for each parameter
+separately; NSF describes better how the parameters depend on each other
+(<code>models/README.md</code>).</p>
+<p>On 100,000 held-out networks with 1,000 posterior draws per network,
+NSF central 90% interval coverage across the seven parameters ranged
+from 0.8986 to 0.9018 for species and 0.8965 to 0.9032 for population.
+Across sampling-fraction groups, it ranged from 0.8932 to 0.9158 and
+0.8902 to 0.9154, respectively. The below-0.2 groups contained 843 and
+792 networks. Coverage of the central 50%, 80%, and 95% intervals was
+also close to nominal.</p>
+<p>The ten-bin rank histograms were close to uniform for NSF. On all
+networks, the largest difference from the expected 10% in a bin was 0.41
+percentage points for species and 0.39 for population; GM’s largest
+differences were 1.50 and 1.38 points. Small rank deviations remain
+detectable with 100,000 networks, and NSF posterior medians have modest
+systematic biases. On the separate 5,000-row density check, NSF’s mean
+negative log density was lower than GM’s by 0.177 for species and 0.195
+for population. Full calibration results and limitations are in
+<code>models/README.md</code>.</p>
+<p>The current models (NSF <code>v2</code>, GM <code>v4</code>) were
+trained using networks with species missing at random as well as
+complete networks; give the number of missing species with
+<code>BDR_NN(net, dd_type, missnumspec = ...)</code> (Section 11). They
+work for networks with a crown and 8 to 1000 tips. Before it estimates,
+<code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> compares the summary numbers of your network with
+500,000 training networks and warns when your network lies outside what
+they cover. When no model is installed on the computer that builds this
+document, the results shown below were made in advance with the NSF
+<code>v2</code> model and the same calls.</p>
+<p><strong>Getting the model.</strong> The trained models are about 4 to
+5 MB each and are not part of the package. You download one once, to a
+folder that you choose:</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a folder of your choice (the option is remembered for this session)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>BDR.model_dir <span class="op">=</span> <span class="st">"~/BDR_models"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model</a></span><span class="op">(</span><span class="st">"species"</span><span class="op">)</span>             <span class="co"># or "population"</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model</a></span><span class="op">(</span><span class="st">"NSF_species"</span><span class="op">)</span>         <span class="co"># the default model; or "NSF_population"</span></span>
+<span><span class="co"># BDR_nn_download_model("GM_species")        # the alternative: the Gaussian mixture</span></span></code></pre></div>
 <p>The function checks the downloaded file against a checksum that is
 stored in the package, and <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> never downloads
 anything by itself. After that, one call is enough:</p>
@@ -748,21 +786,22 @@ crown age; <code>K</code> has no unit of time):</p>
 <span><span class="co">#&gt; BDR_NN: posterior of the diversity-dependent birth-death-reticulation model</span></span>
 <span><span class="co">#&gt; (dd_type = 'species')</span></span>
 <span><span class="co">#&gt; network with 9 tips; crown age 5; 2000 posterior draws, 95% credible intervals</span></span>
+<span><span class="co">#&gt; model: neural spline flow (NSF), ensemble of 5 networks</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    parameter median   lower upper median/T  lower/T upper/T</span></span>
-<span><span class="co">#&gt;     lambda_0   3.45     1.1  40.1     0.69     0.22    8.02</span></span>
-<span><span class="co">#&gt;     lambda_s   21.5    2.06   193      4.3    0.412    38.6</span></span>
-<span><span class="co">#&gt;           mu  0.303  0.0125  3.89   0.0606   0.0025   0.778</span></span>
-<span><span class="co">#&gt;         mu_s  0.393 0.00787    18   0.0785  0.00157     3.6</span></span>
-<span><span class="co">#&gt;        eta_h 0.0334 0.00136 0.462  0.00667 0.000272  0.0924</span></span>
-<span><span class="co">#&gt;        eta_i 0.0467  0.0021 0.785  0.00935 0.000419   0.157</span></span>
-<span><span class="co">#&gt;            K   39.2    9.66   234     39.2     9.66     234</span></span>
-<span><span class="co">#&gt;  eta_tilde_h   1.36  0.0607  22.8    0.273   0.0121    4.56</span></span>
-<span><span class="co">#&gt;  eta_tilde_i   1.82  0.0897  40.9    0.365   0.0179    8.17</span></span>
+<span><span class="co">#&gt;     lambda_0   4.45    1.23  56.9    0.891    0.246    11.4</span></span>
+<span><span class="co">#&gt;     lambda_s   12.7    1.92   173     2.53    0.384    34.5</span></span>
+<span><span class="co">#&gt;           mu  0.324  0.0101  3.38   0.0648  0.00201   0.677</span></span>
+<span><span class="co">#&gt;         mu_s  0.633 0.00851  37.1    0.127   0.0017    7.42</span></span>
+<span><span class="co">#&gt;        eta_h  0.034 0.00157 0.297  0.00679 0.000314  0.0594</span></span>
+<span><span class="co">#&gt;        eta_i 0.0436 0.00139 0.423  0.00872 0.000279  0.0845</span></span>
+<span><span class="co">#&gt;            K   36.2    10.1   227     36.2     10.1     227</span></span>
+<span><span class="co">#&gt;  eta_tilde_h   1.28   0.047  15.2    0.256  0.00941    3.03</span></span>
+<span><span class="co">#&gt;  eta_tilde_i   1.61  0.0539  21.4    0.321   0.0108    4.28</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Rates per crown age (median, lower, upper) and per unit of your own time (columns /T:</span></span>
 <span><span class="co">#&gt; divided by the crown age; K is not changed). eta_tilde = eta * K.</span></span>
-<span><span class="co">#&gt; Posterior probability that eta_tilde_h &lt; 0.01 (no evidence for hybridization): 5e-04</span></span></code></pre></div>
+<span><span class="co">#&gt; Posterior probability that eta_tilde_h &lt; 0.01 (no evidence for hybridization): 0.0015</span></span></code></pre></div>
 <p><code>eta_tilde</code> is the hybridization or introgression rate
 multiplied by <code>K</code>; the prior of the neural network is placed
 on this product, and the rate itself is <code>eta_tilde / K</code>.
@@ -854,57 +893,57 @@ example network (rates per unit of time).</caption>
 <td align="left">lambda</td>
 <td align="right">1</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.69</td>
-<td align="right">0.22</td>
-<td align="right">8.02</td>
+<td align="right">0.891</td>
+<td align="right">0.246</td>
+<td align="right">11.4</td>
 </tr>
 <tr class="even">
 <td align="left">lambda_s0</td>
 <td align="right">5</td>
 <td align="right">6.37</td>
-<td align="right">4.3</td>
-<td align="right">0.412</td>
-<td align="right">38.6</td>
+<td align="right">2.53</td>
+<td align="right">0.384</td>
+<td align="right">34.5</td>
 </tr>
 <tr class="odd">
 <td align="left">mu</td>
 <td align="right">0.3</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.0606</td>
-<td align="right">0.0025</td>
-<td align="right">0.778</td>
+<td align="right">0.0648</td>
+<td align="right">0.00201</td>
+<td align="right">0.677</td>
 </tr>
 <tr class="even">
 <td align="left">mu_s</td>
 <td align="right">0.5</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.0785</td>
-<td align="right">0.00157</td>
-<td align="right">3.6</td>
+<td align="right">0.127</td>
+<td align="right">0.0017</td>
+<td align="right">7.42</td>
 </tr>
 <tr class="odd">
 <td align="left">eta_h</td>
 <td align="right">0.006</td>
 <td align="right">0.0243</td>
-<td align="right">0.00667</td>
-<td align="right">0.000272</td>
-<td align="right">0.0924</td>
+<td align="right">0.00679</td>
+<td align="right">0.000314</td>
+<td align="right">0.0594</td>
 </tr>
 <tr class="even">
 <td align="left">eta_i</td>
 <td align="right">0.006</td>
 <td align="right">0.0458</td>
-<td align="right">0.00935</td>
-<td align="right">0.000419</td>
-<td align="right">0.157</td>
+<td align="right">0.00872</td>
+<td align="right">0.000279</td>
+<td align="right">0.0845</td>
 </tr>
 <tr class="odd">
 <td align="left">K</td>
 <td align="right">30</td>
 <td align="right">16.3</td>
-<td align="right">39.2</td>
-<td align="right">9.66</td>
-<td align="right">234</td>
+<td align="right">36.2</td>
+<td align="right">10.1</td>
+<td align="right">227</td>
 </tr>
 </tbody>
 </table>
@@ -916,12 +955,13 @@ two reticulation rates are several times higher than the true values and
 the estimate of <code>K</code> is lower than the truth. That is not a
 failure of the method: with nine species and two visible reticulations
 the likelihood is flat (see the slices above), and the maximum of one
-simulated network can lie far from the truth. The medians of the neural
-network are closer to the truth here, partly because they are pulled
-towards the prior, which is the sensible behavior for a small network,
-but one network does not show that a method is more accurate; Section 9
-shows the typical errors of the neural network. ML is exact and gives
-you the likelihood, with which you can compare models and test
+simulated network can lie far from the truth. For these three parameters
+the medians of the neural network are closer to the truth here (for
+<code>lambda_s0</code> the ML estimate is closer), partly because they
+are pulled towards the prior, which is the sensible behavior for a small
+network, but one network does not show that a method is more accurate;
+Section 9 shows the typical errors of the neural network. ML is exact
+and gives you the likelihood, with which you can compare models and test
 hypotheses; the neural network is fast, estimates all parameters and
 gives a posterior. Whenever ML is possible, it is worth running
 both.</p>
@@ -965,17 +1005,18 @@ labels are left out.
 <span><span class="co">#&gt; BDR_NN: posterior of the diversity-dependent birth-death-reticulation model</span></span>
 <span><span class="co">#&gt; (dd_type = 'species')</span></span>
 <span><span class="co">#&gt; network with 91 tips; crown age 5; 2000 posterior draws, 95% credible intervals</span></span>
+<span><span class="co">#&gt; model: neural spline flow (NSF), ensemble of 5 networks</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    parameter  median    lower  upper median/T  lower/T upper/T</span></span>
-<span><span class="co">#&gt;     lambda_0    6.83     3.97   24.2     1.37    0.794    4.84</span></span>
-<span><span class="co">#&gt;     lambda_s    46.6     8.92    476     9.31     1.78    95.1</span></span>
-<span><span class="co">#&gt;           mu   0.271   0.0133    3.1   0.0542  0.00266    0.62</span></span>
-<span><span class="co">#&gt;         mu_s    2.27    0.027   29.2    0.454   0.0054    5.84</span></span>
-<span><span class="co">#&gt;        eta_h 0.00409  0.00107 0.0143 0.000819 0.000213 0.00287</span></span>
-<span><span class="co">#&gt;        eta_i 0.00349 0.000747 0.0185 0.000698 0.000149  0.0037</span></span>
-<span><span class="co">#&gt;            K     147     98.1    449      147     98.1     449</span></span>
-<span><span class="co">#&gt;  eta_tilde_h   0.677    0.146   2.77    0.135   0.0291   0.554</span></span>
-<span><span class="co">#&gt;  eta_tilde_i   0.574    0.103   3.34    0.115   0.0207   0.669</span></span>
+<span><span class="co">#&gt;     lambda_0    6.46     3.89   20.3     1.29    0.779    4.06</span></span>
+<span><span class="co">#&gt;     lambda_s    50.5     11.9    498     10.1     2.37    99.7</span></span>
+<span><span class="co">#&gt;           mu   0.255  0.00918   2.63   0.0509  0.00184   0.527</span></span>
+<span><span class="co">#&gt;         mu_s    1.56   0.0108   21.1    0.312  0.00216    4.23</span></span>
+<span><span class="co">#&gt;        eta_h 0.00421 0.000939 0.0132 0.000841 0.000188 0.00264</span></span>
+<span><span class="co">#&gt;        eta_i 0.00362 0.000519 0.0135 0.000723 0.000104 0.00269</span></span>
+<span><span class="co">#&gt;            K     153      104    462      153      104     462</span></span>
+<span><span class="co">#&gt;  eta_tilde_h    0.72    0.139   2.73    0.144   0.0279   0.547</span></span>
+<span><span class="co">#&gt;  eta_tilde_i   0.609   0.0783   2.94    0.122   0.0157   0.588</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Rates per crown age (median, lower, upper) and per unit of your own time (columns /T:</span></span>
 <span><span class="co">#&gt; divided by the crown age; K is not changed). eta_tilde = eta * K.</span></span>
@@ -995,58 +1036,58 @@ labels are left out.
 <tr class="odd">
 <td align="left">lambda</td>
 <td align="right">2</td>
-<td align="right">1.37</td>
-<td align="right">0.794</td>
-<td align="right">4.84</td>
-<td align="right">6.1</td>
+<td align="right">1.29</td>
+<td align="right">0.779</td>
+<td align="right">4.06</td>
+<td align="right">5.2</td>
 </tr>
 <tr class="even">
 <td align="left">lambda_s0</td>
 <td align="right">10</td>
-<td align="right">9.31</td>
-<td align="right">1.78</td>
-<td align="right">95.1</td>
-<td align="right">53</td>
+<td align="right">10.1</td>
+<td align="right">2.37</td>
+<td align="right">99.7</td>
+<td align="right">42</td>
 </tr>
 <tr class="odd">
 <td align="left">mu</td>
 <td align="right">0.2</td>
-<td align="right">0.0542</td>
-<td align="right">0.00266</td>
-<td align="right">0.62</td>
-<td align="right">230</td>
+<td align="right">0.0509</td>
+<td align="right">0.00184</td>
+<td align="right">0.527</td>
+<td align="right">290</td>
 </tr>
 <tr class="even">
 <td align="left">mu_s</td>
 <td align="right">0.5</td>
-<td align="right">0.454</td>
-<td align="right">0.0054</td>
-<td align="right">5.84</td>
-<td align="right">1,100</td>
+<td align="right">0.312</td>
+<td align="right">0.00216</td>
+<td align="right">4.23</td>
+<td align="right">2,000</td>
 </tr>
 <tr class="odd">
 <td align="left">eta_h</td>
 <td align="right">0.0008</td>
-<td align="right">0.000819</td>
-<td align="right">0.000213</td>
-<td align="right">0.00287</td>
-<td align="right">13</td>
+<td align="right">0.000841</td>
+<td align="right">0.000188</td>
+<td align="right">0.00264</td>
+<td align="right">14</td>
 </tr>
 <tr class="even">
 <td align="left">eta_i</td>
 <td align="right">0.0008</td>
-<td align="right">0.000698</td>
-<td align="right">0.000149</td>
-<td align="right">0.0037</td>
-<td align="right">25</td>
+<td align="right">0.000723</td>
+<td align="right">0.000104</td>
+<td align="right">0.00269</td>
+<td align="right">26</td>
 </tr>
 <tr class="odd">
 <td align="left">K</td>
 <td align="right">120</td>
-<td align="right">147</td>
-<td align="right">98.1</td>
-<td align="right">449</td>
-<td align="right">4.6</td>
+<td align="right">153</td>
+<td align="right">104</td>
+<td align="right">462</td>
+<td align="right">4.5</td>
 </tr>
 </tbody>
 </table>
@@ -1064,7 +1105,7 @@ network of the extant species.</p>
 <p>To see how reliable the estimates are, we simulated 60 networks with
 parameters drawn at random from wide ranges (see below), estimated them
 with the neural network and compared the posterior median and 95%
-interval with the truth. The networks have between 8 and 157 species.
+interval with the truth. The networks have between 8 and 181 species.
 These data are stored in the package; the code that makes the figure
 is:</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
@@ -1115,55 +1156,55 @@ truth.</caption>
 <tr class="odd">
 <td align="left">lambda</td>
 <td align="right">59 of 60</td>
-<td align="right">1.5</td>
-<td align="right">10</td>
+<td align="right">1.4</td>
+<td align="right">11</td>
 </tr>
 <tr class="even">
 <td align="left">lambda_s</td>
 <td align="right">59 of 60</td>
-<td align="right">2</td>
+<td align="right">1.7</td>
 <td align="right">49</td>
 </tr>
 <tr class="odd">
 <td align="left">mu</td>
 <td align="right">55 of 60</td>
-<td align="right">3.7</td>
-<td align="right">200</td>
+<td align="right">2.4</td>
+<td align="right">160</td>
 </tr>
 <tr class="even">
 <td align="left">mu_s</td>
 <td align="right">59 of 60</td>
-<td align="right">2.8</td>
-<td align="right">1,300</td>
+<td align="right">2.6</td>
+<td align="right">1,600</td>
 </tr>
 <tr class="odd">
 <td align="left">eta_h</td>
-<td align="right">60 of 60</td>
-<td align="right">3.7</td>
-<td align="right">410</td>
+<td align="right">57 of 60</td>
+<td align="right">3.3</td>
+<td align="right">290</td>
 </tr>
 <tr class="even">
 <td align="left">eta_i</td>
-<td align="right">58 of 60</td>
-<td align="right">4.5</td>
-<td align="right">710</td>
+<td align="right">59 of 60</td>
+<td align="right">3.2</td>
+<td align="right">440</td>
 </tr>
 <tr class="odd">
 <td align="left">K</td>
-<td align="right">60 of 60</td>
-<td align="right">1.5</td>
-<td align="right">12</td>
+<td align="right">59 of 60</td>
+<td align="right">1.4</td>
+<td align="right">7.8</td>
 </tr>
 </tbody>
 </table>
-<p>In this test 410 of the 420 intervals (98%) contain the truth, a
+<p>In this test 407 of the 420 intervals (97%) contain the truth, a
 little more than the nominal 95%: the intervals are, if anything, a bit
 wide rather than too narrow. The typical error of the completion rate
-(<code>lambda</code>) is a factor of 1.5 and that of <code>K</code> a
-factor of 1.5. For <code>mu</code>, <code>mu_s</code> and the two
-reticulation rates it is a factor of 2.8 to 4.5, and their intervals are
+(<code>lambda</code>) is a factor of 1.4 and that of <code>K</code> a
+factor of 1.4. For <code>mu</code>, <code>mu_s</code> and the two
+reticulation rates it is a factor of 2.4 to 3.3, and their intervals are
 wide, which is honest: these parameters leave little trace in a network
-of a few dozen species (the median network of this test has 28
+of a few dozen species (the median network of this test has 37
 species).</p>
 <p>These networks were simulated with <code>dd_type = "species"</code>
 and a crown age of 5 (this test was not repeated for the population
@@ -1199,12 +1240,14 @@ values therefore describe a different process than in the species
 model.</li>
 <li>
 <strong>The neural network.</strong> The population model has its
-own trained network. You download it with
-<code>BDR_nn_download_model("population")</code> and call
-<code>BDR_NN(net, dd_type = "population")</code>. In its output the
-first two parameters are called <code>lambda</code> and
-<code>lambda_s0</code>, as in the other functions of the package, and
-not <code>lambda_0</code> and <code>lambda_s</code>.</li>
+own trained models, NSF (the default) and GM. Download the default with
+<code>BDR_nn_download_model("NSF_population")</code>; the Gaussian
+mixture is <code>BDR_nn_download_model("GM_population")</code>, used
+with <code>model = "GM_population"</code> in <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code>. The
+population model output calls the first two parameters
+<code>lambda</code> and <code>lambda_s0</code>, as in the other
+functions of the package, and not <code>lambda_0</code> and
+<code>lambda_s</code>.</li>
 <li>
 <strong>Nothing else.</strong> The arguments, the results and the
 plots are the same.</li>
@@ -1476,7 +1519,7 @@ attempt; nmax is 12.
 model, the call is the same as in Section 7 with another
 <code>dd_type</code>:</p>
 <div class="sourceCode" id="cb41"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model</a></span><span class="op">(</span><span class="st">"population"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model</a></span><span class="op">(</span><span class="st">"NSF_population"</span><span class="op">)</span></span>
 <span><span class="va">fit_pop_nn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/BDR_NN.html">BDR_NN</a></span><span class="op">(</span><span class="va">net_pop</span>, dd_type <span class="op">=</span> <span class="st">"population"</span>, seed <span class="op">=</span> <span class="fl">1</span>, n_draws <span class="op">=</span> <span class="fl">2000</span><span class="op">)</span></span></code></pre></div>
 <p>No trained model of the population model is installed on the computer
 that built this document, so the result that was made in advance with
@@ -1487,17 +1530,18 @@ parameters:</p>
 <span><span class="co">#&gt; BDR_NN: posterior of the diversity-dependent birth-death-reticulation model</span></span>
 <span><span class="co">#&gt; (dd_type = 'population')</span></span>
 <span><span class="co">#&gt; network with 11 tips; crown age 5; 2000 posterior draws, 95% credible intervals</span></span>
+<span><span class="co">#&gt; model: neural spline flow (NSF), ensemble of 5 networks</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;    parameter median   lower   upper median/T  lower/T upper/T</span></span>
-<span><span class="co">#&gt;       lambda   2.22   0.804    16.3    0.444    0.161    3.27</span></span>
-<span><span class="co">#&gt;    lambda_s0   77.9    5.25 1.5e+03     15.6     1.05     301</span></span>
-<span><span class="co">#&gt;           mu  0.308  0.0146    3.23   0.0615  0.00292   0.645</span></span>
-<span><span class="co">#&gt;         mu_s  0.985  0.0173    22.5    0.197  0.00345     4.5</span></span>
-<span><span class="co">#&gt;        eta_h  0.071  0.0103   0.358   0.0142  0.00206  0.0716</span></span>
-<span><span class="co">#&gt;        eta_i 0.0397 0.00246   0.507  0.00793 0.000493   0.101</span></span>
-<span><span class="co">#&gt;            K   31.2    11.2     177     31.2     11.2     177</span></span>
-<span><span class="co">#&gt;  eta_tilde_h   2.34   0.251    24.8    0.468   0.0501    4.97</span></span>
-<span><span class="co">#&gt;  eta_tilde_i   1.36  0.0837    25.1    0.273   0.0167    5.02</span></span>
+<span><span class="co">#&gt;       lambda   2.31   0.839    18.9    0.462    0.168    3.77</span></span>
+<span><span class="co">#&gt;    lambda_s0   92.7    5.84 1.8e+03     18.5     1.17     360</span></span>
+<span><span class="co">#&gt;           mu  0.342 0.00864    2.76   0.0685  0.00173   0.552</span></span>
+<span><span class="co">#&gt;         mu_s  0.791 0.00927    22.5    0.158  0.00185    4.51</span></span>
+<span><span class="co">#&gt;        eta_h  0.066 0.00812   0.287   0.0132  0.00162  0.0575</span></span>
+<span><span class="co">#&gt;        eta_i  0.036 0.00134   0.296   0.0072 0.000268  0.0592</span></span>
+<span><span class="co">#&gt;            K   30.3    11.8     196     30.3     11.8     196</span></span>
+<span><span class="co">#&gt;  eta_tilde_h   2.15   0.197    18.1     0.43   0.0393    3.62</span></span>
+<span><span class="co">#&gt;  eta_tilde_i   1.15  0.0441      19    0.231  0.00881     3.8</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Rates per crown age (median, lower, upper) and per unit of your own time (columns /T:</span></span>
 <span><span class="co">#&gt; divided by the crown age; K is not changed). eta_tilde = eta * K.</span></span>
@@ -1568,57 +1612,57 @@ population example (rates per unit of time).</caption>
 <td align="left">lambda</td>
 <td align="right">1</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.444</td>
-<td align="right">0.161</td>
-<td align="right">3.27</td>
+<td align="right">0.462</td>
+<td align="right">0.168</td>
+<td align="right">3.77</td>
 </tr>
 <tr class="even">
 <td align="left">lambda_s0</td>
 <td align="right">5</td>
 <td align="right">fixed at the truth</td>
-<td align="right">15.6</td>
-<td align="right">1.05</td>
-<td align="right">301</td>
+<td align="right">18.5</td>
+<td align="right">1.17</td>
+<td align="right">360</td>
 </tr>
 <tr class="odd">
 <td align="left">mu</td>
 <td align="right">0.3</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.0615</td>
-<td align="right">0.00292</td>
-<td align="right">0.645</td>
+<td align="right">0.0685</td>
+<td align="right">0.00173</td>
+<td align="right">0.552</td>
 </tr>
 <tr class="even">
 <td align="left">mu_s</td>
 <td align="right">0.5</td>
 <td align="right">fixed at the truth</td>
-<td align="right">0.197</td>
-<td align="right">0.00345</td>
-<td align="right">4.5</td>
+<td align="right">0.158</td>
+<td align="right">0.00185</td>
+<td align="right">4.51</td>
 </tr>
 <tr class="odd">
 <td align="left">eta_h</td>
 <td align="right">0.006</td>
 <td align="right">0.0195</td>
-<td align="right">0.0142</td>
-<td align="right">0.00206</td>
-<td align="right">0.0716</td>
+<td align="right">0.0132</td>
+<td align="right">0.00162</td>
+<td align="right">0.0575</td>
 </tr>
 <tr class="even">
 <td align="left">eta_i</td>
 <td align="right">0.006</td>
 <td align="right">0.0171</td>
-<td align="right">0.00793</td>
-<td align="right">0.000493</td>
-<td align="right">0.101</td>
+<td align="right">0.0072</td>
+<td align="right">0.000268</td>
+<td align="right">0.0592</td>
 </tr>
 <tr class="odd">
 <td align="left">K</td>
 <td align="right">30</td>
 <td align="right">19.6</td>
-<td align="right">31.2</td>
-<td align="right">11.2</td>
-<td align="right">177</td>
+<td align="right">30.3</td>
+<td align="right">11.8</td>
+<td align="right">196</td>
 </tr>
 </tbody>
 </table>
@@ -1662,15 +1706,11 @@ class <code>bdrnet</code> (from <code><a href="../reference/bdr_sim.html">BDR_si
 <code><a href="../reference/bdr_newick2net.html">BDR_newick2net()</a></code> makes one from Extended Newick text.</li>
 <li>
 <strong>Complete sampling.</strong> If species are missing at
-random, give their number with <code>missnumspec</code>: the exact
-functions and <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> take this argument. For
-<code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> it needs a model that was trained with missing
-species: the version 4 models, which
-<code><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model()</a></code> fetches by default since BDR
-1.0.20. The version 3 models were trained on complete networks only;
-they stop with an error when <code>missnumspec</code> is above 0,
-because they would underestimate <code>K</code> by about the share of
-the species that is in the network. The species in the network must be a
+random, give their number with <code>missnumspec</code>. For
+<code><a href="../reference/BDR_NN.html">BDR_NN()</a></code>, use a model trained with missing species: NSF
+<code>v2</code> (the default) or GM <code>v4</code>. GM <code>v3</code>
+was trained on complete networks only and refuses
+<code>missnumspec &gt; 0</code>. The species in the network must be a
 random sample: a sample chosen by taxonomy (for example one species per
 genus) is not covered.</li>
 <li>
@@ -1691,24 +1731,26 @@ computed).</li>
 <div class="section level2">
 <h2 id="reproducing-the-stored-results">12. Reproducing the stored results<a class="anchor" aria-label="anchor" href="#reproducing-the-stored-results"></a>
 </h2>
-<p>The stored results come from three scripts in the folder
+<p>The stored results come from four scripts in the folder
 <code>extdata</code> of the installed package (find one with
 <code>system.file("extdata", "BDR_vignette_precompute.R", package = "BDR")</code>).
 They use only functions of the package, with the seeds shown in this
-document.</p>
+document. The neural network results were made again with the NSF
+version 2 models by <code>BDR_vignette_refresh_nn.R</code> (BDR 1.0.31);
+before, they came from the GM version 3 models.</p>
 <ul>
 <li>
 <code>BDR_vignette_precompute.R</code> makes the stored file with
 the results of Sections 5 to 9 and needs the trained model of
 <code>dd_type = "species"</code>. It was run with package version 1.0.10
 and R version 4.3.3 (2024-02-29) on 2026-11-11, with the model file
-BDR_NN_species_v3.rds.</li>
+BDR_NN_NSF_species_v2.rds.</li>
 <li>
 <code>BDR_vignette_precompute_population.R</code> adds the results
 of Section 10 to that file and needs the trained model of
 <code>dd_type = "population"</code>. It was run with package version
 1.0.11 and R version 4.3.3 (2024-02-29) on 2026-11-11, with the model
-file BDR_NN_population_v3.rds.</li>
+file BDR_NN_NSF_population_v2.rds.</li>
 <li>
 <code>BDR_vignette_refresh_times.R</code> repeats the parts of both
 that depend on the speed of the likelihood: the tables with the time of
