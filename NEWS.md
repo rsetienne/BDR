@@ -1,3 +1,7 @@
+# BDR 1.1.2
+
+* Add a Habrok training pilot for a graph neural network conditioned neural spline flow in `models/training/gnn_nsf_pilot/`. It compares against a matched tabular NSF baseline and the package NSF v2 on fresh held-out simulations; the pilot does not add a package inference model.
+
 # BDR 1.1.1
 
 * **The GM version 3 models are removed.** `models/BDR_NN_GM_species_v3.rds` and `models/BDR_NN_GM_population_v3.rds` are deleted, and removed from the list of models of `BDR_nn_download_model()` and from `models/MD5SUMS`; `BDR_nn_download_model("GM_species", version = "v3")` now stops with "no model with version 'v3' is known". They were trained on complete networks only (69 inputs), so they could not be used when species are missing. On complete networks GM v4 is as good (loss of v4 minus v3 on the same complete check networks +0.000 for species and +0.022 for population) and NSF v2, the default, is better than GM v4. The models that remain are NSF v2 (the default) and GM v4.
