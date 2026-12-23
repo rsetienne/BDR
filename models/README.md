@@ -18,8 +18,6 @@ The downloader asks where to save a model (or accepts `dest =` or `options(BDR.m
 
 | file | model ID | size (bytes) | md5 |
 |---|---|---:|---|
-| `BDR_NN_GM_species_v3.rds` | `GM_species` | 5,336,548 | `372d44d948f6805a438e8a3ed04da237` |
-| `BDR_NN_GM_population_v3.rds` | `GM_population` | 5,337,284 | `e10a08da13f19d72a343783f147a8c29` |
 | `BDR_NN_GM_species_v4.rds` | `GM_species` | 5,357,544 | `28fca524abfc993f928e8989ee8619b6` |
 | `BDR_NN_GM_population_v4.rds` | `GM_population` | 5,357,992 | `0396f42921fa54d45f340808bad8cc05` |
 
@@ -80,11 +78,12 @@ This comparison was made with NSF version 1, which has the same networks as vers
 
 Check a file with `md5sum -c MD5SUMS` (Linux and macOS) or `tools::md5sum()` in R.
 
-## What the version 3 models are
+## The version 3 GM models (removed in BDR 1.1.1)
 
+* `BDR_NN_GM_species_v3.rds` and `BDR_NN_GM_population_v3.rds` (in the repository from BDR 1.0.7 to 1.1.0; md5 `372d44d948f6805a438e8a3ed04da237` and `e10a08da13f19d72a343783f147a8c29`) were removed in BDR 1.1.1. They were trained on complete networks only, so they cannot be used when species are missing. On complete networks GM v4 is as good (loss of v4 minus v3 on the same complete check networks: +0.000 for species and +0.022 for population, standard error 0.002), and NSF v2 is better than GM v4 (by about 0.15 to 0.18 on complete networks). So there was no reason left to use them.
 * Trained on 10 million simulated networks per model, with 8 to 1,000 tips, using BDR 1.0.6; an ensemble of 5 networks per model, 200 passes over the data; made on 2026-11-08.
 * Input: the 69 summary numbers of the network (`BDR_nn_features()`); output: a mixture of 8 normal distributions for the logarithms of the 7 parameters (the posterior).
-* Prior: lognormal, per crown age; the central 95% interval is 0.1 to 100 for the completion rate, 1 to 1,000 for the subdivision rate, 0.01 to 10 for mu, 0.01 to 100 for mu_s, 0.001 to 10 for eta times K (both reticulation rates) and 10 to 1,000 for K. The posterior is relative to this prior; `BDR_NN()` returns it in the element `prior`.
+* Prior (also the prior of GM v4 and NSF v2): lognormal, per crown age; the central 95% interval is 0.1 to 100 for the completion rate, 1 to 1,000 for the subdivision rate, 0.01 to 10 for mu, 0.01 to 100 for mu_s, 0.001 to 10 for eta times K (both reticulation rates) and 10 to 1,000 for K. The posterior is relative to this prior; `BDR_NN()` returns it in the element `prior`.
 * A report on the training and on how well the models recover known parameters is in the project documentation (`BDR_NN_lognormal_v3_results_README.md`).
 * The scripts that made them (simulation, merging, training of the 5 members, building of the model file, validation), with the settings, the random seeds and the commands to run them again on a Slurm cluster, are in the folder `training/`. Start with `training/README.md`.
 

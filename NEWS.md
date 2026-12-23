@@ -1,3 +1,9 @@
+# BDR 1.1.1
+
+* **The GM version 3 models are removed.** `models/BDR_NN_GM_species_v3.rds` and `models/BDR_NN_GM_population_v3.rds` are deleted, and removed from the list of models of `BDR_nn_download_model()` and from `models/MD5SUMS`; `BDR_nn_download_model("GM_species", version = "v3")` now stops with "no model with version 'v3' is known". They were trained on complete networks only (69 inputs), so they could not be used when species are missing. On complete networks GM v4 is as good (loss of v4 minus v3 on the same complete check networks +0.000 for species and +0.022 for population) and NSF v2, the default, is better than GM v4. The models that remain are NSF v2 (the default) and GM v4.
+* `BDR_NN()` still accepts a model with 69 inputs that you give it yourself (as a file or a model object), and still refuses `missnumspec > 0` for it.
+* The help pages of `BDR_NN()` and `BDR_nn_download_model()`, the vignette and `models/README.md` no longer offer version 3. The scripts that made the stored results of the vignette (`inst/extdata/BDR_vignette_precompute.R` and `..._population.R`) now take the NSF v2 model files, because the version 3 files they used are no longer available. The training scripts of version 3 stay in `models/training/` as the record of how those models were made.
+
 # BDR 1.1.0
 
 The minor version number goes up because the neural network estimation changed in a way that users of 1.0.20 (the version on `master` and `develop`) will notice: there are now two families of trained models, the neural spline flow (NSF) is the default, and the model IDs of `BDR_nn_download_model()` are new. The likelihood, the simulator and the other functions are unchanged. In short, from 1.0.20 to 1.1.0 (details in the entries of 1.0.21 to 1.0.32 below):
@@ -14,6 +20,8 @@ New in this version:
 * **The help pages are made by roxygen2** from the comments in the R files, like all other help pages of the package; up to 1.0.31 the pages of `BDR_NN()`, `BDR_nn_download_model()` and `BDR_nn_features()` were written by hand. Three things that the hand-written pages had and the comments lacked were added to the comments: the aliases `print.bdr_nn` and `summary.bdr_nn` (so that `?print.bdr_nn` finds the page of `BDR_NN()`), the sentences on where downloaded models are found, that all rates are per crown age and which function computes the summary numbers, and the list of the 69 summary numbers in the page of `BDR_nn_features()`.
 * **Fix in the help page of `BDR_NN()`:** an unescaped percent sign ("central 95% interval") made R read the rest of that line as a comment, so the explanation of the lognormal prior stopped after "95". It is now written `95\%`.
 * The changes of 1.0.32 (the removal of the NSF v1 files from the registry, `models/MD5SUMS` and the documentation) are included; on GitHub only the deletion of the two files had been committed.
+* **Downloads look on `master` first**, then on `develop`, as in 1.0.20 (on the `NSF` branch they looked there first).
+* **Versions before 1.1.0 should no longer be used.** BDR 1.0.20 and earlier download the GM models under the names `BDR_NN_species_v4.rds` and so on; these files are no longer in the repository (they were renamed in 1.0.21), so those versions can no longer download a model. Update to 1.1.0 and download a model again with `BDR_nn_download_model("NSF_species")` or `("NSF_population")`.
 
 # BDR 1.0.32
 
