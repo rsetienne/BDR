@@ -1,12 +1,13 @@
 # NSF/GM model selection and inference dispatch.
-# This file is loaded after bdr_nn.R and bdr_nn_download.R (the package uses
-# alphabetical R-file collation). It preserves the old functions for GM models.
-
-BDR_nn_forward_GM <- BDR_nn_forward
-BDR_nn_logp_GM <- BDR_nn_logp
-BDR_nn_sample_i_GM <- BDR_nn_sample_i
+# The Gaussian-mixture (GM) functions are BDR_nn_forward_GM(), BDR_nn_logp_GM() and BDR_nn_sample_i_GM() in R/bdr_nn.R; the neural spline flow (NSF)
+# functions are in R/bdr_nsf.R. The functions below choose between them, and find the installed model files. Every function is defined once
+# (since 1.0.30; before, this file redefined functions of R/bdr_nn.R and R/bdr_nn_download.R, which worked only because of the order in which R reads the files).
 
 BDR_nn_is_nsf <- function(model) identical(model$architecture, "NSF_RQS_COUPLING_V1")
+
+# Files that BDR 1.0.8 to 1.0.20 saved under the old names (BDR_NN_species_v4.rds and so on) are the GM files with the same bytes (the same md5),
+# so they are found too: a user who downloaded a model before the GM/NSF names were introduced does not have to download it again.
+BDR_nn_legacy_file <- function(file) sub("^BDR_NN_GM_", "BDR_NN_", file)
 
 BDR_nn_find_named_model <- function(model_id, dir = BDR_nn_model_dir()) {
   reg <- BDR_nn_models(); reg <- reg[reg$model_id == model_id, , drop = FALSE]
@@ -16,8 +17,10 @@ BDR_nn_find_named_model <- function(model_id, dir = BDR_nn_model_dir()) {
     f <- system.file("extdata", reg$file[[i]], package = "BDR")
     if (nzchar(f)) return(f)
     if (!is.null(dir) && dir.exists(dir)) {
-      f <- file.path(dir, reg$file[[i]])
-      if (file.exists(f)) return(f)
+      for (fn in unique(c(reg$file[[i]], BDR_nn_legacy_file(reg$file[[i]])))) {
+        f <- file.path(dir, fn)
+        if (file.exists(f)) return(f)
+      }
     }
   }
   ""
@@ -26,10 +29,11 @@ BDR_nn_find_named_model <- function(model_id, dir = BDR_nn_model_dir()) {
 # Implicit BDR_NN() calls use GM only. NSF must be requested with an explicit ID.
 BDR_nn_find_model <- function(dd_type, dir = BDR_nn_model_dir()) {
   if (!dd_type %in% c("species", "population")) return("")
-  pat <- paste0("^BDR_NN_GM_", dd_type, "_v([0-9]+)\\.rds$")
+  pat <- paste0("^BDR_NN_(GM_)?", dd_type, "_v([0-9]+)\\.rds$")      # BDR_NN_GM_species_v4.rds, or the old name BDR_NN_species_v4.rds
   files <- if (!is.null(dir) && dir.exists(dir)) list.files(dir, pattern = pat) else character()
   if (length(files)) {
-    newest <- files[which.max(as.integer(sub(pat, "\\1", files)))]
+    v <- as.integer(sub(pat, "\\2", files)); gm <- grepl("^BDR_NN_GM_", files)
+    newest <- files[order(-v, !gm)[1]]                                 # the newest version; of two names of the same version, the GM name
     return(file.path(dir, newest))
   }
   reg <- BDR_nn_models()

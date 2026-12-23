@@ -51,21 +51,7 @@ BDR_nn_model_dir <- function() {
   if (is.null(f)) NULL else f("BDR", "data")
 }
 
-# the newest installed GM model of dd_type in the configured model folder; NSF is never selected implicitly
-BDR_nn_find_model <- function(dd_type, dir = BDR_nn_model_dir()) {
-  if (!dd_type %in% c("species", "population") || is.null(dir) || !dir.exists(dir)) return("")
-  pat <- paste0("^BDR_NN_GM_", dd_type, "_v([0-9]+)\\.rds$")
-  files <- list.files(dir, pattern = pat)
-  if (!length(files)) return("")
-  file.path(dir, files[which.max(as.integer(sub(pat, "\\1", files)))])
-}
-BDR_nn_no_model_message <- function(dd_type, dir = BDR_nn_model_dir()) {
-  paste0("No trained GM model for dd_type = '", dd_type, "' was found",
-         if (!is.null(dir)) paste0(" (folder searched: ", dir, ").") else ".",
-         " Download it with BDR_nn_download_model(\"GM_", dd_type,
-         "\"). To use NSF explicitly, download BDR_nn_download_model(\"NSF_", dd_type,
-         "\") and pass that ID through the 'model' argument.")
-}
+# The lookup of an installed model (BDR_nn_find_model(), BDR_nn_find_named_model(), BDR_nn_no_model_message()) is in R/bdr_nsf_dispatch.R.
 
 # ---- the download --------------------------------------------------------------------------------------------------------------------
 #' Download a trained BDR_NN model

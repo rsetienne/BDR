@@ -82,7 +82,7 @@ test_that("BDR_NN without a model gives a message that names the download functi
   r2 <- BDR_NN(net8, "species", model = file.path(d, "BDR_NN_GM_species_v1.rds"), n_draws = 20, seed = 1, check = FALSE)
   expect_identical(r1$draws, r2$draws)
   # the population model is not there, and a species model is refused for the population
-  expect_match(with_options(list(BDR.model_dir = d), tryCatch(BDR_NN(net8, "population", n_draws = 10), error = function(e) conditionMessage(e))), "No trained model for dd_type = 'population'")
+  expect_match(with_options(list(BDR.model_dir = d), tryCatch(BDR_NN(net8, "population", n_draws = 10), error = function(e) conditionMessage(e))), "No trained GM model for dd_type = 'population'")
 })
 
 test_that("the folder of the download: dest, or the option (the choices of the user); messages", {

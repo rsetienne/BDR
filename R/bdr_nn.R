@@ -86,8 +86,9 @@ BDR_nn_read_member <- function(dir) {
 }
 BDR_nn_read_f32 <- function(file) { n <- file.size(file) / 4; readBin(file, "numeric", n, size = 4) }
 
-# ---- the forward pass (X: n x 69 matrix of STANDARDIZED features) -------------------------------------------------------------
-BDR_nn_forward <- function(m, X) {
+# ---- the forward pass of a Gaussian-mixture (GM) member (X: n x 69 or 70 matrix of STANDARDIZED features) ------------------------
+# Since 1.0.30 the GM functions have the suffix _GM; BDR_nn_forward(), BDR_nn_logp() and BDR_nn_sample_i() (R/bdr_nsf_dispatch.R) choose between GM and NSF.
+BDR_nn_forward_GM <- function(m, X) {
   H <- X; nl <- length(m$layers)
   for (i in seq_len(nl - 1)) { H <- tcrossprod(H, m$layers[[i]]$W) + rep(m$layers[[i]]$b, each = nrow(H)); H <- H / (1 + exp(-H)) }   # SiLU
   O <- tcrossprod(H, m$layers[[nl]]$W) + rep(m$layers[[nl]]$b, each = nrow(H))
@@ -101,20 +102,21 @@ BDR_nn_forward <- function(m, X) {
 }
 BDR_nn_tri <- function(D) list(i = unlist(lapply(2:D, function(i) rep(i, i - 1))), j = unlist(lapply(2:D, function(i) seq_len(i - 1))))   # numpy tril_indices(D, -1)
 
-# log density of the mixture of one member at (x, z): both standardized (n rows)
-BDR_nn_logp <- function(m, X, Z) {
-  p <- BDR_nn_forward(m, X); D <- m$D; M <- m$M; n <- nrow(X); tri <- BDR_nn_tri(D)
+# log density of the mixture of one member at (x, z): both standardized (n rows; since 1.0.30 also n = 1)
+BDR_nn_logp_GM <- function(m, X, Z) {
+  p <- BDR_nn_forward_GM(m, X); D <- m$D; M <- m$M; n <- nrow(X); tri <- BDR_nn_tri(D)
   lg <- matrix(0, n, M)
   for (k in seq_len(M)) {
-    r <- Z - p$mu[, k, ]; y <- r * p$dg[, k, ]                                   # (L^T r)_j = L_jj r_j + sum_{i > j} L_ij r_i
+    dgk <- matrix(p$dg[, k, ], n, D)                                             # matrix() keeps one row a row
+    r <- Z - matrix(p$mu[, k, ], n, D); y <- r * dgk                             # (L^T r)_j = L_jj r_j + sum_{i > j} L_ij r_i
     for (q in seq_along(tri$i)) y[, tri$j[q]] <- y[, tri$j[q]] + p$off[, k, q] * r[, tri$i[q]]
-    lg[, k] <- -0.5 * D * log(2 * pi) + rowSums(log(p$dg[, k, ])) - 0.5 * rowSums(y^2)
+    lg[, k] <- -0.5 * D * log(2 * pi) + rowSums(log(dgk)) - 0.5 * rowSums(y^2)
   }
   a <- p$lw + lg; mx <- apply(a, 1, max); mx + log(rowSums(exp(a - mx)))
 }
 
-# n draws (standardized z scale) from the equal mixture of members, for network i of the forward-pass results fw (a list, one per member)
-BDR_nn_sample_i <- function(fw, i, n, D = 7) {
+# n draws (standardized z scale) from the equal mixture of GM members, for network i of the forward-pass results fw (a list, one per member)
+BDR_nn_sample_i_GM <- function(fw, i, n, D = 7) {
   tri <- BDR_nn_tri(D); nm <- length(fw); Zs <- matrix(0, n, D); who <- sample.int(nm, n, replace = TRUE); pos <- 1L
   for (k in seq_len(nm)) {
     nk <- sum(who == k); if (nk == 0) next
@@ -157,16 +159,6 @@ BDR_nn_build_model <- function(dir, dd_type, ref, info = list(), file = NULL, pr
   }
   class(model) <- "bdr_nn_model"
   if (!is.null(file)) saveRDS(model, file, compress = "xz")
-  model
-}
-BDR_nn_load_model <- function(model, dd_type) {
-  if (is.null(model)) {
-    model <- BDR_nn_find_model(dd_type)             # a model in the package (older versions) or a downloaded model (BDR_nn_download_model)
-    if (!nzchar(model)) stop(BDR_nn_no_model_message(dd_type), call. = FALSE)
-  }
-  if (is.character(model)) { if (!file.exists(model)) stop("model file not found: ", model); model <- readRDS(model) }
-  if (!inherits(model, "bdr_nn_model")) stop("'model' is not a BDR_NN model (see BDR_nn_build_model)")
-  if (model$dd_type != dd_type) stop("the model was trained for dd_type = '", model$dd_type, "', not '", dd_type, "'")
   model
 }
 
@@ -275,7 +267,8 @@ BDR_nn_outside_range <- function(F, ref, tol = 1e-9) {
 #'   \code{missnumspec > 0} (see Details).
 #' @return An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
 #'   \code{draws} (posterior draws per crown age), \code{features} (the 69 numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input:
-#'   \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}).
+#'   \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}); and on the model:
+#'   \code{model_family} (\code{"GM"} or \code{"NSF"}), \code{n_members} (the number of networks in its ensemble) and \code{model_info}.
 #' @details The parameters: for \code{dd_type = "species"} lambda_0 (completion of speciation, multiplied by f(N)), lambda_s (subdivision), mu, mu_s, eta_h, eta_i, K;
 #'   for \code{"population"} lambda (completion), lambda_s0 (subdivision, multiplied by f(N)), mu, mu_s, eta_h, eta_i, K; see \code{\link{BDR_loglik}}.
 #'   The prior depends on the model file. Models trained with BDR 1.0.5 (the old ones) have a log-uniform prior on K in [10, 1000], the completion rate in [0.1, 100] and the
@@ -375,14 +368,17 @@ BDR_NN <- function(net, dd_type = c("species", "population"), crown_age = NULL, 
   p_noh <- mean(draws[, "eta_tilde_h"] < 0.01)
   structure(list(summary = tab, draws = draws, features = f, warnings = wrn, dd_type = dd_type, level = level, crown_age = crown_age, network_age = net$age, tips = S,
                  missnumspec = as.integer(missnumspec), n_extant = as.integer(Stot), sampling_fraction = S / Stot,
-                 p_eta_tilde_h_below_0.01 = p_noh, share_outside = so, model_info = model$info, prior = model$prior), class = "bdr_nn")
+                 p_eta_tilde_h_below_0.01 = p_noh, share_outside = so, model_info = model$info, model_family = if (BDR_nn_is_nsf(model)) "NSF" else "GM",
+                 n_members = length(model$members), prior = model$prior), class = "bdr_nn")
 }
 
 #' @export
 print.bdr_nn <- function(x, digits = 3, ...) {
   cat("BDR_NN: posterior of the diversity-dependent birth-death-reticulation model\n(dd_type = '", x$dd_type, "')\n", sep = "")
   cat("network with ", x$tips, " tips", if (isTRUE(x$missnumspec > 0)) paste0(" and ", x$missnumspec, " missing species (", x$n_extant, " extant species, sampling fraction ",
-      signif(x$sampling_fraction, 3), ")"), "; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n\n", sep = "")
+      signif(x$sampling_fraction, 3), ")"), "; crown age ", signif(x$crown_age, 5), "; ", nrow(x$draws), " posterior draws, ", 100 * x$level, "% credible intervals\n", sep = "")
+  if (!is.null(x$model_family)) cat("model: ", c(GM = "Gaussian mixture (GM)", NSF = "neural spline flow (NSF)")[[x$model_family]], ", ensemble of ", x$n_members, " networks\n", sep = "")
+  cat("\n")
   s <- x$summary; out <- data.frame(parameter = s$parameter, median = s$median, lower = s$lower, upper = s$upper,
                                     `median/T` = s$median_per_time, `lower/T` = s$lower_per_time, `upper/T` = s$upper_per_time, check.names = FALSE)
   out[-1] <- lapply(out[-1], function(v) formatC(signif(v, digits), digits = digits, format = "g")); print(out, row.names = FALSE, right = TRUE)

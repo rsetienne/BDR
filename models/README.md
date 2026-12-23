@@ -38,6 +38,26 @@ The ten-bin rank histograms were close to uniform. The largest bin departure fro
 
 On the same 5,000 held-out rows used by the finalizer's density check, mean negative log density was 7.0388448 for NSF and 7.2153514 for GM (difference -0.17650655) for species, and 6.9001022 versus 7.0948041 (difference -0.19470189) for population. The maximum absolute R/PyTorch log-density differences were 0.0019894 and 0.0002295, respectively.
 
+### Independent comparison of NSF v1 and GM v4 (BDR 1.0.30)
+
+12,000 new networks (6,000 per model) were simulated exactly as the v4 training networks (`models/training/v4/prior_def.R`: the lognormal prior, sampling fraction 1 with probability 0.25 and otherwise uniform between 0.2 and 1, 8 to 1,000 tips), with seeds that no training or check set used. Both models were applied to the same networks, through `BDR_NN()` with 1000 draws per network. The loss is minus the natural logarithm of the density of the true parameters (z = ln parameter); lower is better.
+
+| | species GM | species NSF | population GM | population NSF |
+|---|---|---|---|---|
+| mean loss | 7.321 | 7.128 | 6.965 | 6.762 |
+| NSF minus GM (standard error) | | -0.192 (0.009) | | -0.203 (0.009) |
+| share of networks where NSF has the lower loss | | 62.5% | | 64.0% |
+| coverage of the 90% interval, range over the 7 parameters (0.898 expected) | 0.897-0.906 | 0.894-0.902 | 0.900-0.912 | 0.895-0.907 |
+| error of the median, range over the parameters (log10) | 0.170-0.654 | 0.171-0.656 | 0.159-0.700 | 0.159-0.703 |
+| largest rank-histogram chi-square (9 df; 16.9 is the 95% limit) | 55.9 | 20.0 | 69.0 | 21.8 |
+| warning "outside the range of the training networks" | 0.00% | 0.13% | 0.02% | 0.25% |
+| time of one `BDR_NN()` call with 1000 draws | 0.011 s | 0.18 s | 0.011 s | 0.18 s |
+
+* NSF is better in every class of sampling fraction (most below 0.4: 0.29 to 0.42) and of network size.
+* For single parameters the two give practically the same answer: the error of the median and the width of the 90% interval differ by at most 0.013 (log10) for every parameter. The gain of NSF is in the joint shape of the posterior (how the parameters depend on each other): on 600 further networks per model, the densities of the seven parameters one at a time account for only 0.04 to 0.05 of the gain (not significant), the dependence between them for 0.15 to 0.17. Its rank histograms are also closer to uniform, most of all for the two reticulation rates.
+* The medians of NSF are somewhat higher for mu, mu_s and the reticulation rates (mean bias +0.03 to +0.09 in log10, GM -0.01 to +0.06).
+* The NSF files use 20,000 held-out networks as the reference for the warnings about the input, the GM files 500,000 training networks; this is why NSF warns more often that a network is outside the range. The input scaling of the two files is identical, so the reference of the GM file could be used for NSF in a later version.
+
 Check a file with `md5sum -c MD5SUMS` (Linux and macOS) or `tools::md5sum()` in R.
 
 ## What the version 3 models are

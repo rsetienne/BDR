@@ -47,7 +47,8 @@ since BDR 1.0.18); the models of version 3 were trained on complete networks onl
 \value{
 An object of class \code{bdr_nn}: a list with \code{summary} (median, mean and credible interval of every parameter, per crown age and per unit of time),
   \code{draws} (posterior draws per crown age), \code{features} (the 69 summary numbers), \code{warnings}, \code{share_outside} (see Details), and information on the input:
-  \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}).
+  \code{tips}, \code{missnumspec}, \code{n_extant} (tips plus missing species) and \code{sampling_fraction} (tips / \code{n_extant}); and on the model:
+  \code{model_family} (\code{"GM"} or \code{"NSF"}), \code{n_members} (the number of networks in its ensemble) and \code{model_info}.
 }
 \description{
 Estimates the parameters of the diversity-dependent birth-death-reticulation model from one phylogenetic network with a trained neural

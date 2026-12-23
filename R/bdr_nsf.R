@@ -47,9 +47,10 @@ BDR_nn_nsf_mlp <- function(flow, input) {
 
 BDR_nn_nsf_softplus <- function(x) ifelse(x > 20, x, log1p(exp(x)))
 BDR_nn_nsf_softmax <- function(x) {
-  x <- x - apply(x, 1, max)
+  x <- x - x[cbind(seq_len(nrow(x)), max.col(x, ties.method = "first"))]     # the row maxima (max.col is much faster than apply(x, 1, max))
   e <- exp(x); e / rowSums(e)
 }
+BDR_nn_nsf_cumsum_rows <- function(x) x %*% upper.tri(diag(ncol(x)), diag = TRUE)   # the cumulative sums of every row, as one product of matrices
 
 # One-dimensional RQS, applied to all rows. raw contains K widths, K heights,
 # and K-1 unconstrained interior derivatives. The two tail derivatives are 1.
@@ -61,8 +62,8 @@ BDR_nn_nsf_spline <- function(x, raw, K, bound, inverse = FALSE) {
   raw <- matrix(raw, nrow = n, ncol = 3L * K - 1L)
   widths <- min_bin + (2 * bound - K * min_bin) * BDR_nn_nsf_softmax(raw[, seq_len(K), drop = FALSE])
   heights <- min_bin + (2 * bound - K * min_bin) * BDR_nn_nsf_softmax(raw[, K + seq_len(K), drop = FALSE])
-  cw <- cbind(rep(-bound, n), -bound + t(apply(widths, 1, cumsum)))
-  ch <- cbind(rep(-bound, n), -bound + t(apply(heights, 1, cumsum)))
+  cw <- cbind(rep(-bound, n), -bound + BDR_nn_nsf_cumsum_rows(widths))
+  ch <- cbind(rep(-bound, n), -bound + BDR_nn_nsf_cumsum_rows(heights))
   cw[, K + 1L] <- bound; ch[, K + 1L] <- bound
   rd <- raw[, 2L * K + seq_len(K - 1L), drop = FALSE]
   deriv <- cbind(1, BDR_nn_nsf_softplus(rd) + min_deriv, 1)
@@ -117,10 +118,27 @@ BDR_nn_nsf_logp <- function(member, X, Z) {
   -0.5 * (rowSums(u * u) + member$D * log(2 * pi)) + ld
 }
 
+# For sampling, the input x is the same for all draws: its part of the first layer of every flow is computed once (since 1.0.30; the same numbers as
+# BDR_nn_nsf_condition() up to rounding, and about twice as fast).
+BDR_nn_nsf_condition_x <- function(member, flow_id, x, Z) {
+  D <- member$D; p <- 3L * member$K - 1L; n <- nrow(Z)
+  active <- which((seq_len(D) - 1L) %% 2L == (flow_id - 1L) %% 2L)
+  passive <- setdiff(seq_len(D), active)
+  flow <- member$flows[[flow_id]]
+  if (!length(flow$body)) return(BDR_nn_nsf_condition(member, flow_id, matrix(rep(x, each = n), nrow = n), Z))
+  nin <- length(x); W1 <- flow$body[[1]]$W
+  h <- tcrossprod(Z[, passive, drop = FALSE], W1[, nin + seq_along(passive), drop = FALSE]) +
+       rep(drop(W1[, seq_len(nin), drop = FALSE] %*% x) + flow$body[[1]]$b, each = n)
+  h <- h / (1 + exp(-h))
+  for (l in flow$body[-1]) { h <- tcrossprod(h, l$W) + rep(l$b, each = n); h <- h / (1 + exp(-h)) }
+  raw <- tcrossprod(h, flow$head$W) + rep(flow$head$b, each = n)
+  list(raw = aperm(array(as.vector(t(raw)), c(p, length(active), n)), c(3, 2, 1)), active = active)
+}
+
 BDR_nn_nsf_sample_member <- function(member, x, n) {
-  X <- matrix(rep(x, each = n), nrow = n); Z <- matrix(stats::rnorm(n * member$D), n, member$D)
+  Z <- matrix(stats::rnorm(n * member$D), n, member$D)
   for (k in seq_along(member$flows)) {
-    cp <- BDR_nn_nsf_condition(member, k, X, Z)
+    cp <- BDR_nn_nsf_condition_x(member, k, x, Z)
     for (j in seq_along(cp$active)) {
       ii <- cp$active[j]; Z[, ii] <- BDR_nn_nsf_spline(Z[, ii], cp$raw[, j, ], member$K, member$bound)$value
     }
