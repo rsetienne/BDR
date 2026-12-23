@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">BDR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.1</span>
       </span>
     </div>
 
@@ -57,6 +57,14 @@
       <small>Source: <a href="https://github.com/rsetienne/BDR/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.1.1" id="bdr-111">BDR 1.1.1<a class="anchor" aria-label="anchor" href="#bdr-111"></a></h2>
+<ul><li>
+<strong>The GM version 3 models are removed.</strong> <code>models/BDR_NN_GM_species_v3.rds</code> and <code>models/BDR_NN_GM_population_v3.rds</code> are deleted, and removed from the list of models of <code><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model()</a></code> and from <code>models/MD5SUMS</code>; <code>BDR_nn_download_model("GM_species", version = "v3")</code> now stops with “no model with version ‘v3’ is known”. They were trained on complete networks only (69 inputs), so they could not be used when species are missing. On complete networks GM v4 is as good (loss of v4 minus v3 on the same complete check networks +0.000 for species and +0.022 for population) and NSF v2, the default, is better than GM v4. The models that remain are NSF v2 (the default) and GM v4.</li>
+<li>
+<code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> still accepts a model with 69 inputs that you give it yourself (as a file or a model object), and still refuses <code>missnumspec &gt; 0</code> for it.</li>
+<li>The help pages of <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> and <code><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model()</a></code>, the vignette and <code>models/README.md</code> no longer offer version 3. The scripts that made the stored results of the vignette (<code>inst/extdata/BDR_vignette_precompute.R</code> and <code>..._population.R</code>) now take the NSF v2 model files, because the version 3 files they used are no longer available. The training scripts of version 3 stay in <code>models/training/</code> as the record of how those models were made.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="1.1.0" id="bdr-110">BDR 1.1.0<a class="anchor" aria-label="anchor" href="#bdr-110"></a></h2>
 <p>The minor version number goes up because the neural network estimation changed in a way that users of 1.0.20 (the version on <code>master</code> and <code>develop</code>) will notice: there are now two families of trained models, the neural spline flow (NSF) is the default, and the model IDs of <code><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model()</a></code> are new. The likelihood, the simulator and the other functions are unchanged. In short, from 1.0.20 to 1.1.0 (details in the entries of 1.0.21 to 1.0.32 below):</p>

@@ -19,7 +19,7 @@ It is computed in a fraction of a second whatever the size of the network, by ba
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">BDR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.1</span>
       </span>
     </div>
 
@@ -131,7 +131,8 @@ with the training range as whole numbers); stop if the number of tips is outside
 <dt id="arg-missnumspec">missnumspec<a class="anchor" aria-label="anchor" href="#arg-missnumspec"></a></dt>
 <dd><p>The number of extant species of the clade that are not in the network (one whole number, 0 or more), as in <code><a href="bdr_loglik.html">BDR_loglik</a></code>.
 Default 0: the network has all extant species. A value above 0 needs a model that was trained with missing species (a model file with 70 inputs, made
-since BDR 1.0.18); the models of version 3 were trained on complete networks only, and <code>BDR_NN</code> stops with an error if you give them
+since BDR 1.0.18; all models that BDR 1.1.1 downloads); a model with 69 inputs (such as the GM models of version 3, which are no longer distributed)
+was trained on complete networks only, and <code>BDR_NN</code> stops with an error if you give it
 <code>missnumspec &gt; 0</code> (see Details).</p></dd>
 
 
@@ -177,7 +178,7 @@ since BDR 1.0.18); the models of version 3 were trained on complete networks onl
   input, <code>log((tips + missnumspec) / tips)</code>, and was trained on networks with sampling fractions from 1 down to a lower limit (0.2 for the models made with
   the training scripts of version 4); <code>BDR_NN</code> warns when the sampling fraction of your network is below the smallest fraction of the training networks, or when
   the clade has more extant species than any training network. K cannot be below the number of extant species minus 1, so the lower edge of K
-  (described above) is <code>tips + missnumspec - 1</code>. A model trained on complete networks only (69 inputs, version 3) ignores missing species: tested on simulated networks,
+  (described above) is <code>tips + missnumspec - 1</code>. A model trained on complete networks only (69 inputs, such as GM version 3) ignores missing species: tested on simulated networks,
   it underestimates K by about the sampling fraction (with 90% of the species in the network its 90% interval contained the true K in 64% of the networks, with 50% in
   47%), and the completion rate, mu and the introgression rate are underestimated too. For that reason <code>BDR_NN</code> stops if you give such a model <code>missnumspec &gt; 0</code>.</p>
 <p>The trained models (about 5 MB each) are not part of the package. Download the model once with <code><a href="bdr_nn_download_model.html">BDR_nn_download_model</a></code>; <code>BDR_NN</code> never downloads by itself.</p>

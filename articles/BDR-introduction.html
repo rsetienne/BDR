@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">BDR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.1</span>
       </span>
     </div>
 
@@ -81,7 +81,7 @@ estimation</h1>
                         <h4 data-toc-skip class="author">Rampal S.
 Etienne and Bart Haegeman</h4>
             
-            <h4 data-toc-skip class="date">Package version 1.1.0</h4>
+            <h4 data-toc-skip class="date">Package version 1.1.1</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/rsetienne/BDR/blob/master/vignettes/BDR-introduction.Rmd" class="external-link"><code>vignettes/BDR-introduction.Rmd</code></a></small>
       <div class="hidden name"><code>BDR-introduction.Rmd</code></div>
@@ -1708,11 +1708,10 @@ class <code>bdrnet</code> (from <code><a href="../reference/bdr_sim.html">BDR_si
 <strong>Complete sampling.</strong> If species are missing at
 random, give their number with <code>missnumspec</code>. For
 <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code>, use a model trained with missing species: NSF
-<code>v2</code> (the default) or GM <code>v4</code>. GM <code>v3</code>
-was trained on complete networks only and refuses
-<code>missnumspec &gt; 0</code>. The species in the network must be a
-random sample: a sample chosen by taxonomy (for example one species per
-genus) is not covered.</li>
+<code>v2</code> (the default) or GM <code>v4</code>; these are the
+models that <code><a href="../reference/bdr_nn_download_model.html">BDR_nn_download_model()</a></code> provides. The species
+in the network must be a random sample: a sample chosen by taxonomy (for
+example one species per genus) is not covered.</li>
 <li>
 <strong>Size.</strong> The neural network needs a crown (two
 lineages at the root) and 8 to 1000 tips. <code><a href="../reference/BDR_NN.html">BDR_NN()</a></code> warns
