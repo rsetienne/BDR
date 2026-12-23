@@ -5,11 +5,13 @@
 # The maximum likelihood fits take about half an hour, so the vignette cannot do it while it is built. Everything here is made
 # by the functions of the package, with the seeds given below, so the file can be made again:
 #
-#   Rscript BDR_vignette_precompute_population.R <folder with BDR_NN_population_v3.rds> <existing results file> <output file>
+#   Rscript BDR_vignette_precompute_population.R <folder with BDR_NN_NSF_population_v2.rds> <existing results file> <output file>
 #
-# (the model file is the one of BDR_nn_download_model("population"); the existing results file is the one that BDR_vignette_precompute.R made).
+# (the model file is the one of BDR_nn_download_model("NSF_population"); the existing results file is the one that BDR_vignette_precompute.R made).
+# The file in the package was first made with the GM version 3 model (BDR_NN_population_v3.rds), which is no longer distributed (BDR 1.1.1);
+# its neural network result was made again with NSF version 2 by BDR_vignette_refresh_nn.R (BDR 1.0.31).
 args <- commandArgs(trailingOnly = TRUE)
-model_file <- file.path(args[1], "BDR_NN_population_v3.rds")
+model_file <- file.path(args[1], "BDR_NN_NSF_population_v2.rds")
 in_file    <- args[2]
 out_file   <- if (length(args) >= 3) args[3] else in_file
 suppressPackageStartupMessages(library(BDR))
